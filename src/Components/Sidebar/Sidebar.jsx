@@ -46,7 +46,6 @@ import {
   LuUsersRound,
   LuVault,
   LuWallet,
-  LuWrench,
 } from 'react-icons/lu';
 
 // Sidebar de navegación, compartido por /asignacion-citas y /gestion-enfermeria
@@ -161,13 +160,6 @@ export default function Sidebar() {
         <div className="nav-body"></div>
       </div>
 
-      <div className={subGroupClass}>
-        <Link href="/gestion-autorizaciones" className={`nav-head nav-link${isGestionAutorizaciones ? ' active' : ''}`}>
-          <LuShieldCheck className="icon nav-icon" />
-          <span className="label">Gestión de autorizaciones</span>
-        </Link>
-      </div>
-
       <div className={`${subGroupClass}${isFinanzas ? ' open' : ''}`}>
         <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
           <LuLandmark className="icon nav-icon" />
@@ -196,9 +188,9 @@ export default function Sidebar() {
       </div>
 
       <div className={subGroupClass}>
-        <Link href="/utilitarios" className={`nav-head nav-link${isUtilitarios ? ' active' : ''}`}>
-          <LuWrench className="icon nav-icon" />
-          <span className="label">Utilitarios</span>
+        <Link href="/gestion-autorizaciones" className={`nav-head nav-link${isGestionAutorizaciones ? ' active' : ''}`}>
+          <LuShieldCheck className="icon nav-icon" />
+          <span className="label">Autorizaciones</span>
         </Link>
       </div>
 

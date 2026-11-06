@@ -12,8 +12,8 @@ import { ESTADO_FILTER_OPTIONS, contarFiltrosAvanzados } from '@/hooks/GestionAu
 // botón "Filtros" (origen, causa, SLA, EPS, gestor, fechas) cuyo popover trae
 // sus propios "Aplicar" y "Limpiar filtros", así la barra no suma más controles.
 // `counts` trae los conteos de cada estado respetando el resto de filtros.
-// Al extremo derecho, el botón expandir/contraer (`expandida` lo controla el
-// padre porque también compacta la fila de KPIs) — mismo botón que
+// Al extremo derecho, el botón expandir/contraer los KPIs (`expandida`, apagado
+// por defecto: los KPIs arrancan compactos y el botón queda azul al expandirlos) — mismo botón que
 // Enfermería → Panel general y HC Hospitalización.
 export default function AutorizacionesToolbar({
   filtros, onChange, counts, epsOptions, gestorOptions, expandida, onToggleExpandida,
@@ -55,8 +55,8 @@ export default function AutorizacionesToolbar({
         className="ga-expand-btn"
         onClick={onToggleExpandida}
         aria-pressed={expandida}
-        aria-label={expandida ? 'Contraer tabla' : 'Expandir tabla'}
-        title={expandida ? 'Contraer tabla' : 'Expandir tabla'}
+        aria-label={expandida ? 'Contraer KPIs' : 'Expandir KPIs'}
+        title={expandida ? 'Contraer KPIs' : 'Expandir KPIs'}
       >
         <ExpandIcon className="icon" aria-hidden="true" />
       </button>

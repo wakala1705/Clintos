@@ -64,4 +64,4 @@
   background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;
 }
 .ga-bitacora-top{display:flex;align-items:center;justify-content:space-between;gap:12px;}
-.ga-bitacora-texto{margin:0;font-size:var(--fs-base);color:var(--ink-900);}
+.ga-bitacora-texto{margin:0;font-size:var(--fs-base);color:var(--ink-900);white-space:pre-wrap;overflow-wrap:anywhere;}

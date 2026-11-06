@@ -25,17 +25,19 @@ import NuevoTicketModal from './NuevoTicketModal/NuevoTicketModal';
 // (mockAutorizaciones.js) y acciones como placeholders vía window.ncToast.
 export default function GestionAutorizaciones() {
   const [filtros, setFiltros] = useState(FILTROS_INICIALES);
-  // Botón expandir de la barra: compacta la fila de KPIs (mismo patrón que Enfermería).
-  const [tablaExpandida, setTablaExpandida] = useState(false);
+  // Los KPIs arrancan compactos (una línea); el botón de la barra los expande.
+  const [kpisExpandidos, setKpisExpandidos] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [ticketAbierto, setTicketAbierto] = useState(null);
+  // Notas agregadas desde el detalle, por id de ticket (sin backend: viven en memoria).
+  const [notasPorTicket, setNotasPorTicket] = useState({});
   const [creando, setCreando] = useState(false);
   // Dataset completo en memoria; los tickets creados desde el modal se agregan acá.
   const [todos, setTodos] = useState(TICKETS);
 
   useEffect(() => {
-    const cleanup = initShellChrome({ startCollapsed: false });
+    const cleanup = initShellChrome({ startCollapsed: true });
     return cleanup;
   }, []);
 
@@ -66,6 +68,15 @@ export default function GestionAutorizaciones() {
 
   function toast(msg) {
     window.ncToast?.(msg);
+  }
+
+  function handleAgregarNota(ticketId, { texto, archivos }) {
+    // Mismo "hora local como UTC" que usa formatFechaHora para mostrar la hora.
+    const fecha = Date.now() - new Date().getTimezoneOffset() * 60000;
+    const lineas = [texto, ...archivos.map((a) => `[Soporte de evidencia adjunto: ${a}]`)].filter(Boolean);
+    const nota = { tipo: 'comentario', fecha, texto: lineas.join('\n'), autor: 'CAMILO GRONDONA', adjuntos: archivos.length };
+    setNotasPorTicket((prev) => ({ ...prev, [ticketId]: [...(prev[ticketId] || []), nota] }));
+    toast('Nota agregada a la bitácora.');
   }
 
   function handleCrearTicket(datos) {
@@ -107,7 +118,7 @@ export default function GestionAutorizaciones() {
             </div>
           </div>
 
-          <AutorizacionesKpiRow kpis={kpis} filtros={filtros} onChange={handleFiltroChange} compact={tablaExpandida} />
+          <AutorizacionesKpiRow kpis={kpis} filtros={filtros} onChange={handleFiltroChange} compact={!kpisExpandidos} />
 
           <div className="ga-card-shell">
             <AutorizacionesToolbar
@@ -116,8 +127,8 @@ export default function GestionAutorizaciones() {
               counts={counts}
               epsOptions={epsOptions}
               gestorOptions={gestorOptions}
-              expandida={tablaExpandida}
-              onToggleExpandida={() => setTablaExpandida((v) => !v)}
+              expandida={kpisExpandidos}
+              onToggleExpandida={() => setKpisExpandidos((v) => !v)}
             />
 
             <AutorizacionesFiltrosActivos
@@ -151,6 +162,8 @@ export default function GestionAutorizaciones() {
       {ticketAbierto && (
         <TicketDetalleModal
           ticket={ticketAbierto}
+          notas={notasPorTicket[ticketAbierto.id]}
+          onAgregarNota={(nota) => handleAgregarNota(ticketAbierto.id, nota)}
           onClose={() => setTicketAbierto(null)}
           onAccion={(accion) => toast(`${accion} del ticket ${ticketAbierto.id} (en desarrollo).`)}
         />

@@ -13,7 +13,7 @@ const TILES = [
   { key: 'cerradosHoy', icon: LuCircleCheck, label: 'Cerrados hoy', variant: 'success' },
 ];
 
-// Con `compact` (tabla expandida) cada tarjeta pasa a una sola línea para ceder
+// Con `compact` (el estado por defecto) cada tarjeta pasa a una sola línea para ceder
 // alto a la tabla.
 export default function AutorizacionesKpiRow({ kpis, filtros, onChange, compact }) {
   return (

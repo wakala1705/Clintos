@@ -3,8 +3,8 @@
 .ga-toolbar{padding:14px 16px;border-bottom:1px solid var(--border);flex-shrink:0;}
 .ga-toolbar .ga-search{flex:0 1 260px;min-width:200px;}
 
-/* Expandir/contraer tabla — botón de ícono cuadrado, mismo borde, radio y alto
-   que los demás controles de la barra. Activo (expandida) con los tokens de
+/* Expandir/contraer KPIs — botón de ícono cuadrado, mismo borde, radio y alto
+   que los demás controles de la barra. Activo (KPIs expandidos) con los tokens de
    selección, como un toggle. Mismo botón que .pg-expand-btn de Enfermería. */
 .ga-expand-btn{
   flex-shrink:0;width:var(--input-md);height:var(--input-md);padding:0;

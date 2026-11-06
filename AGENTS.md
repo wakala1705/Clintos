@@ -1043,3 +1043,30 @@ solo le asigne cirugías dentro de esa disponibilidad. Código en
 - **Fuera de alcance (pendiente)**: bloquear en el wizard de programación a un
   cirujano sin agenda vigente (salvo urgencias) y sombrear las zonas fuera de
   agenda en la vista "Médicos" de Programación.
+
+
+# Sidebar
+
+El sidebar entra **colapsado** (riel de íconos) en todo módulo; solo Inicio
+(y Configuración) lo abren expandido. Le ahorra al usuario el click manual en
+el chevron y deja el ancho para la tabla. Se resuelve en el `useEffect` del
+componente raíz de cada ruta:
+
+```jsx
+useEffect(() => {
+  const cleanup = initShellChrome({ startCollapsed: true });
+  return cleanup;
+}, []);
+```
+
+- **Toda ruta nueva** monta `initShellChrome({ startCollapsed: true })`; con
+  `false` el sidebar entra expandido y solo se auto-colapsa por debajo de
+  1024px (`SIDEBAR_AUTO_BREAKPOINT`). Está en `@/hooks/Shell/legacy-shell-chrome`.
+- Sigue siendo un override suave: si el usuario lo expande a mano, esa
+  elección manda hasta recargar la página.
+- **Autorizaciones** (`/gestion-autorizaciones`) entra colapsado como el
+  resto. Su ítem del sidebar se llama solo "Autorizaciones" (el título de la
+  página y de la topbar siguen siendo "Gestor de autorizaciones"/"Gestión de
+  autorizaciones") y va justo después de Finanzas.
+- **Utilitarios** está oculto del sidebar (la ruta `/utilitarios` y su
+  componente siguen existiendo, solo se quitó el ítem).

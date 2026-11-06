@@ -9,6 +9,7 @@ import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import PatientAvatar from '@/Components/PatientAvatar/PatientAvatar';
 import Badge from '@/Components/Badge/Badge';
 import Button from '@/Components/Button/Button';
+import NotaComposer from '../NotaComposer/NotaComposer';
 import {
   BITACORA_TIPO, CAUSA_LABEL, ESTADO_LABEL, ESTADO_TONE, formatFechaHora, getDetalleTicket,
 } from '@/hooks/GestionAutorizaciones/mockAutorizaciones';
@@ -19,9 +20,15 @@ function iniciales(nombre) {
 
 // Detalle de un ticket de autorización: paciente, estado, evidencias, servicio,
 // control de SLA/gestor y bitácora. Las acciones del pie son placeholders
-// (window.ncToast) hasta que exista backend.
-export default function TicketDetalleModal({ ticket, onClose, onAccion }) {
+// (window.ncToast) hasta que exista backend. `notas` son las notas que el
+// usuario agregó a este ticket (las guarda el padre para que sobrevivan al
+// cerrar el modal); se muestran al final de la bitácora y suman a los adjuntos.
+export default function TicketDetalleModal({
+  ticket, notas = [], onAgregarNota, onClose, onAccion,
+}) {
   const detalle = useMemo(() => getDetalleTicket(ticket), [ticket]);
+  const bitacora = [...detalle.bitacora, ...notas];
+  const adjuntos = detalle.adjuntos + notas.reduce((n, x) => n + (x.adjuntos || 0), 0);
   const causa = CAUSA_LABEL[ticket.causa];
 
   useEffect(() => {
@@ -81,7 +88,7 @@ export default function TicketDetalleModal({ ticket, onClose, onAccion }) {
               <h5 className="ga-dtitle">
                 <LuPaperclip className="icon" aria-hidden="true" />
                 Evidencias y soportes adjuntos
-                <Badge tone="neutral">{detalle.adjuntos} adjuntos</Badge>
+                <Badge tone="neutral">{adjuntos} adjuntos</Badge>
               </h5>
               <span className="ga-dhint">Mesa de ayuda: sin archivos adjuntos registrados</span>
             </div>
@@ -136,7 +143,7 @@ export default function TicketDetalleModal({ ticket, onClose, onAccion }) {
             <h5 className="ga-dtitle ga-dtitle-lg"><LuFileText className="icon" aria-hidden="true" />Bitácora de seguimiento y notas</h5>
             <div className="ga-dcard-sep" />
             <ol className="ga-bitacora">
-              {detalle.bitacora.map((b, i) => {
+              {bitacora.map((b, i) => {
                 const tipo = BITACORA_TIPO[b.tipo];
                 return (
                   <li key={i} className="ga-bitacora-item">
@@ -153,6 +160,7 @@ export default function TicketDetalleModal({ ticket, onClose, onAccion }) {
                 );
               })}
             </ol>
+            <NotaComposer onGuardar={onAgregarNota} />
           </section>
         </div>
 

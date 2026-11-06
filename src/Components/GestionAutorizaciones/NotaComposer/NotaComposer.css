@@ -1,0 +1,33 @@
+/* .sr-only: ../GestionAutorizaciones.css */
+.ga-nota{
+  display:flex;flex-direction:column;gap:8px;margin-top:12px;
+  background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:12px;
+}
+.ga-nota-input{
+  width:100%;min-height:56px;resize:vertical;padding:8px 10px;
+  border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);
+  font-family:inherit;font-size:var(--fs-base);color:var(--ink-900);
+}
+.ga-nota-input::placeholder{color:var(--ink-400);}
+.ga-nota-input:focus{outline:2px solid var(--primary);outline-offset:1px;}
+.ga-nota-tip{display:flex;align-items:center;gap:6px;margin:0;font-size:var(--fs-sm);color:var(--ink-500);}
+.ga-nota-tip .icon{width:14px;height:14px;flex-shrink:0;}
+.ga-nota-tip b{color:var(--ink-700);font-weight:var(--fw-semibold);}
+
+.ga-nota-archivos{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;}
+.ga-nota-archivo{
+  display:inline-flex;align-items:center;gap:6px;max-width:100%;
+  font-size:var(--fs-sm);color:var(--ink-700);background:var(--surface);
+  border:1px solid var(--border);border-radius:6px;padding:2px 4px 2px 8px;
+}
+.ga-nota-archivo > .icon{width:14px;height:14px;color:var(--primary);flex-shrink:0;}
+.ga-nota-archivo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ga-nota-quitar{
+  display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;
+  border:none;border-radius:4px;background:transparent;color:var(--ink-500);cursor:pointer;flex-shrink:0;
+}
+.ga-nota-quitar .icon{width:14px;height:14px;}
+.ga-nota-quitar:hover{background:var(--gray-bg);color:var(--ink-900);}
+.ga-nota-quitar:focus-visible{outline:var(--btn-focus-outline) solid var(--primary);outline-offset:1px;}
+
+.ga-nota-acciones{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
