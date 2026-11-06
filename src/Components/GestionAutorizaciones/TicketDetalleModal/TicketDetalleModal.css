@@ -1,0 +1,67 @@
+/* .modal-overlay/.modal-card/.modal-body/.modal-footer: ../shared/shared.css */
+.ga-detalle-modal{width:min(1040px, 96vw);}
+.ga-detalle-body{display:flex;flex-direction:column;gap:12px;background:var(--bg);}
+
+.ga-dcard{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0;
+}
+.ga-dcard-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.ga-dcard-sep{height:1px;background:var(--border);}
+.ga-dgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media (max-width:1024px){.ga-dgrid{grid-template-columns:1fr;}}
+
+.ga-dtitle{
+  display:inline-flex;align-items:center;gap:8px;margin:0;
+  font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--ink-700);
+}
+.ga-dtitle .icon{width:16px;height:16px;color:var(--primary);}
+.ga-dtitle-lg{font-size:var(--fs-base);color:var(--ink-900);}
+.ga-dhint{margin:0;font-size:var(--fs-sm);color:var(--ink-500);}
+.ga-dhint b{color:var(--ink-700);font-weight:var(--fw-semibold);}
+
+/* Paciente */
+.ga-paciente{flex-direction:row;align-items:center;gap:16px;}
+.ga-paciente-avatar{width:56px;height:56px;border-radius:var(--radius);font-size:var(--fs-xl);font-weight:var(--fw-semibold);}
+.ga-paciente-info{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.ga-paciente-linea{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.ga-paciente-linea h4{margin:0;font-size:var(--fs-xl);font-weight:var(--fw-semibold);color:var(--ink-900);}
+.ga-paciente-sep{width:1px;height:16px;background:var(--border);}
+.ga-paciente-eps{font-size:var(--fs-base);font-weight:var(--fw-medium);color:var(--ink-700);}
+.ga-paciente-doc{font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-700);}
+
+/* Franja de estado */
+.ga-dstrip{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 16px;
+}
+.ga-dstrip-tags{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.ga-dstrip .icon{width:13px;height:13px;vertical-align:-2px;}
+
+/* Servicio / SLA */
+.ga-dcode{
+  font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--ink-700);
+  background:var(--gray-bg);border-radius:6px;padding:2px 8px;
+}
+.ga-dservicio{margin:0;font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-900);}
+.ga-dgestor{display:flex;align-items:center;gap:8px;margin:0;font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-900);}
+.ga-dgestor .icon{width:16px;height:16px;color:var(--primary);}
+.ga-dchips{display:flex;flex-wrap:wrap;gap:8px;}
+.ga-dchip{
+  font-size:var(--fs-sm);color:var(--ink-700);background:var(--bg);
+  border:1px solid var(--border);border-radius:6px;padding:2px 8px;
+}
+.ga-dchip b{font-weight:var(--fw-semibold);}
+
+/* Bitácora */
+.ga-bitacora{list-style:none;margin:0;padding:4px 0 0;display:flex;flex-direction:column;gap:12px;}
+.ga-bitacora-item{display:flex;align-items:flex-start;gap:12px;}
+.ga-bitacora-dot{width:12px;height:12px;border-radius:50%;margin-top:14px;flex-shrink:0;background:var(--ink-400);}
+.ga-bitacora-dot.comentario{background:var(--primary);}
+.ga-bitacora-dot.asignacion{background:var(--amber);}
+.ga-bitacora-card{
+  flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;
+  background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;
+}
+.ga-bitacora-top{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.ga-bitacora-texto{margin:0;font-size:var(--fs-base);color:var(--ink-900);}

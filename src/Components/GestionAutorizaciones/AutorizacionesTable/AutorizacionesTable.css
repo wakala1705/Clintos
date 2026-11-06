@@ -1,0 +1,50 @@
+.ga-table-wrap{flex:1;min-height:0;overflow:auto;}
+.ga-table{width:100%;border-collapse:collapse;}
+.ga-table thead th{
+  position:sticky;top:0;z-index:var(--z-sticky);background:var(--table-header-bg);
+  text-align:left;font-size:var(--th-fs);font-weight:var(--th-fw);color:var(--th-color);
+  padding:12px 16px;border-bottom:1px solid var(--border);white-space:nowrap;
+}
+.ga-table tbody td{
+  padding:10px 16px;border-bottom:1px solid var(--border);
+  color:var(--ink-700);vertical-align:middle;font-size:var(--fs-base);white-space:nowrap;
+}
+.ga-table tbody tr{cursor:pointer;}
+.ga-table tbody tr:hover{background:var(--bg);}
+.ga-table tbody tr:last-child td{border-bottom:none;}
+.ga-table tbody tr:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
+
+.ga-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;}
+
+/* Celda de dos líneas: valor principal + dato secundario. */
+.ga-cell-2{display:flex;flex-direction:column;gap:1px;min-width:0;}
+.ga-main{color:var(--ink-900);font-weight:var(--fw-medium);}
+.ga-strong{color:var(--ink-900);font-weight:var(--fw-semibold);white-space:nowrap;}
+.ga-sub{font-size:var(--fs-sm);color:var(--ink-500);}
+.ga-muted{color:var(--ink-500);font-size:var(--fs-sm);}
+.ga-ellipsis{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* SLA: punto + texto; el color no es la única señal (siempre hay texto). */
+.ga-sla{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:var(--fs-sm);color:var(--ink-700);}
+.ga-sla.vencido{color:var(--red);font-weight:var(--fw-semibold);}
+.ga-sla-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.ga-sla-dot.ok{background:var(--green);}
+.ga-sla-dot.late{background:var(--red);}
+
+.ga-th-acciones{width:1%;}
+.ga-td-acciones{text-align:right;white-space:nowrap;}
+.ga-row-action-btn{
+  width:28px;height:28px;border-radius:7px;flex-shrink:0;
+  display:inline-flex;align-items:center;justify-content:center;
+  color:var(--ink-500);cursor:pointer;border:none;background:transparent;padding:0;
+}
+.ga-row-action-btn .icon{width:16px;height:16px;}
+.ga-row-action-btn:hover{background:var(--gray-bg);color:var(--primary);}
+.ga-row-action-btn:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+
+.ga-empty{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  padding:48px 16px;color:var(--ink-500);text-align:center;
+}
+.ga-empty .icon{width:28px;height:28px;color:var(--ink-400);}
+.ga-empty p{margin:0;font-size:var(--fs-base);}

@@ -1,0 +1,2 @@
+/* .chip-group está en ../shared/shared.css; acá solo el aire de la fila bajo la barra. */
+.ga-active-filters{padding:10px 16px;border-bottom:1px solid var(--border);flex-shrink:0;}

@@ -1,0 +1,5 @@
+/* .filter-popover, .fp-section, .fp-date-row, .fp-actions y .badge-count se estilan en ../shared/shared.css.
+   Los botones quedan fijos abajo: solo el cuerpo con los campos hace scroll en ventanas bajas. */
+.ga-more-popover{width:320px;display:flex;flex-direction:column;padding:0;max-height:calc(100vh - 220px);}
+.ga-more-body{padding:16px;overflow-y:auto;flex:1;min-height:0;}
+.ga-more-popover .fp-actions{padding:12px 16px;}

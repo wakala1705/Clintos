@@ -1,0 +1,65 @@
+/* Estilos que reutilizan 2+ componentes de Gestión de autorizaciones
+   (barra de filtros, chips, botón "Filtros" + popover). Se importa una vez
+   desde app/gestion-autorizaciones/page.jsx — ver AGENTS.md. */
+.filter-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.filter-spacer{flex:1;min-width:12px;}
+.filter-cluster{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+
+.chip-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.chip-group.segmented{
+  display:inline-flex;align-items:center;gap:2px;flex-wrap:nowrap;
+  background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:3px;
+}
+html[data-theme="dark"] .chip-group.segmented{background:#0c0f17;}
+
+.filter-popover-wrap{position:relative;flex-shrink:0;}
+.filters-more-btn{
+  display:inline-flex;align-items:center;gap:8px;
+  border:1px solid var(--border);border-radius:var(--radius);
+  height:var(--input-md);padding:0 12px;font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-700);
+  background:var(--surface);cursor:pointer;white-space:nowrap;font-family:inherit;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.filters-more-btn .icon{width:16px;height:16px;color:var(--ink-500);}
+.filters-more-btn .chev{width:14px;height:14px;color:var(--ink-400);margin-left:2px;}
+.filters-more-btn:hover{background:var(--bg);border-color:var(--ink-400);}
+.filters-more-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.filters-more-btn.active{background:var(--primary-50);border-color:var(--primary-100);color:var(--primary-dark);}
+.filters-more-btn.active .icon{color:var(--primary);}
+
+.filter-popover{
+  position:absolute;top:calc(100% + 8px);left:0;z-index:var(--z-popover);min-width:260px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);
+  box-shadow:0 10px 28px rgba(16,24,39,.16);padding:16px;
+}
+.filter-popover-right{left:auto;right:0;}
+.fp-section-title{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--ink-500);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px;}
+
+/* ---------- Modal scaffolding (lo usa TicketDetalleModal; futuros modales de la feature) ---------- */
+.modal-overlay{
+  position:fixed;inset:0;z-index:var(--z-modal);background:rgba(16,24,39,.45);
+  display:flex;align-items:center;justify-content:center;padding:24px;
+}
+.modal-card{
+  background:var(--surface-modal);border-radius:var(--radius-lg);width:560px;max-width:100%;
+  max-height:calc(100vh - 48px);display:flex;flex-direction:column;
+  box-shadow:0 24px 64px rgba(16,24,39,.32);
+}
+.modal-body{padding:16px;overflow-y:auto;}
+.modal-footer{
+  display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;
+  padding:12px 24px;border-top:1px solid var(--border);flex-shrink:0;
+}
+
+/* ---------- "Más filtros": secciones, fechas y contador (AutorizacionesMasFiltros) ---------- */
+.badge-count{
+  background:var(--primary);color:#fff;font-size:var(--fs-xs);font-weight:var(--fw-bold);min-width:16px;height:16px;
+  border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px;
+}
+.fp-section{margin-bottom:16px;}
+.fp-section:last-child{margin-bottom:0;}
+label.fp-section-title{display:block;}
+.fp-date-row{display:flex;gap:10px;}
+.fp-date-field{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;}
+.fp-date-field label{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--ink-500);}
+.fp-actions{display:flex;justify-content:flex-end;gap:10px;border-top:1px solid var(--border);flex-shrink:0;}

@@ -1,0 +1,6 @@
+/* Las tarjetas son @/Components/KpiCard; acá solo la grilla de la fila. */
+.ga-kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;flex-shrink:0;}
+
+@media (max-width:1024px){
+  .ga-kpi-row{grid-template-columns:repeat(2,1fr);}
+}

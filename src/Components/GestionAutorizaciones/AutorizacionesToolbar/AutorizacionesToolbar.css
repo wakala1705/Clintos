@@ -1,0 +1,20 @@
+/* .filter-bar, .filter-spacer, .filter-cluster y los chips/popover se estilan
+   en ../shared/shared.css. Acá solo el padding de la card y el ancho del buscador. */
+.ga-toolbar{padding:14px 16px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.ga-toolbar .ga-search{flex:0 1 260px;min-width:200px;}
+
+/* Expandir/contraer tabla — botón de ícono cuadrado, mismo borde, radio y alto
+   que los demás controles de la barra. Activo (expandida) con los tokens de
+   selección, como un toggle. Mismo botón que .pg-expand-btn de Enfermería. */
+.ga-expand-btn{
+  flex-shrink:0;width:var(--input-md);height:var(--input-md);padding:0;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:var(--btn-border-width) solid var(--border);border-radius:var(--btn-radius);
+  background:var(--surface);color:var(--ink-700);cursor:pointer;transition:var(--btn-transition);
+}
+.ga-expand-btn .icon{width:var(--btn-icon-size);height:var(--btn-icon-size);}
+.ga-expand-btn:hover{background:var(--gray-bg);}
+.ga-expand-btn:focus-visible{outline:var(--btn-focus-outline) solid var(--primary);outline-offset:var(--btn-focus-offset);}
+.ga-expand-btn[aria-pressed="true"]{
+  background:var(--interactive-selected-bg);border-color:var(--primary);color:var(--primary);
+}

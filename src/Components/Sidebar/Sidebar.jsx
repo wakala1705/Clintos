@@ -34,6 +34,7 @@ import {
   LuReceipt,
   LuScissors,
   LuSettings,
+  LuShieldCheck,
   LuShoppingCart,
   LuSiren,
   LuSparkles,
@@ -88,6 +89,7 @@ export default function Sidebar() {
   const isSolicitudesInsumosFarmacia = pathname === '/insumos-farmacia/solicitudes';
   const isEntradasInsumosFarmacia = pathname === '/insumos-farmacia/entradas';
   const isInsumosFarmacia = isSolicitudesInsumosFarmacia || isEntradasInsumosFarmacia;
+  const isGestionAutorizaciones = pathname === '/gestion-autorizaciones';
   const isUtilitarios = pathname === '/utilitarios';
   const isConfiguracion = pathname === '/configuracion';
   const isKora = pathname === '/kora';
@@ -157,6 +159,13 @@ export default function Sidebar() {
           <LuChevronDown className="icon chev" />
         </div>
         <div className="nav-body"></div>
+      </div>
+
+      <div className={subGroupClass}>
+        <Link href="/gestion-autorizaciones" className={`nav-head nav-link${isGestionAutorizaciones ? ' active' : ''}`}>
+          <LuShieldCheck className="icon nav-icon" />
+          <span className="label">Gestión de autorizaciones</span>
+        </Link>
       </div>
 
       <div className={`${subGroupClass}${isFinanzas ? ' open' : ''}`}>
