@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import './TicketDetalleModal.css';
 import {
-  LuArrowLeftRight, LuCircleCheck, LuCircleX, LuClipboardList, LuFileText, LuPaperclip, LuShieldAlert, LuTicket, LuTimer, LuUser,
+  LuArrowLeftRight, LuChevronDown, LuCircleCheck, LuCircleX, LuClipboardList, LuFileText, LuPaperclip, LuShieldAlert, LuTicket, LuTimer, LuUser,
 } from 'react-icons/lu';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import PatientAvatar from '@/Components/PatientAvatar/PatientAvatar';
@@ -30,6 +30,7 @@ export default function TicketDetalleModal({
   const bitacora = [...detalle.bitacora, ...notas];
   const adjuntos = detalle.adjuntos + notas.reduce((n, x) => n + (x.adjuntos || 0), 0);
   const causa = CAUSA_LABEL[ticket.causa];
+  const [bitacoraAbierta, setBitacoraAbierta] = useState(false);
 
   useEffect(() => {
     function handleKeyDown(e) {
@@ -82,22 +83,6 @@ export default function TicketDetalleModal({
             <Badge tone={ESTADO_TONE[ticket.estado]}>{ESTADO_LABEL[ticket.estado]}</Badge>
           </div>
 
-          {/* Evidencias */}
-          <section className="ga-dcard">
-            <div className="ga-dcard-row">
-              <h5 className="ga-dtitle">
-                <LuPaperclip className="icon" aria-hidden="true" />
-                Evidencias y soportes adjuntos
-                <Badge tone="neutral">{adjuntos} adjuntos</Badge>
-              </h5>
-              <span className="ga-dhint">Mesa de ayuda: sin archivos adjuntos registrados</span>
-            </div>
-            <p className="ga-dhint">
-              Aún no se han adjuntado capturas en este ticket. Puedes pegar capturas en la bitácora con{' '}
-              <b>Ctrl + V</b> o con el botón <b>Adjuntar capturas</b>.
-            </p>
-          </section>
-
           {/* Servicio + SLA */}
           <div className="ga-dgrid">
             <section className="ga-dcard">
@@ -140,7 +125,20 @@ export default function TicketDetalleModal({
 
           {/* Bitácora */}
           <section className="ga-dcard">
-            <h5 className="ga-dtitle ga-dtitle-lg"><LuFileText className="icon" aria-hidden="true" />Bitácora de seguimiento y notas</h5>
+            <h5 className="ga-dtitle-wrap">
+              <button
+                type="button"
+                className="ga-dtoggle"
+                aria-expanded={bitacoraAbierta}
+                aria-controls="ga-bitacora-panel"
+                onClick={() => setBitacoraAbierta((v) => !v)}
+              >
+                <span className="ga-dtitle ga-dtitle-lg"><LuFileText className="icon" aria-hidden="true" />Bitácora de seguimiento y notas</span>
+                <LuChevronDown className={`ga-dchev${bitacoraAbierta ? ' open' : ''}`} aria-hidden="true" />
+              </button>
+            </h5>
+            {bitacoraAbierta && (
+            <div id="ga-bitacora-panel" className="ga-dpanel">
             <div className="ga-dcard-sep" />
             <ol className="ga-bitacora">
               {bitacora.map((b, i) => {
@@ -161,18 +159,36 @@ export default function TicketDetalleModal({
               })}
             </ol>
             <NotaComposer onGuardar={onAgregarNota} />
+            </div>
+            )}
+          </section>
+
+          {/* Evidencias */}
+          <section className="ga-dcard">
+            <div className="ga-dcard-row">
+              <h5 className="ga-dtitle">
+                <LuPaperclip className="icon" aria-hidden="true" />
+                Evidencias y soportes adjuntos
+                <Badge tone="neutral">{adjuntos} adjuntos</Badge>
+              </h5>
+              <span className="ga-dhint">Mesa de ayuda: sin archivos adjuntos registrados</span>
+            </div>
+            <p className="ga-dhint">
+              Aún no se han adjuntado capturas en este ticket. Puedes pegar capturas en la bitácora con{' '}
+              <b>Ctrl + V</b> o con el botón <b>Adjuntar capturas</b>.
+            </p>
           </section>
         </div>
 
-        <div className="modal-footer">
-          <Button icon={LuCircleCheck} onClick={() => onAccion('Cerrar / montar autorización')}>
-            Cerrar / Montar autorización
+        <div className="modal-footer ga-detalle-footer">
+          <Button variant="danger-outline" icon={LuCircleX} onClick={() => onAccion('Anular')}>
+            Anular
           </Button>
           <Button variant="secondary" icon={LuArrowLeftRight} onClick={() => onAccion('Reasignar')}>
             Reasignar
           </Button>
-          <Button variant="danger-outline" icon={LuCircleX} onClick={() => onAccion('Anular')}>
-            Anular
+          <Button className="ga-footer-cerrar" icon={LuCircleCheck} onClick={() => onAccion('Cerrar / montar autorización')}>
+            Cerrar / Montar autorización
           </Button>
         </div>
       </div>

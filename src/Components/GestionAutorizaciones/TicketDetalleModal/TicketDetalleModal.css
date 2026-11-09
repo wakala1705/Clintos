@@ -53,6 +53,21 @@
 }
 .ga-dchip b{font-weight:var(--fw-semibold);}
 
+/* Footer: Anular y Reasignar a la izquierda, acción principal a la derecha */
+.ga-detalle-footer{justify-content:flex-start;}
+.ga-detalle-footer .ga-footer-cerrar{margin-left:auto;}
+
+/* Bitácora colapsable */
+.ga-dtitle-wrap{margin:0;}
+.ga-dtoggle{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
+  background:none;border:0;padding:0;cursor:pointer;font:inherit;text-align:left;border-radius:var(--radius);
+}
+.ga-dtoggle:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.ga-dchev{width:18px;height:18px;color:var(--ink-500);flex-shrink:0;transition:transform .15s;}
+.ga-dchev.open{transform:rotate(180deg);}
+.ga-dpanel{display:flex;flex-direction:column;gap:8px;}
+
 /* Bitácora */
 .ga-bitacora{list-style:none;margin:0;padding:4px 0 0;display:flex;flex-direction:column;gap:12px;}
 .ga-bitacora-item{display:flex;align-items:flex-start;gap:12px;}
