@@ -68,6 +68,12 @@ html:not([data-theme="dark"]) .theme-icon-moon{display:none;}
 .nav-head .chev{width:19px;height:19px;flex-shrink:0;color:rgba(255,255,255,.65);transition:transform .18s;}
 .nav-group.open > .nav-head .chev{transform:rotate(180deg);}
 
+/* Grupo que contiene la ruta actual (.has-active, lo pone Sidebar.jsx): título
+   semibold y chevron blanco. Sin fondo: ese queda reservado para la hoja. */
+.nav-group.has-active > .nav-head{font-weight:var(--fw-semibold);position:relative;}
+.nav-group.has-active > .nav-head .chev{color:#fff;}/* Riel colapsado: el body no se ve, el ícono del grupo es la única pista. */
+.sidebar.collapsed .nav-group.has-active > .nav-head{background:rgba(255,255,255,.16);}
+
 .nav-link{margin-bottom:4px;}
 .nav-link.active{background:rgba(255,255,255,.16);}
 
@@ -76,8 +82,14 @@ html:not([data-theme="dark"]) .theme-icon-moon{display:none;}
   display:flex;flex-direction:column;
 }
 
-.nav-group.sub{margin:2px 0 2px 12px;padding-left:12px;border-left:1px solid rgba(255,255,255,.16);}
-.nav-group.sub > .nav-head{font-size:var(--fs-base);padding:8px 12px;}
+.nav-group.sub{margin:6px 0 6px 12px;padding-left:12px;}
+/* Grupo abierto = bloque: tono más hondo (no más claro, así no compite con el
+   fondo de la hoja activa) que enmarca encabezado + ítems, para ver dónde
+   empieza y termina cada submódulo cuando hay varios abiertos. */
+.nav-group.sub.open{background:rgba(0,0,0,.14);border-radius:12px;padding:8px;}
+/* Jerarquía: el encabezado pesa más que sus ítems. */
+.nav-group.sub > .nav-head{font-size:var(--fs-base);padding:8px 12px;font-weight:var(--fw-semibold);}
+.nav-group.sub .nav-subitem{font-weight:var(--fw-medium);}
 
 .nav-subitem{
   display:flex;align-items:center;gap:12px;
@@ -106,7 +118,8 @@ html:not([data-theme="dark"]) .theme-icon-moon{display:none;}
 .sidebar.collapsed .theme-toggle-row .theme-label,
 .sidebar.collapsed .theme-toggle-row .switch{display:none;}
 .sidebar.collapsed .nav-head{justify-content:center;padding:12px;}
-.sidebar.collapsed .nav-group.sub{margin:0;padding:0;border:none;}
+.sidebar.collapsed .nav-group.sub,
+.sidebar.collapsed .nav-group.sub.open{margin:0;padding:0;border:none;background:none;border-radius:0;}
 
 .theme-toggle-row{
   display:flex;align-items:center;gap:12px;flex-shrink:0;
