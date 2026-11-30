@@ -10,6 +10,8 @@ import ToggleSwitch from '@/Components/ToggleSwitch/ToggleSwitch';
 import { LuPencil, LuPlus } from 'react-icons/lu';
 
 const vacio = (v) => v === undefined || v === null || String(v).trim() === '';
+// Acepta coma o punto como separador decimal ("3950,5" o "3950.5"), sin separador de miles.
+const aNumero = (v) => Number(String(v).trim().replace(',', '.'));
 
 // Formulario de alta/edición de un registro de catálogo, armado a partir de
 // `campos` (ver @/hooks/ConfigContable/catalogos.js). `onGuardar(valores)`
@@ -35,8 +37,15 @@ export default function ConfigCatalogoFormModal({
     return () => document.removeEventListener('keydown', handleKeyDown, true);
   }, [onClose]);
 
+  // `reinicia` en un campo: al cambiarlo se vacían esos otros campos (selectores
+  // en cascada: al cambiar la clase se vacían subclase y grupo).
   function cambiar(key, valor) {
-    setValores((v) => ({ ...v, [key]: valor }));
+    const reinicia = campos.find((c) => c.key === key)?.reinicia ?? [];
+    setValores((v) => ({
+      ...v,
+      [key]: valor,
+      ...Object.fromEntries(reinicia.map((k) => [k, ''])),
+    }));
     setErrores((e) => ({ ...e, [key]: undefined }));
     setErrorGeneral('');
   }
@@ -45,14 +54,24 @@ export default function ConfigCatalogoFormModal({
     e.preventDefault();
     const nuevosErrores = {};
     campos.forEach((c) => {
-      if (c.requerido && c.tipo !== 'check' && vacio(valores[c.key])) nuevosErrores[c.key] = 'Campo obligatorio';
+      if (c.requerido && c.tipo !== 'check' && vacio(valores[c.key])) {
+        nuevosErrores[c.key] = 'Campo obligatorio';
+      } else if (c.tipo === 'numero' && !vacio(valores[c.key])) {
+        const n = aNumero(valores[c.key]);
+        if (Number.isNaN(n)) nuevosErrores[c.key] = 'Ingresa un número válido';
+        else if (c.positivo && n <= 0) nuevosErrores[c.key] = 'Debe ser mayor que 0';
+        else if (c.noNegativo && n < 0) nuevosErrores[c.key] = 'No puede ser negativo';
+      }
     });
     if (Object.keys(nuevosErrores).length > 0) {
       setErrores(nuevosErrores);
       return;
     }
     const limpios = Object.fromEntries(
-      Object.entries(valores).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]),
+      Object.entries(valores).map(([k, v]) => {
+        if (campos.find((c) => c.key === k)?.tipo === 'numero') return [k, vacio(v) ? '' : aNumero(v)];
+        return [k, typeof v === 'string' ? v.trim() : v];
+      }),
     );
     setGuardando(true);
     try {
@@ -103,7 +122,7 @@ export default function ConfigCatalogoFormModal({
                       id={id}
                       value={valores[c.key]}
                       onChange={(v) => cambiar(c.key, v)}
-                      options={c.options}
+                      options={typeof c.options === 'function' ? c.options(valores) : c.options}
                       placeholder="Selecciona una opción"
                       disabled={bloqueado}
                       required={c.requerido}
@@ -120,17 +139,18 @@ export default function ConfigCatalogoFormModal({
                       triggerClassName="cfg-date-trigger"
                     />
                   )}
-                  {c.tipo === 'texto' && (
+                  {(c.tipo === 'texto' || c.tipo === 'numero') && (
                     <input
                       id={id}
                       type="text"
+                      inputMode={c.tipo === 'numero' ? 'decimal' : undefined}
                       value={valores[c.key] ?? ''}
                       onChange={(e) => cambiar(c.key, e.target.value)}
                       maxLength={c.maxLength}
                       disabled={bloqueado}
                       aria-invalid={!!error}
                       aria-describedby={error ? `${id}-err` : undefined}
-                      autoFocus={c === campos.find((x) => !(editando && x.clave) && x.tipo === 'texto')}
+                      autoFocus={c === campos.find((x) => !(editando && x.clave) && (x.tipo === 'texto' || x.tipo === 'numero'))}
                     />
                   )}
                   {error && <div className="cfg-field-error" id={`${id}-err`} role="alert">{error}</div>}

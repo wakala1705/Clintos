@@ -8,30 +8,21 @@ import FormSelect from '@/Components/FormSelect/FormSelect';
 import SearchField from '@/Components/SearchField/SearchField';
 import ConfigCatalogoFormModal from '../ConfigCatalogoFormModal/ConfigCatalogoFormModal';
 import ConfigConfirmModal from '../ConfigConfirmModal/ConfigConfirmModal';
+import ConfigCatalogoDetalle from '../ConfigCatalogoDetalle/ConfigCatalogoDetalle';
 import { configContableService } from '@/hooks/ConfigContable/configContableService';
-import { useCatalogo } from '@/hooks/ConfigContable/useCatalogo';
+import { useCatalogo, useCatalogosRelacionados } from '@/hooks/ConfigContable/useCatalogo';
+import {
+  armarEncabezado, celda, normalizar, resolverCampos,
+} from '@/hooks/ConfigContable/tabla';
 import {
   LuArrowDown, LuArrowUp, LuArrowUpDown, LuDownload, LuPencil, LuPlus, LuTrash2,
 } from 'react-icons/lu';
 
-// Quita tildes para que la búsqueda no distinga "Período" de "Periodo".
-function normalizar(texto) {
-  return Array.from(String(texto).normalize('NFD'))
-    .filter((ch) => {
-      const code = ch.codePointAt(0);
-      return code < 0x300 || code > 0x36f;
-    })
-    .join('')
-    .toLowerCase();
-}
-
-const celda = (col, fila) => (col.render ? col.render(fila) : fila[col.key] ?? '');
-
-function exportarCsv(catalogo, columnas, filas) {
+function exportarCsv(catalogo, columnas, filas, ctx) {
   const esc = (v) => `"${String(v).replaceAll('"', '""')}"`;
   const lineas = [
     columnas.map((c) => esc(c.grupo ? `${c.grupo} - ${c.label}` : c.label)).join(';'),
-    ...filas.map((f) => columnas.map((c) => esc(celda(c, f))).join(';')),
+    ...filas.map((f) => columnas.map((c) => esc(celda(c, f, ctx))).join(';')),
   ];
   const blob = new Blob([`﻿${lineas.join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -42,18 +33,6 @@ function exportarCsv(catalogo, columnas, filas) {
   URL.revokeObjectURL(url);
 }
 
-// Encabezado de 1 o 2 niveles: las columnas con `grupo` contiguo comparten una
-// celda superior (colSpan); el resto ocupa las dos filas (rowSpan).
-function armarEncabezado(columnas) {
-  if (!columnas.some((c) => c.grupo)) return { fila1: null };
-  const fila1 = [];
-  columnas.forEach((col) => {
-    const ultimo = fila1[fila1.length - 1];
-    if (col.grupo && ultimo?.grupo === col.grupo) ultimo.span += 1;
-    else fila1.push({ grupo: col.grupo, col, span: 1 });
-  });
-  return { fila1 };
-}
 
 // Pantalla estándar de un catálogo de Configuración: buscador + filtros +
 // Exportar/Nuevo, tabla ordenable con menú "⋯" por fila, y modales de
@@ -63,6 +42,7 @@ export default function ConfigCatalogo({ catalogo }) {
   const {
     filas, cargando, crear, actualizar, borrar,
   } = useCatalogo(catalogo.id);
+  const relacionados = useCatalogosRelacionados(catalogo.relacionados);
   const [busqueda, setBusqueda] = useState('');
   const [filtros, setFiltros] = useState({});
   const [orden, setOrden] = useState({ key: catalogo.ordenInicial, dir: 'asc' });
@@ -70,22 +50,27 @@ export default function ConfigCatalogo({ catalogo }) {
   const [borrando, setBorrando] = useState(null);
   const [confirmacion, setConfirmacion] = useState(null); // { mensaje, resolve }
 
-  const { columnas } = catalogo;
+  const [seleccionId, setSeleccionId] = useState(null); // maestro-detalle
+  const { columnas, detalle } = catalogo;
   const { fila1 } = armarEncabezado(columnas);
+  const idDe = (fila) => configContableService.idDe(catalogo.id, fila);
 
   const visibles = useMemo(() => {
     const q = normalizar(busqueda.trim());
     const lista = filas.filter((f) => {
       const coincideFiltros = Object.entries(filtros).every(([k, v]) => !v || String(f[k]) === v);
       if (!coincideFiltros) return false;
-      return !q || columnas.some((c) => normalizar(celda(c, f)).includes(q));
+      return !q || columnas.some((c) => normalizar(celda(c, f, { filas, relacionados })).includes(q));
     });
     const col = columnas.find((c) => c.key === orden.key);
     const signo = orden.dir === 'asc' ? 1 : -1;
-    return [...lista].sort((a, b) => signo * String(celda(col, a)).localeCompare(String(celda(col, b)), 'es', { numeric: true }));
-  }, [filas, busqueda, filtros, orden, columnas]);
+    return [...lista].sort((a, b) => signo * String(celda(col, a, { filas, relacionados })).localeCompare(String(celda(col, b, { filas, relacionados })), 'es', { numeric: true }));
+  }, [filas, relacionados, busqueda, filtros, orden, columnas]);
 
   const hayFiltros = busqueda.trim() !== '' || Object.values(filtros).some(Boolean);
+  // Maestro-detalle: el registro seleccionado (o el primero visible, como en
+  // el sistema anterior) es el que muestra su detalle debajo.
+  const seleccionada = detalle ? (visibles.find((f) => idDe(f) === seleccionId) ?? visibles[0] ?? null) : null;
 
   function ordenarPor(key) {
     setOrden((o) => (o.key === key ? { key, dir: o.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }));
@@ -95,11 +80,14 @@ export default function ConfigCatalogo({ catalogo }) {
     return new Promise((resolve) => setConfirmacion({ mensaje, resolve }));
   }
 
-  async function guardar(valores) {
-    const original = formulario.fila;
+  async function guardar(valoresForm) {
+    const original = formulario?.fila;
+    // `completar`: campos que se derivan de los otros y no se piden en el
+    // formulario (ej. la clase de un grupo sale de su subclase).
+    const valores = catalogo.completar?.(valoresForm, { filas, relacionados }) ?? valoresForm;
     const mensaje = catalogo.confirmarGuardado?.(original, valores);
     if (mensaje && !(await pedirConfirmacion(mensaje))) return false;
-    if (formulario.modo === 'crear') await crear(valores);
+    if (formulario?.modo === 'crear') await crear(valores);
     else await actualizar(original, valores);
     return true;
   }
@@ -144,12 +132,13 @@ export default function ConfigCatalogo({ catalogo }) {
   }
 
   return (
-    <div className="cfg-cat">
+    <div className={`cfg-cat${detalle && catalogo.disposicion === 'lateral' ? ' lateral' : ''}`}>
+      <div className="cfg-cat-principal">
       <div className="cfg-cat-toolbar">
         <SearchField
           value={busqueda}
           onChange={setBusqueda}
-          placeholder={`Buscar ${catalogo.singular}`}
+          placeholder={detalle && catalogo.disposicion === 'lateral' ? 'Buscar' : `Buscar ${catalogo.singular}`}
           ariaLabel={`Buscar ${catalogo.singular}`}
           className="cfg-cat-search"
         />
@@ -164,12 +153,13 @@ export default function ConfigCatalogo({ catalogo }) {
             />
           </div>
         ))}
-        <Button variant="outline" icon={LuDownload} onClick={() => exportarCsv(catalogo, columnas, visibles)} disabled={visibles.length === 0}>
+        <Button variant="outline" icon={LuDownload} onClick={() => exportarCsv(catalogo, columnas, visibles, { filas, relacionados })} disabled={visibles.length === 0}>
           Exportar
         </Button>
         <Button icon={LuPlus} onClick={() => setFormulario({ modo: 'crear', fila: null })}>Nuevo</Button>
       </div>
 
+      <div className="cfg-cat-maestro">
       <div className="cfg-cat-tablewrap">
         <table className="cfg-cat-table">
           <thead>
@@ -201,9 +191,21 @@ export default function ConfigCatalogo({ catalogo }) {
               </tr>
             )}
             {visibles.map((fila) => (
-              <tr key={configContableService.idDe(catalogo.id, fila)}>
+              <tr
+                key={idDe(fila)}
+                className={detalle && seleccionada && idDe(fila) === idDe(seleccionada) ? 'cfg-fila-sel' : undefined}
+                aria-current={detalle && seleccionada && idDe(fila) === idDe(seleccionada) ? 'true' : undefined}
+                tabIndex={detalle ? 0 : undefined}
+                onClick={detalle ? () => setSeleccionId(idDe(fila)) : undefined}
+                onKeyDown={detalle ? (e) => {
+                  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    setSeleccionId(idDe(fila));
+                  }
+                } : undefined}
+              >
                 {columnas.map((c) => (
-                  <td key={c.key} className={c.align === 'right' ? 'cfg-num' : ''}>{celda(c, fila)}</td>
+                  <td key={c.key} className={c.align === 'right' ? 'cfg-num' : ''}>{celda(c, fila, { filas, relacionados })}</td>
                 ))}
                 <td className="cfg-col-accion">
                   <DropdownMenu
@@ -224,11 +226,25 @@ export default function ConfigCatalogo({ catalogo }) {
         {visibles.length} {visibles.length === 1 ? 'registro' : 'registros'}
         {hayFiltros && filas.length !== visibles.length && ` de ${filas.length}`}
       </div>
+      </div>
+      </div>
+
+      {detalle && seleccionada && (
+        <ConfigCatalogoDetalle
+          key={idDe(seleccionada)}
+          detalle={detalle}
+          filas={seleccionada[detalle.campo] ?? []}
+          nombreMaestro={catalogo.nombreDe(seleccionada)}
+          contexto={{ filas, relacionados }}
+          maestro={seleccionada}
+          onGuardarLista={(lista) => actualizar(seleccionada, { ...seleccionada, [detalle.campo]: lista })}
+        />
+      )}
 
       {formulario && (
         <ConfigCatalogoFormModal
           singular={catalogo.singular}
-          campos={catalogo.campos}
+          campos={resolverCampos(catalogo.campos, { filas, relacionados })}
           inicial={formulario.fila ?? catalogo.nuevo}
           modo={formulario.modo}
           onGuardar={guardar}

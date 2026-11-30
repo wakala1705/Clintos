@@ -3,7 +3,7 @@
 // agendaCirujanosService: para conectar la API real basta reimplementar este
 // archivo.
 import {
-  AREAS_FUNCIONALES_SEED, CENTROS_COSTO_SEED, PERIODOS_SEED, TIPOS_TERCERO_SEED,
+  AREAS_FUNCIONALES_SEED, ARTICULOS_SEED, BODEGAS_SEED, CENTROS_COSTO_SEED, CLASES_SEED, CONCENTRACIONES_SEED, DEPENDENCIAS_SEED, FORMAS_FARMACEUTICAS_SEED, GENERICOS_SEED, GRUPOS_SEED, IMPUESTOS_SEED, MONEDAS_SEED, PERIODOS_SEED, PRINCIPIOS_ACTIVOS_SEED, SUBCLASES_SEED, TIPOS_ARTICULO_SEED, TIPOS_BODEGA_SEED, TIPOS_GENERICO_SEED, TIPOS_MOVIMIENTO_SEED, TIPOS_SERVICIO_SEED, TIPOS_TERCERO_SEED, UNIDADES_MEDIDA_SEED,
 } from './mockConfigContable';
 
 // `clave`: campos que identifican la fila (únicos entre sí).
@@ -34,6 +34,24 @@ function crearStore(seed, clave) {
 const STORES = {
   'tipos-tercero': crearStore(TIPOS_TERCERO_SEED, ['tipo']),
   periodos: crearStore(PERIODOS_SEED, ['anio', 'mes']),
+  monedas: crearStore(MONEDAS_SEED, ['codigo']),
+  impuestos: crearStore(IMPUESTOS_SEED, ['codigo']),
+  'tipos-servicios': crearStore(TIPOS_SERVICIO_SEED, ['codigo']),
+  dependencias: crearStore(DEPENDENCIAS_SEED, ['codigo']),
+  'tipos-bodega': crearStore(TIPOS_BODEGA_SEED, ['tipo']),
+  bodegas: crearStore(BODEGAS_SEED, ['codigo']),
+  'tipos-movimiento': crearStore(TIPOS_MOVIMIENTO_SEED, ['codigo']),
+  'tipos-articulo': crearStore(TIPOS_ARTICULO_SEED, ['tipo']),
+  clases: crearStore(CLASES_SEED, ['idClase']),
+  subclases: crearStore(SUBCLASES_SEED, ['idSubclase']),
+  grupos: crearStore(GRUPOS_SEED, ['idClase', 'idSubclase', 'idGrupo']),
+  'formas-farmaceuticas': crearStore(FORMAS_FARMACEUTICAS_SEED, ['idForma']),
+  concentracion: crearStore(CONCENTRACIONES_SEED, ['idConcentracion']),
+  'principios-activos': crearStore(PRINCIPIOS_ACTIVOS_SEED, ['idPrincipio']),
+  'unidades-medida': crearStore(UNIDADES_MEDIDA_SEED, ['unidad']),
+  'tipos-generico': crearStore(TIPOS_GENERICO_SEED, ['tipo']),
+  genericos: crearStore(GENERICOS_SEED, ['idGenerico']),
+  articulos: crearStore(ARTICULOS_SEED, ['idArticulo']),
   'centros-costo': crearStore(CENTROS_COSTO_SEED, ['codigo']),
   'areas-funcionales': crearStore(AREAS_FUNCIONALES_SEED, ['id']),
 };

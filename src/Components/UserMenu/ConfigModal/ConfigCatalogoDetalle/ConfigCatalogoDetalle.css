@@ -1,0 +1,7 @@
+/* Tabla y celdas: clases .cfg-cat-table de ../ConfigCatalogo/ConfigCatalogo.css. */
+.cfg-det{display:flex;flex-direction:column;gap:10px;flex:1 1 0;min-height:0;}
+.cfg-det-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0;}
+.cfg-det-title{margin:0;font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-900);}
+.cfg-det-sub{font-weight:var(--fw-regular);color:var(--ink-500);}
+/* Encabezado simple (sin botón de orden): lleva su propio padding vertical. */
+.cfg-det .cfg-cat-table th{padding:10px 16px;}

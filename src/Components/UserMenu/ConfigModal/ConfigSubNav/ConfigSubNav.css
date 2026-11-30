@@ -8,4 +8,20 @@
 .cfg-subnav-tab:hover{background:var(--bg);}
 .cfg-subnav-tab.active{background:var(--primary-50);color:var(--primary-dark);}
 .cfg-subnav-tab:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
+
+/* Horizontal: barra con subrayado dentro del contenido (segundo nivel). */
+.cfg-subnav.horizontal{
+  flex-direction:row;gap:4px;border-bottom:1px solid var(--border);
+  flex-shrink:0;overflow-x:auto;
+}
+.cfg-subnav.horizontal .cfg-subnav-tab{
+  width:auto;white-space:nowrap;margin-bottom:-1px;border-radius:0;
+  border-bottom:2px solid transparent;padding:10px 14px;color:var(--ink-500);
+  transition:color .15s,border-color .15s;
+}
+.cfg-subnav.horizontal .cfg-subnav-tab:hover{background:none;color:var(--ink-900);}
+.cfg-subnav.horizontal .cfg-subnav-tab.active{
+  background:none;color:var(--primary-dark);border-bottom-color:var(--primary);font-weight:var(--fw-semibold);
+}
+.cfg-subnav.horizontal .cfg-subnav-tab:focus-visible{border-radius:6px;}
 .cfg-subnav-sep{height:1px;background:var(--border);margin:6px 10px;flex-shrink:0;}

@@ -36,7 +36,7 @@ const GROUPS = [
     sections: [
       { id: 'clinico', label: 'Clínico', icon: LuShieldCheck },
       { id: 'asistencial', label: 'Asistencial', icon: LuStethoscope },
-      { id: 'c-externa', label: 'C. Externa', icon: LuCalendarCheck },
+      { id: 'c-externa', label: 'Consulta Externa', icon: LuCalendarCheck },
     ],
   },
   {
@@ -248,7 +248,7 @@ export default function ConfigModal({ open, onClose, name, role, initials }) {
           </nav>
 
           <div className={`config-panel${enSubnav ? ' config-panel-fill' : ''}`}>
-            {enSubnav && <ConfigSeccionContenido tab={tabActual} />}
+            {enSubnav && <ConfigSeccionContenido key={`${section}-${tabActual.id}`} tab={tabActual} />}
 
             {section === 'perfil' && (
               <div className="config-section">

@@ -42,3 +42,21 @@ export function useCatalogo(catalogo) {
     filas: cargando ? [] : estado.filas, cargando, crear, actualizar, borrar,
   };
 }
+
+// Carga otros catálogos de los que depende uno (ej. Clases usa los Tipos de
+// artículo): devuelve { [id]: filas }, vacío hasta que llegan. `ids` debe ser
+// una lista estable (la del catálogo), no un arreglo nuevo en cada render.
+export function useCatalogosRelacionados(ids) {
+  const [cargados, setCargados] = useState({});
+
+  useEffect(() => {
+    if (!ids?.length) return undefined;
+    let vigente = true;
+    Promise.all(ids.map((id) => configContableService.listar(id))).then((listas) => {
+      if (vigente) setCargados(Object.fromEntries(ids.map((id, i) => [id, listas[i]])));
+    });
+    return () => { vigente = false; };
+  }, [ids]);
+
+  return cargados;
+}

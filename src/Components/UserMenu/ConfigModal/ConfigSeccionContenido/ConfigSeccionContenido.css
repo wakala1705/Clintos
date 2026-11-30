@@ -1,2 +1,3 @@
 .cfg-seccion-panel{flex:1;min-height:0;display:flex;flex-direction:column;}
+.cfg-seccion-panel.con-subtabs{padding-top:16px;}
 .cfg-seccion-pronto{margin:0;padding:12px 0;font-size:var(--fs-sm);color:var(--ink-500);}

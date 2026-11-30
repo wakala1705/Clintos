@@ -1,4 +1,19 @@
 .cfg-cat{display:flex;flex-direction:column;gap:14px;flex:1;min-height:0;}
+/* Toolbar + tabla del maestro. Con detalle abajo (Monedas) comparte la altura
+   con él; con `lateral` (Impuestos) el detalle va a la derecha. */
+.cfg-cat-principal{display:flex;flex-direction:column;gap:14px;flex:1 1 0;min-height:0;}
+.cfg-cat.lateral{flex-direction:row;gap:20px;}
+.cfg-cat.lateral .cfg-cat-principal{flex:1 1 0;min-width:0;}
+.cfg-cat.lateral > .cfg-det{flex:1.5 1 0;min-width:0;}
+.cfg-cat.lateral .cfg-cat-search{width:auto;flex:1 1 120px;min-width:120px;}
+.cfg-cat.lateral .cfg-cat-spacer{display:none;}
+/* Tabla + conteo. Con detalle (Monedas) comparte la altura con la tabla de abajo. */
+.cfg-cat-maestro{display:flex;flex-direction:column;gap:14px;flex:1 1 0;min-height:0;}
+/* Fila seleccionada del maestro (maestro-detalle). */
+.cfg-cat-table tbody tr[aria-current="true"],
+.cfg-cat-table tbody tr.cfg-fila-sel{background:var(--primary-50);}
+.cfg-cat-table tbody tr[tabindex]{cursor:pointer;}
+.cfg-cat-table tbody tr[tabindex]:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
 
 /* Una sola fila: buscador a la izquierda, spacer, filtros, acciones. */
 .cfg-cat-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex-shrink:0;}
