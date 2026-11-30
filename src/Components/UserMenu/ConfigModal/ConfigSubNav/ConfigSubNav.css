@@ -1,0 +1,11 @@
+/* Lista vertical de pestañas; se ve igual que .config-nav-item del nav principal. */
+.cfg-subnav{display:flex;flex-direction:column;gap:1px;}
+.cfg-subnav-tab{
+  padding:9px 10px;border-radius:8px;background:none;border:none;
+  font-family:inherit;text-align:left;width:100%;
+  font-size:var(--fs-base);font-weight:var(--fw-medium);color:var(--ink-700);cursor:pointer;
+}
+.cfg-subnav-tab:hover{background:var(--bg);}
+.cfg-subnav-tab.active{background:var(--primary-50);color:var(--primary-dark);}
+.cfg-subnav-tab:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
+.cfg-subnav-sep{height:1px;background:var(--border);margin:6px 10px;flex-shrink:0;}

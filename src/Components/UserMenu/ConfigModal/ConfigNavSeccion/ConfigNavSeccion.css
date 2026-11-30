@@ -1,0 +1,12 @@
+.cfg-navsec-back{
+  display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;margin-bottom:6px;
+  border-radius:8px;background:none;border:none;font-family:inherit;cursor:pointer;
+  font-size:var(--fs-base);font-weight:var(--fw-medium);color:var(--ink-700);text-align:left;
+}
+.cfg-navsec-back .icon{width:17px;height:17px;color:var(--ink-500);flex-shrink:0;}
+.cfg-navsec-back:hover{background:var(--bg);}
+.cfg-navsec-back:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
+.cfg-navsec-title{
+  padding:10px 10px 8px;margin-bottom:6px;border-top:1px solid var(--border);
+  font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-900);
+}

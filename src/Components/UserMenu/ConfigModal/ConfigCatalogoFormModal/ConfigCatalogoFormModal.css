@@ -1,0 +1,16 @@
+/* Overlay/card/body/footer: ../shared/shared.css. Inputs y labels reusan
+   .config-field de ConfigModal.css. */
+.cfg-form-modal{width:640px;}
+.cfg-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;}
+.cfg-form-check{display:flex;align-items:center;min-height:var(--input-md);margin-top:20px;}
+.cfg-req{color:var(--red);}
+.config-field input:disabled{background:var(--bg);color:var(--ink-500);cursor:not-allowed;}
+.cfg-field-error{font-size:var(--fs-sm);color:var(--red);margin-top:4px;}
+.cfg-form-error{
+  margin-top:4px;padding:10px 12px;border-radius:8px;
+  background:var(--red-bg);color:var(--red);font-size:var(--fs-sm);font-weight:var(--fw-medium);
+}
+.cfg-date-trigger{width:100%;}
+@media (max-width:1024px){
+  .cfg-form-grid{grid-template-columns:minmax(0,1fr);}
+}

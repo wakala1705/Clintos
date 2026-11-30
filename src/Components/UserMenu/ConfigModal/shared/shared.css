@@ -1,0 +1,19 @@
+/* Andamiaje de los modales anidados de ConfigModal (formulario de catálogo y
+   confirmación). Lo importa ConfigModal.jsx una sola vez. Un nivel por encima
+   del overlay de ConfigModal (--z-modal) para quedar sobre él; los dropdowns
+   portados de FormSelect/DatePicker usan --z-modal + 1 y, al estar al final
+   del body, quedan sobre estos modales. */
+.cfg-overlay{
+  position:fixed;inset:0;z-index:calc(var(--z-modal, 50) + 1);background:rgba(16,24,39,.5);
+  display:flex;align-items:center;justify-content:center;padding:24px;
+}
+.cfg-modal{
+  background:var(--surface-modal);border-radius:var(--radius-lg);
+  width:560px;max-width:95vw;max-height:90vh;overflow:hidden;
+  display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(16,24,39,.32);
+}
+.cfg-modal-body{padding:20px 24px;overflow-y:auto;min-height:0;}
+.cfg-modal-footer{
+  display:flex;align-items:center;justify-content:flex-end;gap:10px;
+  padding:16px 24px;border-top:1px solid var(--border);flex-shrink:0;
+}

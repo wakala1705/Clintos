@@ -1,20 +1,83 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import './ConfigModal.css';
+import './shared/shared.css';
+import ConfigNavSeccion from './ConfigNavSeccion/ConfigNavSeccion';
+import ConfigSeccionContenido from './ConfigSeccionContenido/ConfigSeccionContenido';
+import {
+  ARCHIVO_TABS, ASISTENCIAL_TABS, C_EXTERNA_TABS, CONTABLE_TABS, FINANCIERO_TABS, GENERALES_TABS, INVENTARIO_TABS, REPORTES_TABS, SISTEMAS_TABS,
+} from '@/hooks/ConfigContable/catalogos';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
-import { LuBell, LuLock, LuLogOut, LuMoon, LuShieldCheck, LuUser } from 'react-icons/lu';
+import {
+  LuBell, LuCalendarCheck, LuCalculator, LuChartColumn, LuFolder, LuLock, LuLogOut, LuMoon,
+  LuPackage, LuServerCog, LuSettings2, LuShieldCheck, LuStethoscope, LuUser, LuWallet,
+} from 'react-icons/lu';
 import { getFieldSelectionMode, setFieldSelectionMode } from '@/hooks/HistoriaClinica/fieldSelectionMode';
 import { restriccionInicioActiva, setRestriccionInicioActiva } from '@/hooks/ProgramacionSalaCirugias/restriccionInicio';
 
-const SECTIONS = [
-  { id: 'perfil', label: 'Perfil', icon: LuUser },
-  { id: 'apariencia', label: 'Apariencia', icon: LuMoon },
-  { id: 'notificaciones', label: 'Notificaciones', icon: LuBell },
-  { id: 'clinico', label: 'Clínico', icon: LuShieldCheck },
-  { id: 'seguridad', label: 'Seguridad', icon: LuLock },
+// Secciones agrupadas en la navegación lateral. Las que replican la barra de
+// menú del sistema anterior aún no tienen opciones (panel vacío).
+const GROUPS = [
+  {
+    id: 'cuenta',
+    label: 'Mi cuenta',
+    sections: [
+      { id: 'perfil', label: 'Perfil', icon: LuUser },
+      { id: 'apariencia', label: 'Apariencia', icon: LuMoon },
+      { id: 'notificaciones', label: 'Notificaciones', icon: LuBell },
+      { id: 'seguridad', label: 'Seguridad', icon: LuLock },
+    ],
+  },
+  {
+    id: 'atencion',
+    label: 'Atención en salud',
+    sections: [
+      { id: 'clinico', label: 'Clínico', icon: LuShieldCheck },
+      { id: 'asistencial', label: 'Asistencial', icon: LuStethoscope },
+      { id: 'c-externa', label: 'C. Externa', icon: LuCalendarCheck },
+    ],
+  },
+  {
+    id: 'administrativo',
+    label: 'Administrativo y financiero',
+    sections: [
+      { id: 'contable', label: 'Contable', icon: LuCalculator },
+      { id: 'financiero', label: 'Financiero', icon: LuWallet },
+      { id: 'inventario', label: 'Inventario', icon: LuPackage },
+      { id: 'reportes', label: 'Reportes', icon: LuChartColumn },
+    ],
+  },
+  {
+    id: 'sistema',
+    label: 'Sistema',
+    sections: [
+      { id: 'archivo', label: 'Archivo', icon: LuFolder },
+      { id: 'generales', label: 'Generales', icon: LuSettings2 },
+      { id: 'sistemas', label: 'Sistemas', icon: LuServerCog },
+    ],
+  },
 ];
+
+const SECTIONS = GROUPS.flatMap((g) => g.sections);
+
+// Secciones con subnavegación: al elegirlas, su lista de pestañas reemplaza al
+// nav principal (con botón "Atrás") para no tener dos navegaciones verticales.
+const SECCIONES_CON_TABS = {
+  contable: CONTABLE_TABS,
+  inventario: INVENTARIO_TABS,
+  generales: GENERALES_TABS,
+  asistencial: ASISTENCIAL_TABS,
+  'c-externa': C_EXTERNA_TABS,
+  reportes: REPORTES_TABS,
+  financiero: FINANCIERO_TABS,
+  sistemas: SISTEMAS_TABS,
+  archivo: ARCHIVO_TABS,
+};
+
+// Sección a la que se vuelve con "Atrás" (la primera del nav principal).
+const SECCION_INICIAL = 'perfil';
 
 // Fuente de verdad de "Verificación de los 5 correctos", leída por AdminModal
 // vía src/hooks/GestionEnfermeria/legacy-app.js (isVerificacionClinicaEnabled).
@@ -50,7 +113,10 @@ function setVerificacionClinicaEnabled(enabled) {
 // suscripción reactiva porque acá sí hay que re-renderizar campos ya
 // montados si el ajuste cambia con el wizard abierto.
 export default function ConfigModal({ open, onClose, name, role, initials }) {
-  const [section, setSection] = useState('perfil');
+  const [section, setSection] = useState(SECCION_INICIAL);
+  const [subTab, setSubTab] = useState(null);
+  // Sección de la que se salió con "Atrás": su ítem del nav recupera el foco.
+  const volverAFoco = useRef(null);
   const [isDark, setIsDark] = useState(false);
   const [requiredHighlight, setRequiredHighlightState] = useState(true);
   const [highContrast, setHighContrastState] = useState(false);
@@ -77,7 +143,32 @@ export default function ConfigModal({ open, onClose, name, role, initials }) {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [open, onClose]);
 
+  const tabsSeccion = SECCIONES_CON_TABS[section] ?? null;
+  const enSubnav = tabsSeccion !== null;
+  const tabActual = tabsSeccion?.find((t) => t.id === subTab) ?? tabsSeccion?.[0];
+
+  // Foco: al entrar en una sección, en "Atrás"; al volver, en su ítem del nav.
+  useEffect(() => {
+    if (!open) return;
+    if (enSubnav) {
+      document.getElementById('config-nav-back')?.focus();
+    } else if (volverAFoco.current) {
+      document.getElementById(`config-nav-item-${volverAFoco.current}`)?.focus();
+      volverAFoco.current = null;
+    }
+  }, [open, enSubnav]);
+
   if (!open) return null;
+
+  function selectSection(id) {
+    setSection(id);
+    if (id in SECCIONES_CON_TABS) setSubTab(SECCIONES_CON_TABS[id][0].id);
+  }
+
+  function handleBack() {
+    volverAFoco.current = section;
+    setSection(SECCION_INICIAL);
+  }
 
   function setTheme(dark) {
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
@@ -128,21 +219,37 @@ export default function ConfigModal({ open, onClose, name, role, initials }) {
         />
 
         <div className="config-modal-body">
-          <nav className="config-nav" aria-label="Secciones de configuración">
-            {SECTIONS.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                className={`config-nav-item${section === id ? ' active' : ''}`}
-                onClick={() => setSection(id)}
-              >
-                <Icon className="icon" aria-hidden="true" />
-                {label}
-              </button>
+          <nav className="config-nav" aria-label={enSubnav ? 'Subsecciones de configuración' : 'Secciones de configuración'}>
+            {enSubnav ? (
+              <ConfigNavSeccion
+                titulo={SECTIONS.find((s) => s.id === section)?.label}
+                tabs={tabsSeccion}
+                active={tabActual.id}
+                onChange={setSubTab}
+                onBack={handleBack}
+              />
+            ) : GROUPS.map((group) => (
+              <div key={group.id} className="config-nav-group" role="group" aria-labelledby={`config-nav-${group.id}`}>
+                <div className="config-nav-group-label" id={`config-nav-${group.id}`}>{group.label}</div>
+                {group.sections.map(({ id, label, icon: Icon }) => (
+                  <button
+                    key={id}
+                    id={`config-nav-item-${id}`}
+                    type="button"
+                    className={`config-nav-item${section === id ? ' active' : ''}`}
+                    onClick={() => selectSection(id)}
+                  >
+                    <Icon className="icon" aria-hidden="true" />
+                    {label}
+                  </button>
+                ))}
+              </div>
             ))}
           </nav>
 
-          <div className="config-panel">
+          <div className={`config-panel${enSubnav ? ' config-panel-fill' : ''}`}>
+            {enSubnav && <ConfigSeccionContenido tab={tabActual} />}
+
             {section === 'perfil' && (
               <div className="config-section">
                 <div className="config-section-title">Perfil</div>

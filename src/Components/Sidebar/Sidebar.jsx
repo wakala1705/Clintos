@@ -99,11 +99,15 @@ export default function Sidebar() {
   // a Nómina/Otros soportes); un usuario de un solo módulo ya sabe en qué
   // módulo está, así que se suben a nivel superior (mismo contenido, sin el
   // nivel extra de navegación redundante).
+  // Asistencial siempre cuelga del padre "Asistencial HIS" (admin o usuario del
+  // módulo asistencial); Contable solo se anida para el admin.
+  const isContableOnly = !isAdmin && (isContable || isInventario);
   const subGroupClass = isAdmin ? 'nav-group sub' : 'nav-group';
+  const asistSubGroupClass = 'nav-group sub';
 
   const asistencialSubGroups = (
     <>
-      <div className={`${subGroupClass}${isConsultaExterna ? ' open has-active' : ''}`}>
+      <div className={`${asistSubGroupClass}${isConsultaExterna ? ' open has-active' : ''}`}>
         <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
           <LuSquarePlus className="icon nav-icon" />
           <span className="label">Consulta Externa</span>
@@ -121,7 +125,7 @@ export default function Sidebar() {
         </div>
       </div>
 
-      <div className={`${subGroupClass}${isHospitalizacion ? ' open has-active' : ''}`}>
+      <div className={`${asistSubGroupClass}${isHospitalizacion ? ' open has-active' : ''}`}>
         <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
           <LuBed className="icon nav-icon" />
           <span className="label">Hospitalización</span>
@@ -136,7 +140,7 @@ export default function Sidebar() {
         </div>
       </div>
 
-      <div className={`${subGroupClass}${isCirugia ? ' open has-active' : ''}`}>
+      <div className={`${asistSubGroupClass}${isCirugia ? ' open has-active' : ''}`}>
         <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
           <LuScissors className="icon nav-icon" />
           <span className="label">Cirugía</span>
@@ -151,7 +155,7 @@ export default function Sidebar() {
         </div>
       </div>
 
-      <div className={subGroupClass}>
+      <div className={asistSubGroupClass}>
         <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
           <LuFlaskConical className="icon nav-icon" />
           <span className="label">Ayudas DX</span>
@@ -160,7 +164,7 @@ export default function Sidebar() {
         <div className="nav-body"></div>
       </div>
 
-      <div className={`${subGroupClass}${isFinanzas ? ' open has-active' : ''}`}>
+      <div className={`${asistSubGroupClass}${isFinanzas ? ' open has-active' : ''}`}>
         <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
           <LuLandmark className="icon nav-icon" />
           <span className="label">Finanzas</span>
@@ -187,14 +191,14 @@ export default function Sidebar() {
         </div>
       </div>
 
-      <div className={subGroupClass}>
+      <div className={asistSubGroupClass}>
         <Link href="/gestion-autorizaciones" className={`nav-head nav-link${isGestionAutorizaciones ? ' active' : ''}`} aria-current={isGestionAutorizaciones ? 'page' : undefined}>
           <LuShieldCheck className="icon nav-icon" />
           <span className="label">Autorizaciones</span>
         </Link>
       </div>
 
-      <div className={subGroupClass}>
+      <div className={asistSubGroupClass}>
         <Link href="/configuracion" className={`nav-head nav-link${isConfiguracion ? ' active' : ''}`} aria-current={isConfiguracion ? 'page' : undefined}>
           <LuSettings className="icon nav-icon" />
           <span className="label">Configuración</span>
@@ -242,7 +246,7 @@ export default function Sidebar() {
           />
           <img
             className="full-logo"
-            src="/img/logo-alt-horizontal.svg"
+            src="/img/Clintos_Logo_horizontal_white.svg"
             alt="clintos"
             title="Colapsar menú"
             onClick={() => window.toggleSidebar()}
@@ -260,19 +264,21 @@ export default function Sidebar() {
           <span className="label">Inicio</span>
         </Link>
 
+        {!isContableOnly && (
+          <div className={`nav-group${isConsultaExterna || isHospitalizacion || isCirugia || isFinanzas || isGestionAutorizaciones || isUtilitarios || isConfiguracion ? ' open has-active' : ''}`}>
+            <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
+              <LuStethoscope className="icon nav-icon" />
+              <span className="label">Asistencial HIS</span>
+              <LuChevronDown className="icon chev" />
+            </div>
+            <div className="nav-body">
+              {asistencialSubGroups}
+            </div>
+          </div>
+        )}
+
         {isAdmin ? (
           <>
-            <div className={`nav-group${isConsultaExterna || isHospitalizacion || isCirugia || isFinanzas || isGestionAutorizaciones || isUtilitarios || isConfiguracion ? ' open has-active' : ''}`}>
-              <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
-                <LuStethoscope className="icon nav-icon" />
-                <span className="label">Asistencial HIS</span>
-                <LuChevronDown className="icon chev" />
-              </div>
-              <div className="nav-body">
-                {asistencialSubGroups}
-              </div>
-            </div>
-
             <div className="sidebar-divider"></div>
 
             <div className={`nav-group${isInsumosFarmacia ? ' open has-active' : ''}`}>
@@ -286,7 +292,7 @@ export default function Sidebar() {
               </div>
             </div>
           </>
-        ) : isContable || isInventario ? contableSubGroups : asistencialSubGroups}
+        ) : isContableOnly ? contableSubGroups : null}
 
         {isAdmin && (
           <>

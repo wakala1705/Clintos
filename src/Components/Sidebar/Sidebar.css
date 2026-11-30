@@ -8,7 +8,7 @@ html[data-theme="dark"] .theme-icon-sun{display:none;}
 html:not([data-theme="dark"]) .theme-icon-moon{display:none;}
 
 .sidebar{
-  width:272px;
+  width:300px;
   background:var(--sidebar);
   display:flex;
   flex-direction:column;
