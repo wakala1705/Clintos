@@ -23,6 +23,16 @@
   width:240px;flex-shrink:0;border-right:1px solid var(--border);
   padding:12px;display:flex;flex-direction:column;gap:1px;overflow-y:auto;
 }
+.config-nav{overflow-x:hidden;}
+/* Contenedor del nivel de nav activo; anima la entrada (derecha→izquierda) y el regreso (izquierda→derecha). */
+.config-nav-slide{display:flex;flex-direction:column;gap:1px;}
+.config-nav-slide.entra{animation:config-nav-entra .24s cubic-bezier(.22,.8,.3,1) both;}
+.config-nav-slide.vuelve{animation:config-nav-vuelve .24s cubic-bezier(.22,.8,.3,1) both;}
+@keyframes config-nav-entra{from{opacity:0;transform:translateX(28px);}to{opacity:1;transform:translateX(0);}}
+@keyframes config-nav-vuelve{from{opacity:0;transform:translateX(-28px);}to{opacity:1;transform:translateX(0);}}
+@media (prefers-reduced-motion:reduce){
+  .config-nav-slide.entra,.config-nav-slide.vuelve{animation:none;}
+}
 .config-nav-group{display:flex;flex-direction:column;gap:1px;}
 .config-nav-group + .config-nav-group{margin-top:14px;padding-top:12px;border-top:1px solid var(--border);}
 .config-nav-group-label{

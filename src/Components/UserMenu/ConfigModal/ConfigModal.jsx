@@ -115,6 +115,9 @@ function setVerificacionClinicaEnabled(enabled) {
 export default function ConfigModal({ open, onClose, name, role, initials }) {
   const [section, setSection] = useState(SECCION_INICIAL);
   const [subTab, setSubTab] = useState(null);
+  // Dirección del slide del nav lateral al entrar a una sección con subnav
+  // ('entra') o volver a la lista ('vuelve'); '' al abrir el modal (sin animar).
+  const [animNav, setAnimNav] = useState('');
   // Sección de la que se salió con "Atrás": su ítem del nav recupera el foco.
   const volverAFoco = useRef(null);
   const [isDark, setIsDark] = useState(false);
@@ -162,11 +165,15 @@ export default function ConfigModal({ open, onClose, name, role, initials }) {
 
   function selectSection(id) {
     setSection(id);
-    if (id in SECCIONES_CON_TABS) setSubTab(SECCIONES_CON_TABS[id][0].id);
+    if (id in SECCIONES_CON_TABS) {
+      setSubTab(SECCIONES_CON_TABS[id][0].id);
+      setAnimNav('entra');
+    }
   }
 
   function handleBack() {
     volverAFoco.current = section;
+    setAnimNav('vuelve');
     setSection(SECCION_INICIAL);
   }
 
@@ -220,31 +227,34 @@ export default function ConfigModal({ open, onClose, name, role, initials }) {
 
         <div className="config-modal-body">
           <nav className="config-nav" aria-label={enSubnav ? 'Subsecciones de configuración' : 'Secciones de configuración'}>
-            {enSubnav ? (
-              <ConfigNavSeccion
-                titulo={SECTIONS.find((s) => s.id === section)?.label}
-                tabs={tabsSeccion}
-                active={tabActual.id}
-                onChange={setSubTab}
-                onBack={handleBack}
-              />
-            ) : GROUPS.map((group) => (
-              <div key={group.id} className="config-nav-group" role="group" aria-labelledby={`config-nav-${group.id}`}>
-                <div className="config-nav-group-label" id={`config-nav-${group.id}`}>{group.label}</div>
-                {group.sections.map(({ id, label, icon: Icon }) => (
-                  <button
-                    key={id}
-                    id={`config-nav-item-${id}`}
-                    type="button"
-                    className={`config-nav-item${section === id ? ' active' : ''}`}
-                    onClick={() => selectSection(id)}
-                  >
-                    <Icon className="icon" aria-hidden="true" />
-                    {label}
-                  </button>
-                ))}
-              </div>
-            ))}
+            {/* `key` por nivel: al cambiar de nivel se remonta y reproduce el slide. */}
+            <div key={enSubnav ? 'sub' : 'main'} className={`config-nav-slide${animNav ? ` ${animNav}` : ''}`}>
+              {enSubnav ? (
+                <ConfigNavSeccion
+                  titulo={SECTIONS.find((s) => s.id === section)?.label}
+                  tabs={tabsSeccion}
+                  active={tabActual.id}
+                  onChange={setSubTab}
+                  onBack={handleBack}
+                />
+              ) : GROUPS.map((group) => (
+                <div key={group.id} className="config-nav-group" role="group" aria-labelledby={`config-nav-${group.id}`}>
+                  <div className="config-nav-group-label" id={`config-nav-${group.id}`}>{group.label}</div>
+                  {group.sections.map(({ id, label, icon: Icon }) => (
+                    <button
+                      key={id}
+                      id={`config-nav-item-${id}`}
+                      type="button"
+                      className={`config-nav-item${section === id ? ' active' : ''}`}
+                      onClick={() => selectSection(id)}
+                    >
+                      <Icon className="icon" aria-hidden="true" />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
           </nav>
 
           <div className={`config-panel${enSubnav ? ' config-panel-fill' : ''}`}>
