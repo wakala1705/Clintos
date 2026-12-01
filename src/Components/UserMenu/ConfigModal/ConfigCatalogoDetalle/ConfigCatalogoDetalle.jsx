@@ -18,7 +18,8 @@ import { LuPencil, LuPlus, LuTrash2 } from 'react-icons/lu';
 // Config de `detalle` (ver @/hooks/ConfigContable/catalogos.js): `campo` (dónde
 // vive la lista dentro de la fila padre), `clave` (default 'item'; si no es un
 // campo del formulario se autonumera), `columnas`, `campos`, `nuevo`,
-// `nombreDe`, `unicaPor?`, `validar?(valores)`, `detalle?`, `soloEditar?` (sin
+// `nombreDe`, `unicaPor?` (campo o lista de campos), `validar?(valores)`,
+// `detalle?`, `claseCelda?` por columna, `soloEditar?` (sin
 // Nuevo ni Borrar: las filas vienen de otra fuente y solo se edita su texto).
 // `onGuardarLista(lista)` persiste la lista completa de este nivel.
 export default function ConfigCatalogoDetalle({
@@ -45,8 +46,10 @@ export default function ConfigCatalogoDetalle({
     if (!autoClave && crear && filas.some((f) => f[clave] === valores[clave])) {
       throw new Error('Ya existe un registro con ese identificador.');
     }
-    if (detalle.unicaPor && otras.some((f) => f[detalle.unicaPor] === valores[detalle.unicaPor])) {
-      throw new Error(`Ya existe un registro con ese valor de ${etiqueta(detalle.unicaPor)}.`);
+    // `unicaPor`: un campo, o varios (la combinación no se puede repetir).
+    const unicos = detalle.unicaPor ? [].concat(detalle.unicaPor) : [];
+    if (unicos.length > 0 && otras.some((f) => unicos.every((k) => f[k] === valores[k]))) {
+      throw new Error(`Ya existe un registro con ese valor de ${unicos.map(etiqueta).join(' y ')}.`);
     }
     const error = detalle.validar?.(valores);
     if (error) throw new Error(error);
@@ -129,7 +132,7 @@ export default function ConfigCatalogoDetalle({
                   } : undefined}
                 >
                   {columnas.map((c) => (
-                    <td key={c.key} className={c.align === 'right' ? 'cfg-num' : ''}>{celda(c, fila, contexto)}</td>
+                    <td key={c.key} className={[c.align === 'right' && 'cfg-num', c.claseCelda?.(fila)].filter(Boolean).join(' ') || undefined}>{celda(c, fila, contexto)}</td>
                   ))}
                   <td className="cfg-col-accion">
                     <DropdownMenu

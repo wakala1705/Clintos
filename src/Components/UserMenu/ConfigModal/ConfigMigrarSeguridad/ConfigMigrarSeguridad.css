@@ -1,0 +1,11 @@
+/* Campos: .config-field (ConfigModal.css); .cfg-field-error (ConfigCatalogoFormModal.css). */
+.cfg-ms{max-width:720px;display:flex;flex-direction:column;gap:20px;}
+.cfg-ms-clave{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px;}
+.cfg-ms-clave .config-field{margin-bottom:0;width:240px;}
+.cfg-ms-ok{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-sm);color:#0d7a3d;padding-bottom:10px;}
+.cfg-ms-ok .icon{width:15px;height:15px;}
+.cfg-ms-acciones{display:flex;flex-wrap:wrap;gap:12px;}
+.cfg-ms-usuario{margin-bottom:0;}
+.cfg-ms-usuario input[readonly]{background:var(--bg);color:var(--ink-700);cursor:default;}
+.cfg-ms-usuario input[readonly]:focus{outline:none;border-color:var(--border);}
+.cfg-ms-resultado{min-height:20px;font-size:var(--fs-sm);color:var(--ink-700);}

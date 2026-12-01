@@ -575,6 +575,193 @@ export const AUTORIZACIONES_SEED = [
   AUT('0200000148', '0200000012', '1102823337', 'DILLINGHAM ABERCROMBIE DORIAN ZE', '2022-11-20'),
 ];
 
+// Grupos de usuarios (Seguridad), los visibles de la pantalla original, y los
+// permisos del grupo seleccionado allí (ADAM). La lista de permisos seguía con
+// scroll; de los demás grupos no se conocen. `item`: número de orden del permiso.
+const PERM = (item, procedimiento, control) => ({
+  item, procedimiento, control, permiso: 'Concedido',
+});
+export const GRUPOS_USUARIOS_SEED = [
+  {
+    grupo: 'ADAM',
+    nombre: 'ADMISIONES AMBULATORIAS',
+    permisos: [
+      PERM(1, 'Admision', 'FacturacionMismoNro'),
+      PERM(2, 'Afiliaciones', 'AfiliacionesGenCarnets'),
+      PERM(3, 'Afiliaciones', 'HistoricoGenBDAfiliados'),
+      PERM(4, 'AFI_CE:Ficha', 'AFI:CIUDAD'),
+      PERM(5, 'AFI_CE:Ficha', 'AFI:CIUDADDOC'),
+      PERM(6, 'AFI_CE:Ficha', 'AFI:EMAIL'),
+      PERM(7, 'AFI_CE:Ficha', 'AFI:ESTADO_CIVIL'),
+      PERM(8, 'AFI_CE:Ficha', 'AFI:FNACIMIENTO_DATE'),
+    ],
+  },
+  { grupo: 'ADHO', nombre: 'ADMISIONES HOSPITALARIAS', permisos: [] },
+  { grupo: 'AENF', nombre: 'AUXILIARES DE ENFERMERIA', permisos: [] },
+  { grupo: 'AUDI', nombre: 'AUDITORIA', permisos: [] },
+  { grupo: 'AUDIN', nombre: 'AUDITORIA INTERNA', permisos: [] },
+  { grupo: 'AUDM', nombre: 'AUDITORES MEDICOS', permisos: [] },
+  { grupo: 'CART', nombre: 'CARTERA', permisos: [] },
+];
+
+// Procedimientos y sus controles (Seguridad), los visibles de la pantalla
+// original: 5 procedimientos y los controles de cada uno (de los dos últimos la
+// lista seguía con scroll). El tipo de control es un código de 1 letra del sistema
+// anterior (B, E, L, R, S, T): se dejó tal cual, sin significado inventado.
+const CTRL = (control, tipo) => ({ control, tipo });
+// Log de seguridad (SLOG): una fila por cambio; varias filas comparten
+// `idTransaccion` cuando se grabaron juntas. La pantalla original no mostró
+// datos, así que estos son de ejemplo.
+const LOG = (idTransaccion, item, fecha, campo, tabla, operacion, usuario, nombreUsuario, valorAnterior, valorNuevo) => (
+  { idTransaccion, item, fecha, campo, tabla, operacion, usuario, nombreUsuario, valorAnterior, valorNuevo }
+);
+export const LOG_SEGURIDAD_SEED = [
+  LOG('000412', 1, '2026-11-03T08:12', 'Estado', 'Usuarios', 'Modificar', 'ADMIN', 'ADMINISTRADOR DEL SISTEMA', 'Activo', 'Inactivo'),
+  LOG('000412', 2, '2026-11-03T08:12', 'Grupo', 'Usuarios', 'Modificar', 'ADMIN', 'ADMINISTRADOR DEL SISTEMA', 'MEDI', 'GEDO'),
+  LOG('000413', 1, '2026-11-03T09:40', 'Usuario', 'Usuarios', 'Insertar', 'ADMIN', 'ADMINISTRADOR DEL SISTEMA', '', 'AAGAMEZL'),
+  LOG('000413', 2, '2026-11-03T09:40', 'Nombre', 'Usuarios', 'Insertar', 'ADMIN', 'ADMINISTRADOR DEL SISTEMA', '', 'ADRIANA MARCELA AGAMEZ LOPEZ'),
+  LOG('000413', 3, '2026-11-03T09:40', 'Grupo', 'Usuarios', 'Insertar', 'ADMIN', 'ADMINISTRADOR DEL SISTEMA', '', 'GEDO'),
+  LOG('000427', 1, '2026-11-05T14:05', 'Permiso', 'Grupos', 'Insertar', 'JPEREZ', 'JUAN CARLOS PEREZ', '', 'Admision / FacturacionMismoNro'),
+  LOG('000431', 1, '2026-11-06T10:22', 'Estado', 'Solicitudes de acceso', 'Modificar', 'MROJAS', 'MARIA FERNANDA ROJAS', 'Denegado', 'Concedido'),
+  LOG('000438', 1, '2026-11-10T16:48', 'Descripción', 'Procedimientos', 'Modificar', 'ADMIN', 'ADMINISTRADOR DEL SISTEMA', 'Admisión de pacientes', 'Admisión'),
+  LOG('000445', 1, '2026-11-12T07:55', 'Control', 'Procedimientos', 'Borrar', 'JPEREZ', 'JUAN CARLOS PEREZ', 'Cancel', ''),
+  LOG('000451', 1, '2026-11-18T11:30', 'Estado', 'Usuarios', 'Modificar', 'MROJAS', 'MARIA FERNANDA ROJAS', 'Inactivo', 'Activo'),
+  LOG('000451', 2, '2026-11-18T11:30', 'Sede', 'Usuarios', 'Modificar', 'MROJAS', 'MARIA FERNANDA ROJAS', 'SEDE NORTE', 'SEDE CENTRAL'),
+  LOG('000460', 1, '2026-11-25T15:10', 'Tipo', 'Seguridad por tabla', 'Insertar', 'ADMIN', 'ADMINISTRADOR DEL SISTEMA', '', 'ITAR'),
+];
+
+// La pantalla original no tenía impresoras registradas.
+export const IMPRESORAS_SEED = [];
+export const ASIGNACION_IMPRESORAS_SEED = [];
+
+// Ubicación de equipos: las filas visibles en la pantalla original (la lista
+// seguía con scroll). Sub centro de costo y código de caja vacíos salvo ARIA8.
+const UBI = (nombreComputador, idAreaFuncional, centroCosto, tipoManejoBodega, bodega, esCaja = 0, codCaja = '') => ({
+  compania: '02', nombreComputador, idAreaFuncional, centroCosto, subCentroCosto: '',
+  esCaja, codCaja, tipoManejoBodega, manejaBodega: 0, bodega,
+});
+export const UBICACIONES_FISICAS_SEED = [
+  UBI('07f83cc52111', '07', '07', 'E', '01'),
+  UBI('4CE95233FS', '05', '05', 'A', '01'),
+  UBI('9dd3a5e2dac4', '', '', '', ''),
+  UBI('ADMIN', '07', '07', 'E', '01'),
+  UBI('ADMINIMAT-HP', '211207', '211207', 'E', '01'),
+  UBI('ARIA2', '03', '03', 'E', '01'),
+  UBI('ARIA4', '01', '03', 'E', '01'),
+  UBI('ARIA7', '03', '03', 'E', '01'),
+  UBI('ARIA8', '03', '03', 'E', '01', 1, 'NA'),
+  UBI('ARIATREATWS', '03', '03', 'E', '01'),
+  UBI('ASISTENCIALQA', '01', '01', 'E', '01'),
+];
+
+export const TIPOS_SEGURIDAD_SEED = [
+  { tipo: 'ITAR', descripcion: '' },
+];
+
+export const PROCEDIMIENTOS_SEED = [
+  { idProcedimiento: 'Acercade', descripcion: 'ASISTENCIAL', controles: [CTRL('Close', 'B'), CTRL('Ok', 'B')] },
+  { idProcedimiento: 'Admision', descripcion: 'Ingreso de admisiones', controles: [CTRL('Facturacion', 'R'), CTRL('FacturacionMismoNro', 'R')] },
+  {
+    idProcedimiento: 'AEC:Elegir',
+    descripcion: 'CONFIGURACION',
+    controles: [
+      CTRL('AEC:DESCRIPCION', 'E'), CTRL('AEC:IDACTIVIDAD', 'E'), CTRL('Browse:1', 'L'), CTRL('Close', 'B'),
+      CTRL('CurrentTab', 'S'), CTRL('Select', 'B'), CTRL('Tab:2', 'T'), CTRL('Tab:3', 'T'),
+    ],
+  },
+  {
+    idProcedimiento: 'Afi:Elegir',
+    descripcion: 'ASISTENCIAL',
+    controles: [
+      CTRL('2:Elegir', 'B'), CTRL('AFI:IDAFILIADO', 'E'), CTRL('ApellidosNombres', 'T'), CTRL('Browse:1', 'L'),
+      CTRL('BuscaNombre', 'B'), CTRL('Close', 'B'), CTRL('CurrentTab', 'S'), CTRL('Loc:PApellido', 'E'), CTRL('Loc:PNombre', 'E'),
+    ],
+  },
+  {
+    idProcedimiento: 'AFIES:Form',
+    descripcion: 'Consulta Externa',
+    controles: [
+      CTRL('AFIES:CURSO', 'E'), CTRL('AFIES:FECHACERT_DATE', 'S'), CTRL('AFIES:FECHAVENCE_DATE', 'S'), CTRL('AFIES:IDAFILIADO', 'E'),
+      CTRL('AFIES:INSTITUCION', 'E'), CTRL('CalFCertificado', 'B'), CTRL('CalFVencimiento', 'B'), CTRL('Cancel', 'B'), CTRL('CurrentTab', 'S'),
+    ],
+  },
+];
+
+// Usuarios (Seguridad), los visibles de la pantalla original (la lista seguía con
+// scroll). Todos creados el 1.01.2025 y sin último acceso, como allí. `sedes`:
+// sedes asignadas (solo se conocen las del usuario AAGAMEZL); `accesosDatos`:
+// "Acceso x datos" (vacío allí). El usuario de AALTAMIRANDA estaba cortado.
+const USU = (usuario, nombre, grupo, tipo, idMedico) => ({
+  compania: '02', usuario, nombre, grupo, tipo, idMedico, fechaCreacion: '2025-01-01', ultimoAccesoFecha: '', ultimoAccesoHora: '', estado: 'Activo', sedes: [], accesosDatos: [],
+});
+export const USUARIOS_SEED = [
+  USU('AACEVEDOL', 'ANDRES ALFONSO ACEVEDO LOPEZ', 'MEDI', 'M', '1067962563'),
+  { ...USU('AAGAMEZL', 'ADRIANA MARCELA AGAMEZ LOPEZ', 'GEDO', 'I', '1003403660'), sedes: [{ idSede: '02', nombreSede: 'SEDE NORTE', estado: 'Activo' }] },
+  USU('AALCALAH', 'ALBEIRO ALBERTO ALCALA HERNANDEZ', 'RADI', 'I', '10772397'),
+  USU('AALTAMIRANDA', 'ANNY MARCELA ALTAMIRANDA PEREZ', 'QUIM', 'M', '1049621975'),
+  USU('AALVARADOP', 'ADRIANA ALVARADO PEREZ', 'AENF', 'I', '1067883877'),
+  USU('AALVAREZ', 'AURA MARIA ALVAREZ ALEMAN', 'AUDM', 'M', '50929563'),
+  USU('AALVAREZA', 'ALBA AMELIA ALVAREZ ARROYO', 'ENFE', 'I', '30583506'),
+  USU('AALVAREZG', 'ADRIAN ALVAREZ GUERRA', 'ENFE', 'I', '1233342138'),
+  USU('AALVAREZM', 'ALVARO ALVAREZ MUÑOZ', 'RADI', 'I', '1067861580'),
+  USU('AALVAREZMA', 'ANGIE PAOLA ALVAREZ MANTILLA', 'AENF', 'I', '1067949802'),
+  USU('AALVAREZT', 'ADRIANA DEL CARMEN ALVAREZ TOSCANO', 'RADI', 'I', '1067847753'),
+  USU('AALVAREZZ', 'ANA MARIA ALVAREZ ALVAREZ', 'AENF', 'I', '1100307217'),
+  USU('AANAYAD', 'ANGIE LORENA ANAYA DEAN', 'ADHO', 'I', '1067944611'),
+  USU('AANGELC', 'ANDRES ESTEBAN ANGEL CASTAÑO', 'AUDI', 'I', '4514486'),
+  USU('AANGULOA', 'ANGIE AZUCENA ANGULO ACOSTA', 'MEDI', 'M', '1104417691'),
+];
+
+// Solicitudes de acceso (SSAC, Seguridad), las filas visibles de la pantalla
+// original. Las fechas allí venían como "D.MM.AAAA" y las horas en 12 h (3:43PM);
+// acá van en ISO y HH:mm. La "Última solicitud" tenía también una hora, cortada
+// a la derecha: no se incluyó. Los nombres cortados allí se dejaron así.
+const iso = (dmy) => (dmy ? dmy.split('.').reverse().map((p, i) => (i === 0 ? p : p.padStart(2, '0'))).join('-') : '');
+const SOL = (procedimiento, control, descripcion, visualizacion, grupo, usuario, nombreUsuario, solicitudes, primeraFecha, primeraHora, ultimaFecha) => ({
+  procedimiento, control, descripcion, visualizacion, grupo, usuario, nombreUsuario, solicitudes,
+  primeraFecha: iso(primeraFecha), primeraHora, ultimaFecha: iso(ultimaFecha),
+});
+const AUTH = 'AUTHC:Ficha';
+const DATE = 'AUT:FECHA_DATE';
+const TIME = 'AUT:FECHA_TIME';
+export const SOLICITUDES_ACCESO_SEED = [
+  SOL(AUTH, DATE, 'd6.', 'Disable', 'CITASTEL', 'GALDANAH', '', 1, '18.12.2018', '15:43', '18.12.2018'),
+  SOL(AUTH, TIME, 't1', 'Enable', 'CITASTEL', 'GALDANAH', '', 1, '18.12.2018', '15:43', '18.12.2018'),
+  SOL(AUTH, DATE, 'd6.', 'Disable', 'CITASTEL', 'JGUZMAN', '', 5, '26.06.2018', '07:09', '28.08.2018'),
+  SOL(AUTH, TIME, 't1', 'Enable', 'CITASTEL', 'JGUZMAN', '', 6, '28.06.2018', '14:28', '6.02.2019'),
+  SOL(AUTH, DATE, 'd6.', 'Disable', 'CITASTEL', 'LDURANGO', '', 1, '9.03.2019', '10:56', '9.03.2019'),
+  SOL(AUTH, TIME, 't1', 'Enable', 'CITASTEL', 'LDURANGO', '', 1, '9.03.2019', '10:56', '9.03.2019'),
+  SOL(AUTH, TIME, 't1', 'Enable', 'CITASTEL', 'VBERROCAL', '', 1, '29.04.2019', '11:15', '29.04.2019'),
+  ...['BrwCitas', 'BrwCitas_AA', 'BrwCitas_FI', 'BrwCitas_OK'].map((p) => SOL(p, 'Insert:2', '&Nuevo', 'Enable', 'CITASTEL', 'NPADILLA', '', 0, '', '', '11.12.2017')),
+  ...['BrwCitas', 'BrwCitas_AA', 'BrwCitas_FI', 'BrwCitas_OK'].map((p) => SOL(p, 'Insert:2', '&Nuevo', 'Hide', 'CITASTEL', 'SLEON', '', 0, '', '', '4.04.2017')),
+  SOL('Brw:Afi_Hos_Elegir', 'Change:2', '&Editar', 'Enable', 'COIN', 'INVESTIGA', 'RONALD DAVID SOTO FLOREZ', 0, '', '', '4.02.2025'),
+  SOL('MenuKCentral', 'AyudasDx', 'Ayudas Dx', 'Enable', 'COIN', 'RSOTOF', '', 0, '', '', '23.01.2025'),
+  SOL('MenuPpal', 'HistoriaClinica', '', 'Enable', 'CONS', 'KSOLANOR', 'KATTY LORENA SOLANO RAMIREZ', 0, '', '', '8.08.2023'),
+  SOL('MenuKCentral', 'BConsultaExterna', 'Consulta Externa', 'Enable', 'CONS', 'MCAVADIAG', 'MARIA EUNICES CAVADIA GARCIA', 0, '', '', '6.02.2023'),
+  SOL('MenuPpal', 'HistoriaClinica', '', 'Enable', 'CONS', 'MCAVADIAG', 'MARIA EUNICES CAVADIA GARCIA', 0, '', '', '6.02.2023'),
+  // Denegadas por el grupo FACTQX (todas piden el mismo control, AUT:FECHA_TIME).
+  ...[
+    ['AANAYA', '', 51, '22.03.2018', '16:42', '24.04.2019'],
+    ['AARANA', '', 2, '15.05.2019', '14:43', '15.05.2019'],
+    ['ACANO', '', 3, '30.06.2018', '09:29', '3.09.2018'],
+    ['AGALVAN', '', 2, '17.07.2018', '12:08', '3.08.2018'],
+    ['AGARCIA', '', 4, '5.02.2019', '09:03', '3.04.2019'],
+    ['ALOPEZZU', '', 1, '17.05.2018', '13:40', '17.05.2018'],
+    ['AMEZAF', '', 2, '6.02.2019', '15:29', '7.02.2019'],
+    ['ANOVOAT', '', 1, '9.02.2019', '08:18', '9.02.2019'],
+    ['ASALCEDOMF', '', 1, '27.04.2019', '13:10', '27.04.2019'],
+    ['AVASQUEZ', '', 12, '15.05.2018', '09:52', '8.04.2019'],
+    ['BESCOBARR', 'BRAYAN ANDRES ESCOBAR RADA', 1, '15.05.2019', '15:57', '15.05.2019'],
+    ['CVEGAP', '', 1, '16.03.2018', '16:38', '16.03.2019'],
+    ['DMONTES', '', 8, '9.03.2018', '18:27', '24.04.2019'],
+    ['DPEREZ', 'DOMINGO GUZMAN PEREZ MAZZE', 2, '3.09.2018', '16:10', '11.09.2018'],
+    ['DRIVERO', '', 2, '24.09.2018', '12:30', '28.02.2019'],
+    ['EORTEGAL', '', 1, '3.05.2019', '04:58', '3.05.2019'],
+    ['EPEREZC', 'EVA LUZ PEREZ CONDE', 6, '4.04.2018', '15:56', '2.04.2019'],
+    ['ESANCHEZ', '', 26, '26.03.2018', '14:41', '21.11.2018'],
+  ].map(([usuario, nombre, n, f1, h1, f2]) => SOL(AUTH, TIME, 't1', 'Disable', 'FACTQX', usuario, nombre, n, f1, h1, f2)),
+];
+
 export const OBJETOS_SISTEMA_SEED = [
   OBJ('AAUT', [
     'FECHAVENCE', 'IDAFILIADO', 'IDCONTRATANTE', 'IDPLAN', 'NOMBRE_FUN',

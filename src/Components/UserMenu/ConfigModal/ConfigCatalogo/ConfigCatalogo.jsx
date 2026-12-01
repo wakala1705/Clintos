@@ -9,14 +9,21 @@ import SearchField from '@/Components/SearchField/SearchField';
 import ConfigCatalogoFormModal from '../ConfigCatalogoFormModal/ConfigCatalogoFormModal';
 import ConfigConfirmModal from '../ConfigConfirmModal/ConfigConfirmModal';
 import ConfigCatalogoDetalle from '../ConfigCatalogoDetalle/ConfigCatalogoDetalle';
+import ConfigSubpantalla from '../ConfigSubpantalla/ConfigSubpantalla';
 import { configContableService } from '@/hooks/ConfigContable/configContableService';
 import { useCatalogo, useCatalogosRelacionados } from '@/hooks/ConfigContable/useCatalogo';
 import {
   armarEncabezado, celda, normalizar, resolverCampos,
 } from '@/hooks/ConfigContable/tabla';
 import {
-  LuArrowDown, LuArrowUp, LuArrowUpDown, LuDownload, LuPencil, LuPlus, LuTrash2,
+  LuArrowDown, LuArrowUp, LuArrowUpDown, LuBuilding2, LuDownload, LuListChecks, LuLock, LuLockOpen, LuPencil, LuPlus, LuTrash2,
 } from 'react-icons/lu';
+
+// Íconos de las `acciones` y `subpantallas` de un catálogo (se piden por nombre
+// desde catalogos.js, que no importa componentes).
+const ICONOS_ACCION = {
+  conceder: LuLockOpen, denegar: LuLock, datos: LuListChecks, sedes: LuBuilding2,
+};
 
 function exportarCsv(catalogo, columnas, filas, ctx) {
   const esc = (v) => `"${String(v).replaceAll('"', '""')}"`;
@@ -44,28 +51,40 @@ export default function ConfigCatalogo({ catalogo }) {
   } = useCatalogo(catalogo.id);
   const relacionados = useCatalogosRelacionados(catalogo.relacionados);
   const [busqueda, setBusqueda] = useState('');
-  const [filtros, setFiltros] = useState({});
+  // Un filtro con `inicial` arranca aplicado (ej. Solicitudes de acceso: Denegadas).
+  const [filtros, setFiltros] = useState(() => Object.fromEntries(
+    (catalogo.filtros ?? []).filter((f) => f.inicial).map((f) => [f.key, f.inicial]),
+  ));
   const [orden, setOrden] = useState({ key: catalogo.ordenInicial, dir: 'asc' });
   const [formulario, setFormulario] = useState(null); // { modo, fila }
   const [borrando, setBorrando] = useState(null);
   const [confirmacion, setConfirmacion] = useState(null); // { mensaje, resolve }
 
   const [seleccionId, setSeleccionId] = useState(null); // maestro-detalle
+  const [sub, setSub] = useState(null); // subpantalla abierta: { id, filaId }
   const { columnas, detalle } = catalogo;
   const { fila1 } = armarEncabezado(columnas);
   const idDe = (fila) => configContableService.idDe(catalogo.id, fila);
+  // La fila de la subpantalla se relee de `filas` para ver los cambios al instante.
+  const subDef = sub ? catalogo.subpantallas?.find((s) => s.id === sub.id) : null;
+  const subFila = sub ? filas.find((f) => idDe(f) === sub.filaId) : null;
 
   const visibles = useMemo(() => {
     const q = normalizar(busqueda.trim());
     const lista = filas.filter((f) => {
-      const coincideFiltros = Object.entries(filtros).every(([k, v]) => !v || String(f[k]) === v);
+      // `valor(fila)` en un filtro: se filtra por un dato derivado, no por un campo de la fila.
+      const coincideFiltros = Object.entries(filtros).every(([k, v]) => {
+        if (!v) return true;
+        const def = catalogo.filtros?.find((x) => x.key === k);
+        return String(def?.valor ? def.valor(f) : f[k]) === v;
+      });
       if (!coincideFiltros) return false;
       return !q || columnas.some((c) => normalizar(celda(c, f, { filas, relacionados })).includes(q));
     });
     const col = columnas.find((c) => c.key === orden.key);
     const signo = orden.dir === 'asc' ? 1 : -1;
     return [...lista].sort((a, b) => signo * String(celda(col, a, { filas, relacionados })).localeCompare(String(celda(col, b, { filas, relacionados })), 'es', { numeric: true }));
-  }, [filas, relacionados, busqueda, filtros, orden, columnas]);
+  }, [filas, relacionados, busqueda, filtros, orden, columnas, catalogo.filtros]);
 
   const hayFiltros = busqueda.trim() !== '' || Object.values(filtros).some(Boolean);
   // Maestro-detalle: el registro seleccionado (o el primero visible, como en
@@ -160,7 +179,7 @@ export default function ConfigCatalogo({ catalogo }) {
       </div>
 
       <div className="cfg-cat-maestro">
-      <div className="cfg-cat-tablewrap">
+      <div className={`cfg-cat-tablewrap${catalogo.densa ? ' densa' : ''}`}>
         <table className="cfg-cat-table">
           <thead>
             {fila1 ? (
@@ -185,7 +204,7 @@ export default function ConfigCatalogo({ catalogo }) {
               <tr>
                 <td colSpan={columnas.length + 1}>
                   <p className="cfg-cat-vacio">
-                    {hayFiltros ? 'Ningún registro coincide con la búsqueda o los filtros.' : (catalogo.soloEditar ? 'Aún no hay registros.' : `Aún no hay registros. Usa "Nuevo" para crear un ${catalogo.singular}.`)}
+                    {hayFiltros ? 'Ningún registro coincide con la búsqueda o los filtros.' : (catalogo.soloEditar ? 'Aún no hay registros.' : 'Aún no hay registros. Usa "Nuevo" para agregar el primero.')}
                   </p>
                 </td>
               </tr>
@@ -207,7 +226,8 @@ export default function ConfigCatalogo({ catalogo }) {
                 {columnas.map((c) => (
                   <td
                     key={c.key}
-                    className={[c.align === 'right' && 'cfg-num', c.recortar && 'cfg-cell-recorte'].filter(Boolean).join(' ') || undefined}
+                    className={[c.align === 'right' && 'cfg-num', c.recortar && 'cfg-cell-recorte', c.claseCelda?.(fila)].filter(Boolean).join(' ') || undefined}
+                    style={c.minAncho ? { minWidth: c.minAncho } : undefined}
                     title={c.recortar ? String(celda(c, fila, { filas, relacionados })) : undefined}
                   >
                     {celda(c, fila, { filas, relacionados })}
@@ -217,7 +237,21 @@ export default function ConfigCatalogo({ catalogo }) {
                   <DropdownMenu
                     label={`Más acciones para ${catalogo.nombreDe(fila)}`}
                     items={[
-                      { id: 'editar', label: 'Editar', icon: LuPencil, onSelect: () => setFormulario({ modo: 'editar', fila }) },
+                      // `acciones`: cambian la fila sin formulario (`aplicar(fila)` devuelve la fila nueva).
+                      ...(catalogo.acciones ?? []).filter((a) => a.visible?.(fila) ?? true).map((a) => ({
+                        id: a.id, label: a.label, icon: ICONOS_ACCION[a.icono], tone: a.tone, onSelect: () => actualizar(fila, a.aplicar(fila)),
+                      })),
+                      // `subpantallas`: listas hijas del registro (sus sedes, sus accesos...) en un modal.
+                      ...(catalogo.subpantallas ?? []).map((s) => ({
+                        id: s.id, label: s.label, icon: ICONOS_ACCION[s.icono], onSelect: () => setSub({ id: s.id, filaId: idDe(fila) }),
+                      })),
+                      {
+                        id: 'editar',
+                        label: 'Editar',
+                        icon: LuPencil,
+                        dividerBefore: Boolean(catalogo.subpantallas?.length || catalogo.acciones?.some((a) => a.visible?.(fila) ?? true)),
+                        onSelect: () => setFormulario({ modo: 'editar', fila }),
+                      },
                       ...(catalogo.soloEditar ? [] : [{ id: 'borrar', label: 'Borrar', icon: LuTrash2, tone: 'danger', dividerBefore: true, onSelect: () => setBorrando(fila) }]),
                     ]}
                   />
@@ -245,6 +279,20 @@ export default function ConfigCatalogo({ catalogo }) {
           maestro={seleccionada}
           onGuardarLista={(lista) => actualizar(seleccionada, { ...seleccionada, [detalle.campo]: lista })}
         />
+      )}
+
+      {subDef && subFila && (
+        <ConfigSubpantalla titulo={subDef.titulo} onClose={() => setSub(null)}>
+          <ConfigCatalogoDetalle
+            key={`${subDef.id}-${sub.filaId}`}
+            detalle={subDef.detalle}
+            filas={subFila[subDef.detalle.campo] ?? []}
+            nombreMaestro={catalogo.nombreDe(subFila)}
+            contexto={{ filas, relacionados }}
+            maestro={subFila}
+            onGuardarLista={(lista) => actualizar(subFila, { ...subFila, [subDef.detalle.campo]: lista })}
+          />
+        </ConfigSubpantalla>
       )}
 
       {formulario && (

@@ -1,0 +1,18 @@
+/* Tablas: .cfg-cat-tablewrap/.cfg-cat-table/.cfg-fila-sel (ConfigCatalogo.css); campos: .config-field (ConfigModal.css). */
+.cfg-lg{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;}
+.cfg-lg-filtros{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px;flex-shrink:0;}
+.cfg-lg-filtros .config-field{margin-bottom:0;width:180px;}
+.cfg-lg-caption{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;
+}
+.cfg-lg .cfg-cat-tablewrap{flex:1 1 0;}
+/* Encabezado con aire: aquí los th son texto plano, sin el botón de orden de ConfigCatalogo. */
+.cfg-lg .cfg-cat-table th{padding:10px 16px;}
+.cfg-lg .cfg-cat-table th.cfg-num,.cfg-lg .cfg-cat-table td.cfg-num{width:72px;text-align:right;}
+.cfg-lg .cfg-cat-table td{vertical-align:top;}
+/* Detalle: columnas con anchos fijos para que el valor anterior y el nuevo no bailen. */
+.cfg-lg-detalle{table-layout:fixed;}
+.cfg-lg-detalle th:nth-child(2){width:200px;}
+.cfg-lg-detalle td{overflow-wrap:anywhere;}
+.cfg-lg-nowrap{white-space:nowrap;}
+.cfg-lg-vacio{text-align:center;color:var(--ink-500);}

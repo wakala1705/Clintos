@@ -34,6 +34,13 @@ const etiquetaDe = (lista, clave, nombre, valor) => {
 const formatoNumero = (n, decimales) => (n === '' || n === undefined || n === null
   ? ''
   : Number(n).toLocaleString('es-CO', { minimumFractionDigits: decimales, maximumFractionDigits: decimales }));
+// Usuarios y sus sedes: solo se conoce "Activo"; "Inactivo" es la contraparte natural.
+const ESTADOS_USUARIO = ['Activo', 'Inactivo'];
+// Solicitudes de acceso: `Disable` = denegada; `Enable` y `Hide` = concedida.
+const VISUALIZACIONES = ['Enable', 'Disable', 'Hide'];
+const estadoSolicitud = (f) => (f.visualizacion === 'Disable' ? 'denegado' : 'concedido');
+// Opciones de un filtro: los valores distintos de `campo` (sin vacíos), ordenados.
+const valoresUnicos = (filas, campo) => [...new Set(filas.map((f) => f[campo]).filter(Boolean))].sort().map((v) => ({ value: v, label: v }));
 const ciudadLabel = (codigo) => {
   const c = CIUDADES.find((x) => x.codigo === codigo);
   return c ? `${c.codigo} · ${c.nombre}` : codigo;
@@ -748,6 +755,353 @@ export const CATALOGOS = {
     nombreDe: (f) => f.nombre,
   },
 
+  // Seguridad por tabla: catálogo TSEG del sistema anterior (tipos de seguridad
+  // por tabla). La descripción es opcional: el único registro original no la trae.
+  'tipos-seguridad': {
+    id: 'tipos-seguridad',
+    titulo: 'Catálogo de TSEG',
+    singular: 'tipo de seguridad',
+    ordenInicial: 'tipo',
+    columnas: [
+      { key: 'tipo', label: 'Tipo' },
+      { key: 'descripcion', label: 'Descripción' },
+    ],
+    campos: [
+      { key: 'tipo', label: 'Tipo', tipo: 'texto', requerido: true, clave: true, maxLength: 10 },
+      { key: 'descripcion', label: 'Descripción', tipo: 'texto' },
+    ],
+    nuevo: { tipo: '', descripcion: '' },
+    nombreDe: (f) => f.tipo,
+  },
+
+  // Estaciones → Impresoras: tabla de impresoras (Id. y descripción). La pantalla
+  // original venía vacía y mostraba el nombre de la estación en el encabezado;
+  // aquí no hay concepto de estación todavía, así que es una sola lista.
+  impresoras: {
+    id: 'impresoras',
+    titulo: 'Tabla de impresoras',
+    singular: 'impresora',
+    ordenInicial: 'idImpresora',
+    columnas: [
+      { key: 'idImpresora', label: 'Id. impresora' },
+      { key: 'descripcion', label: 'Descripción impresora' },
+    ],
+    campos: [
+      { key: 'idImpresora', label: 'Id. impresora', tipo: 'texto', requerido: true, clave: true, maxLength: 40 },
+      { key: 'descripcion', label: 'Descripción impresora', tipo: 'texto' },
+    ],
+    nuevo: { idImpresora: '', descripcion: '' },
+    nombreDe: (f) => f.idImpresora,
+  },
+
+  // Estaciones → Ubicaciones físicas: dónde está cada computador (área funcional,
+  // centro de costo) y si es una caja o maneja bodega. Los códigos "Tip. man. bod."
+  // (E/A) no se conocen todos, así que quedan como texto libre.
+  'ubicaciones-fisicas': {
+    id: 'ubicaciones-fisicas',
+    titulo: 'Catálogo de ubicación de equipos',
+    singular: 'ubicación',
+    ordenInicial: 'nombreComputador',
+    densa: true,
+    columnas: [
+      { key: 'compania', label: 'CIA' },
+      { key: 'nombreComputador', label: 'Nombre computador' },
+      { key: 'idAreaFuncional', label: 'Id. área funcional' },
+      { key: 'centroCosto', label: 'C. costo' },
+      { key: 'subCentroCosto', label: 'Sub C. costo' },
+      { key: 'esCaja', label: '¿Es caja?', render: (f) => siNo(f.esCaja) },
+      { key: 'codCaja', label: 'Cód. caja' },
+      { key: 'tipoManejoBodega', label: 'Tip. man. bod.' },
+      { key: 'manejaBodega', label: 'Maneja bodega', render: (f) => siNo(f.manejaBodega) },
+      { key: 'bodega', label: 'Bodega' },
+    ],
+    campos: [
+      { key: 'compania', label: 'CIA', tipo: 'texto', requerido: true, clave: true, maxLength: 2 },
+      { key: 'nombreComputador', label: 'Nombre computador', tipo: 'texto', requerido: true, clave: true, maxLength: 40 },
+      { key: 'idAreaFuncional', label: 'Id. área funcional', tipo: 'texto', maxLength: 10 },
+      { key: 'centroCosto', label: 'C. costo', tipo: 'texto', maxLength: 10 },
+      { key: 'subCentroCosto', label: 'Sub C. costo', tipo: 'texto', maxLength: 10 },
+      { key: 'esCaja', label: '¿Es caja?', tipo: 'check' },
+      { key: 'codCaja', label: 'Cód. caja', tipo: 'texto', maxLength: 10 },
+      { key: 'tipoManejoBodega', label: 'Tip. man. bod.', tipo: 'texto', maxLength: 2 },
+      { key: 'manejaBodega', label: 'Maneja bodega', tipo: 'check' },
+      { key: 'bodega', label: 'Bodega', tipo: 'texto', maxLength: 10 },
+    ],
+    nuevo: {
+      compania: '02', nombreComputador: '', idAreaFuncional: '', centroCosto: '', subCentroCosto: '',
+      esCaja: 0, codCaja: '', tipoManejoBodega: '', manejaBodega: 0, bodega: '',
+    },
+    nombreDe: (f) => f.nombreComputador,
+  },
+
+  // Estaciones → Asignación de impresoras: qué impresora usa cada procedimiento
+  // (la clave original era Estación/Procedimiento/Impresora; sin concepto de
+  // estación todavía, la clave es Procedimiento + Impresora). La pantalla
+  // original venía vacía.
+  'asignacion-impresoras': {
+    id: 'asignacion-impresoras',
+    titulo: 'Asignación de impresoras',
+    singular: 'asignación',
+    ordenInicial: 'idProcedimiento',
+    columnas: [
+      { key: 'idProcedimiento', label: 'Id. procedimiento' },
+      { key: 'idImpresora', label: 'Id. impresora' },
+    ],
+    campos: [
+      { key: 'idProcedimiento', label: 'Id. procedimiento', tipo: 'texto', requerido: true, clave: true, maxLength: 40 },
+      { key: 'idImpresora', label: 'Id. impresora', tipo: 'texto', requerido: true, clave: true, maxLength: 40 },
+    ],
+    nuevo: { idProcedimiento: '', idImpresora: '' },
+    nombreDe: (f) => `${f.idProcedimiento} · ${f.idImpresora}`,
+  },
+
+  // Procedimientos y controles (Seguridad): maestro-detalle. Cada procedimiento
+  // (una pantalla del sistema) tiene sus controles (botones, campos, listas...),
+  // con un código de tipo de 1 letra del sistema anterior, que se deja libre (no se
+  // conocen todos). Son los que luego se conceden o deniegan por grupo/usuario.
+  procedimientos: {
+    id: 'procedimientos',
+    titulo: 'Procedimientos',
+    singular: 'procedimiento',
+    ordenInicial: 'idProcedimiento',
+    columnas: [
+      { key: 'idProcedimiento', label: 'Id. procedimiento' },
+      { key: 'descripcion', label: 'Descripción' },
+    ],
+    campos: [
+      { key: 'idProcedimiento', label: 'Id. procedimiento', tipo: 'texto', requerido: true, clave: true, maxLength: 40 },
+      { key: 'descripcion', label: 'Descripción', tipo: 'texto', requerido: true },
+    ],
+    nuevo: { idProcedimiento: '', descripcion: '', controles: [] },
+    nombreDe: (f) => f.idProcedimiento,
+    detalle: {
+      campo: 'controles',
+      titulo: 'Controles',
+      singular: 'control',
+      clave: 'control',
+      columnas: [
+        { key: 'control', label: 'Control' },
+        { key: 'tipo', label: 'Tipo' },
+      ],
+      campos: [
+        { key: 'control', label: 'Control', tipo: 'texto', requerido: true, clave: true, maxLength: 40 },
+        { key: 'tipo', label: 'Tipo', tipo: 'texto', requerido: true, maxLength: 3 },
+      ],
+      nuevo: { control: '', tipo: '' },
+      nombreDe: (c) => c.control,
+    },
+  },
+
+  // Usuarios (Seguridad). Los botones "Acceso x datos" y "Sede asignadas" de la
+  // pantalla original son subpantallas por usuario: acá, opciones del menú "⋯" de
+  // cada fila que abren su lista en un modal (`subpantallas`). La clave es compañía
+  // + usuario. El último acceso lo lleva el sistema (no está en el formulario). El
+  // grupo es texto libre: el catálogo de Grupos solo trae los grupos conocidos, y
+  // estos usuarios usan otros (MEDI, RADI...). Las 2 pestañas (por usuario / por
+  // nombre) eran solo el orden.
+  usuarios: {
+    id: 'usuarios',
+    titulo: 'Usuarios',
+    singular: 'usuario',
+    ordenInicial: 'usuario',
+    densa: true,
+    filtros: [
+      { key: 'grupo', placeholder: 'Todos los grupos', options: (filas) => valoresUnicos(filas, 'grupo') },
+      { key: 'estado', placeholder: 'Todos los estados', options: () => opciones(ESTADOS_USUARIO) },
+    ],
+    columnas: [
+      { key: 'compania', label: 'Cía.' },
+      { key: 'usuario', label: 'Usuario' },
+      { key: 'nombre', label: 'Nombre', recortar: true, minAncho: 260 },
+      { key: 'grupo', label: 'Grupo' },
+      { key: 'tipo', label: 'Tipo' },
+      { key: 'idMedico', label: 'Id. médico' },
+      { key: 'fechaCreacion', label: 'Fecha creación', render: (f) => fechaCorta(f.fechaCreacion) },
+      { key: 'ultimoAccesoFecha', label: 'Fecha', grupo: 'Último acceso', render: (f) => fechaCorta(f.ultimoAccesoFecha) },
+      { key: 'ultimoAccesoHora', label: 'Hora', grupo: 'Último acceso' },
+      { key: 'estado', label: 'Estado' },
+    ],
+    campos: [
+      { key: 'compania', label: 'Compañía', tipo: 'select', options: [{ value: '02', label: '02' }], requerido: true, clave: true },
+      { key: 'usuario', label: 'Usuario', tipo: 'texto', requerido: true, clave: true, maxLength: 20 },
+      { key: 'nombre', label: 'Nombre', tipo: 'texto', requerido: true },
+      { key: 'grupo', label: 'Grupo', tipo: 'texto', requerido: true, maxLength: 10 },
+      { key: 'tipo', label: 'Tipo', tipo: 'select', options: opciones(['M', 'I']), requerido: true },
+      { key: 'idMedico', label: 'Id. médico', tipo: 'texto', maxLength: 20 },
+      { key: 'fechaCreacion', label: 'Fecha de creación', tipo: 'fecha', requerido: true },
+      { key: 'estado', label: 'Estado', tipo: 'select', options: opciones(ESTADOS_USUARIO), requerido: true },
+    ],
+    nuevo: {
+      compania: '02', usuario: '', nombre: '', grupo: '', tipo: 'I', idMedico: '', fechaCreacion: '', estado: 'Activo',
+      ultimoAccesoFecha: '', ultimoAccesoHora: '', sedes: [], accesosDatos: [],
+    },
+    nombreDe: (f) => f.usuario,
+    subpantallas: [
+      {
+        id: 'acceso-datos',
+        label: 'Acceso por datos',
+        icono: 'datos',
+        titulo: 'Acceso por datos',
+        detalle: {
+          campo: 'accesosDatos',
+          titulo: 'Acceso por datos',
+          singular: 'acceso',
+          unicaPor: ['tabla', 'campo', 'dato'],
+          columnas: [
+            { key: 'tabla', label: 'Tabla' },
+            { key: 'campo', label: 'Campo' },
+            { key: 'dato', label: 'Dato' },
+            { key: 'acceso', label: 'Acceso' },
+          ],
+          campos: [
+            { key: 'tabla', label: 'Tabla', tipo: 'texto', requerido: true, maxLength: 20 },
+            { key: 'campo', label: 'Campo', tipo: 'texto', requerido: true, maxLength: 30 },
+            { key: 'dato', label: 'Dato', tipo: 'texto', requerido: true, maxLength: 40 },
+            { key: 'acceso', label: 'Acceso', tipo: 'select', options: opciones(['Concedido', 'Denegado']), requerido: true },
+          ],
+          nuevo: { tabla: '', campo: '', dato: '', acceso: 'Concedido' },
+          nombreDe: (a) => `${a.tabla}.${a.campo} = ${a.dato}`,
+        },
+      },
+      {
+        id: 'sedes',
+        label: 'Sedes asignadas',
+        icono: 'sedes',
+        titulo: 'Sedes asignadas',
+        detalle: {
+          campo: 'sedes',
+          titulo: 'Sedes asignadas',
+          singular: 'sede',
+          clave: 'idSede',
+          columnas: [
+            { key: 'idSede', label: 'Id. sede' },
+            { key: 'nombreSede', label: 'Nombre sede' },
+            { key: 'estado', label: 'Estado' },
+          ],
+          campos: [
+            { key: 'idSede', label: 'Id. sede', tipo: 'texto', requerido: true, clave: true, maxLength: 5 },
+            { key: 'nombreSede', label: 'Nombre sede', tipo: 'texto', requerido: true },
+            { key: 'estado', label: 'Estado', tipo: 'select', options: opciones(ESTADOS_USUARIO), requerido: true },
+          ],
+          nuevo: { idSede: '', nombreSede: '', estado: 'Activo' },
+          nombreDe: (s) => `${s.idSede} · ${s.nombreSede}`,
+        },
+      },
+    ],
+  },
+
+  // Grupos de usuarios (Seguridad): maestro-detalle. Cada grupo tiene sus
+  // permisos por procedimiento + control (Concedido/Denegado); esa combinación no
+  // se repite dentro de un grupo. Las pestañas "Por grupo"/"Por nombre" de la
+  // pantalla original eran solo el orden: acá se ordena por encabezado. Los botones
+  // Prefijos/Reportes/Administradoras x grupo y Acceso x datos abrían otras pantallas
+  // (pendientes).
+  'grupos-usuarios': {
+    id: 'grupos-usuarios',
+    titulo: 'Grupos de usuarios',
+    singular: 'grupo',
+    ordenInicial: 'grupo',
+    columnas: [
+      { key: 'grupo', label: 'Grupo' },
+      { key: 'nombre', label: 'Nombre' },
+    ],
+    campos: [
+      { key: 'grupo', label: 'Grupo', tipo: 'texto', requerido: true, clave: true, maxLength: 10 },
+      { key: 'nombre', label: 'Nombre', tipo: 'texto', requerido: true },
+    ],
+    nuevo: { grupo: '', nombre: '', permisos: [] },
+    nombreDe: (f) => f.nombre,
+    detalle: {
+      campo: 'permisos',
+      titulo: 'Permisos',
+      singular: 'permiso',
+      unicaPor: ['procedimiento', 'control'],
+      columnas: [
+        { key: 'procedimiento', label: 'Id. procedimiento' },
+        { key: 'control', label: 'Control' },
+        {
+          key: 'permiso',
+          label: 'Permiso',
+          claseCelda: (p) => `cfg-celda-estado cfg-estado-${p.permiso === 'Concedido' ? 'concedido' : 'denegado'}`,
+        },
+      ],
+      campos: [
+        { key: 'procedimiento', label: 'Id. procedimiento', tipo: 'texto', requerido: true, maxLength: 40 },
+        { key: 'control', label: 'Control', tipo: 'texto', requerido: true, maxLength: 40 },
+        { key: 'permiso', label: 'Permiso', tipo: 'select', options: opciones(['Concedido', 'Denegado']), requerido: true },
+      ],
+      nuevo: { procedimiento: '', control: '', permiso: 'Concedido' },
+      nombreDe: (p) => `${p.procedimiento} · ${p.control}`,
+    },
+  },
+
+  // Solicitudes de acceso (SSAC, Seguridad): usuarios que pidieron acceso a un
+  // control de pantalla. El estado sale de la visualización: `Disable` = denegado,
+  // `Enable`/`Hide` = concedido (no es un dato aparte). Conceder/Denegar cambian
+  // solo la visualización. Las cifras de solicitudes y las fechas las lleva el
+  // sistema: no están en el formulario, pero se conservan al editar. Los filtros
+  // reemplazan al botón "Buscar" y a las 4 pestañas (orden) de la pantalla original.
+  'solicitudes-acceso': {
+    id: 'solicitudes-acceso',
+    titulo: 'Solicitudes de acceso',
+    singular: 'solicitud',
+    ordenInicial: 'procedimiento',
+    densa: true,
+    filtros: [
+      {
+        key: 'estado',
+        placeholder: 'Todas',
+        inicial: 'denegado',
+        valor: estadoSolicitud,
+        options: () => [{ value: 'denegado', label: 'Denegadas' }, { value: 'concedido', label: 'Concedidas' }],
+      },
+      { key: 'procedimiento', placeholder: 'Todos los procedimientos', options: (filas) => valoresUnicos(filas, 'procedimiento') },
+      { key: 'grupo', placeholder: 'Todos los grupos', options: (filas) => valoresUnicos(filas, 'grupo') },
+      { key: 'usuario', placeholder: 'Todos los usuarios', options: (filas) => valoresUnicos(filas, 'usuario') },
+    ],
+    columnas: [
+      {
+        key: 'estado',
+        label: 'Estado',
+        render: (f) => (estadoSolicitud(f) === 'denegado' ? 'Denegada' : 'Concedida'),
+        claseCelda: (f) => `cfg-celda-estado cfg-estado-${estadoSolicitud(f)}`,
+      },
+      { key: 'procedimiento', label: 'Procedimiento' },
+      { key: 'control', label: 'Control' },
+      { key: 'descripcion', label: 'Descripción', recortar: true },
+      { key: 'visualizacion', label: 'Visualización' },
+      { key: 'grupo', label: 'Grupo' },
+      { key: 'usuario', label: 'Usuario', grupo: 'Usuario' },
+      { key: 'nombreUsuario', label: 'Nombre', grupo: 'Usuario', recortar: true },
+      { key: 'solicitudes', label: 'Solicitudes', align: 'right' },
+      { key: 'primeraFecha', label: 'Fecha', grupo: 'Primera solicitud', render: (f) => fechaCorta(f.primeraFecha) },
+      { key: 'primeraHora', label: 'Hora', grupo: 'Primera solicitud' },
+      { key: 'ultimaFecha', label: 'Fecha', grupo: 'Última solicitud', render: (f) => fechaCorta(f.ultimaFecha) },
+    ],
+    campos: [
+      { key: 'procedimiento', label: 'Procedimiento', tipo: 'texto', requerido: true, clave: true, maxLength: 40 },
+      { key: 'control', label: 'Control', tipo: 'texto', requerido: true, clave: true, maxLength: 40 },
+      { key: 'descripcion', label: 'Descripción', tipo: 'texto' },
+      { key: 'visualizacion', label: 'Visualización', tipo: 'select', options: opciones(VISUALIZACIONES), requerido: true },
+      { key: 'grupo', label: 'Grupo', tipo: 'texto', requerido: true, clave: true, maxLength: 15 },
+      { key: 'usuario', label: 'Usuario', tipo: 'texto', requerido: true, clave: true, maxLength: 20 },
+      { key: 'nombreUsuario', label: 'Nombre del usuario', tipo: 'texto' },
+    ],
+    nuevo: {
+      procedimiento: '', control: '', descripcion: '', visualizacion: 'Disable', grupo: '', usuario: '', nombreUsuario: '',
+      solicitudes: 0, primeraFecha: '', primeraHora: '', ultimaFecha: '',
+    },
+    nombreDe: (f) => `${f.procedimiento} · ${f.control} (${f.usuario})`,
+    acciones: [
+      {
+        id: 'conceder', label: 'Conceder acceso', icono: 'conceder', visible: (f) => estadoSolicitud(f) === 'denegado', aplicar: (f) => ({ ...f, visualizacion: 'Enable' }),
+      },
+      {
+        id: 'denegar', label: 'Denegar acceso', icono: 'denegar', tone: 'warn', visible: (f) => estadoSolicitud(f) === 'concedido', aplicar: (f) => ({ ...f, visualizacion: 'Disable' }),
+      },
+    ],
+  },
+
   // Objetos del sistema (catálogo de objetos SQL): maestro-detalle de solo
   // edición. Los objetos y sus columnas salen del esquema de la base de datos
   // (no se crean ni se borran acá); lo único que se mantiene es la descripción.
@@ -1123,14 +1477,14 @@ export const SISTEMAS_TABS = [
     // Submenú del sistema anterior, como pestañas horizontales; los grupos del
     // menú original se marcan con `separadorAntes`. Por ahora sin pantallas.
     subtabs: [
-      { id: 'solicitudes-acceso', label: 'Solicitudes de acceso', catalogo: null },
-      { id: 'grupos', label: 'Grupos', catalogo: null },
-      { id: 'usuarios', label: 'Usuarios', catalogo: null },
-      { id: 'procedimientos-controles', label: 'Procedimientos y controles', catalogo: null },
-      { id: 'seguridad-tabla', label: 'Seguridad por tabla', catalogo: null, separadorAntes: true },
-      { id: 'log-seguridad', label: 'Log de seguridad', catalogo: null },
-      { id: 'migrar-seguridad', label: 'Migrar seguridad', catalogo: null, separadorAntes: true },
-      { id: 'gentxt', label: 'Gentxt', catalogo: null },
+      { id: 'solicitudes-acceso', label: 'Solicitudes de acceso', catalogo: 'solicitudes-acceso' },
+      { id: 'grupos', label: 'Grupos', catalogo: 'grupos-usuarios' },
+      { id: 'usuarios', label: 'Usuarios', catalogo: 'usuarios' },
+      { id: 'procedimientos-controles', label: 'Procedimientos y controles', catalogo: 'procedimientos' },
+      { id: 'seguridad-tabla', label: 'Seguridad por tabla', catalogo: 'tipos-seguridad', separadorAntes: true },
+      { id: 'log-seguridad', label: 'Log de seguridad', catalogo: null, pantalla: 'log-seguridad' },
+      { id: 'migrar-seguridad', label: 'Migrar seguridad', catalogo: null, pantalla: 'migrar-seguridad', separadorAntes: true },
+      { id: 'gentxt', label: 'Gentxt', catalogo: null, pantalla: 'gentxt' },
     ],
   },
   {
@@ -1140,9 +1494,9 @@ export const SISTEMAS_TABS = [
     separadorAntes: false,
     // Submenú del sistema anterior, como pestañas horizontales. Por ahora sin pantallas.
     subtabs: [
-      { id: 'impresoras', label: 'Impresoras', catalogo: null },
-      { id: 'asignacion-impresoras', label: 'Asignación de impresoras', catalogo: null },
-      { id: 'ubicaciones-fisicas', label: 'Ubicaciones físicas', catalogo: null },
+      { id: 'impresoras', label: 'Impresoras', catalogo: 'impresoras' },
+      { id: 'asignacion-impresoras', label: 'Asignación de impresoras', catalogo: 'asignacion-impresoras' },
+      { id: 'ubicaciones-fisicas', label: 'Ubicaciones físicas', catalogo: 'ubicaciones-fisicas' },
     ],
   },
   // No es un catálogo: pantalla propia (`pantalla`, ver ConfigSeccionContenido).

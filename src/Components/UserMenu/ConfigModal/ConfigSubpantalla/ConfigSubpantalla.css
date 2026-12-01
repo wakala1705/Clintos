@@ -1,0 +1,4 @@
+/* Overlay/modal/body/footer: ../shared/shared.css. El detalle de dentro usa .cfg-det
+   (ConfigCatalogoDetalle.css), que se estira a la altura que le dé el cuerpo. */
+.cfg-sub{width:760px;}
+.cfg-sub-body{display:flex;flex-direction:column;height:420px;overflow:hidden;}

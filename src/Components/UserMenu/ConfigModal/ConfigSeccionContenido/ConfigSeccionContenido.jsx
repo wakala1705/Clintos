@@ -6,6 +6,9 @@ import ConfigCatalogo from '../ConfigCatalogo/ConfigCatalogo';
 import ConfigSubNav from '../ConfigSubNav/ConfigSubNav';
 import ConfigDatosPropietario from '../ConfigDatosPropietario/ConfigDatosPropietario';
 import ConfigCorrecciones from '../ConfigCorrecciones/ConfigCorrecciones';
+import ConfigGenTxt from '../ConfigGenTxt/ConfigGenTxt';
+import ConfigLogSeguridad from '../ConfigLogSeguridad/ConfigLogSeguridad';
+import ConfigMigrarSeguridad from '../ConfigMigrarSeguridad/ConfigMigrarSeguridad';
 import ConfigRegistroLicencia from '../ConfigRegistroLicencia/ConfigRegistroLicencia';
 import ConfigValidarEstructuras from '../ConfigValidarEstructuras/ConfigValidarEstructuras';
 import { CATALOGOS } from '@/hooks/ConfigContable/catalogos';
@@ -16,6 +19,9 @@ const PANTALLAS = {
   'datos-propietario': ConfigDatosPropietario,
   'registro-licencia': ConfigRegistroLicencia,
   'correcciones-estados': ConfigCorrecciones,
+  'log-seguridad': ConfigLogSeguridad,
+  'migrar-seguridad': ConfigMigrarSeguridad,
+  gentxt: ConfigGenTxt,
 };
 
 // Contenido de la pestaña activa de una sección con subnavegación: el catálogo

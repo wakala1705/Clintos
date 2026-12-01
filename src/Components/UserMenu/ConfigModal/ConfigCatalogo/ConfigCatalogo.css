@@ -56,11 +56,33 @@ th[aria-sort="descending"] .cfg-th-icon{color:var(--primary-dark);}
 }
 .cfg-cat-table tbody tr:hover{background:var(--bg);}
 .cfg-cat-table .cfg-num{text-align:right;}
+/* Celda de estado (`claseCelda` de una columna): punto de color + texto, para no
+   depender solo del color. */
+.cfg-cat-table td.cfg-celda-estado{white-space:nowrap;}
+.cfg-cat-table td.cfg-celda-estado::before{
+  content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;
+  background:var(--ink-400);vertical-align:middle;
+}
+.cfg-cat-table td.cfg-estado-denegado::before{background:var(--red);}
+.cfg-cat-table td.cfg-estado-concedido::before{background:#0d7a3d;}
 /* Columna con `recortar` (texto largo): toma el ancho que sobra y corta con "…",
    para que no empuje la columna de acciones fuera de la tabla. */
-.cfg-cat-table td.cfg-cell-recorte{max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cfg-cat-table td.cfg-cell-recorte{width:100%;max-width:0;min-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .cfg-cat-table .cfg-col-accion{width:1%;text-align:right;white-space:nowrap;}
 .cfg-cat-table th.cfg-col-accion{padding:0 12px;}
+/* La columna de acciones queda fija a la derecha: en una tabla ancha (con scroll
+   horizontal) el menú "⋯" no se esconde fuera de la vista. */
+.cfg-cat-table td.cfg-col-accion,
+.cfg-cat-table th.cfg-col-accion{position:sticky;right:0;}
+.cfg-cat-table td.cfg-col-accion{background:var(--surface);box-shadow:-1px 0 0 var(--border);}
+.cfg-cat-table th.cfg-col-accion{z-index:calc(var(--z-sticky, 10) + 1);box-shadow:-1px 0 0 var(--border);}
+.cfg-cat-table tbody tr:hover td.cfg-col-accion{background:var(--bg);}
+.cfg-cat-table tbody tr.cfg-fila-sel td.cfg-col-accion,
+.cfg-cat-table tbody tr[aria-current="true"] td.cfg-col-accion{background:var(--primary-50);}
+/* `densa` en el catálogo: menos relleno horizontal para tablas de muchas columnas. */
+.cfg-cat-tablewrap.densa .cfg-cat-table th{padding-left:10px;padding-right:10px;}
+.cfg-cat-tablewrap.densa .cfg-cat-table td{padding-left:10px;padding-right:10px;}
+.cfg-cat-tablewrap.densa .cfg-cat-table th.cfg-col-accion{padding-left:8px;padding-right:8px;}
 
 .cfg-cat-vacio{margin:0;padding:28px 0;text-align:center;font-size:var(--fs-sm);color:var(--ink-500);}
 .cfg-cat-footer{font-size:var(--fs-sm);color:var(--ink-500);flex-shrink:0;}
