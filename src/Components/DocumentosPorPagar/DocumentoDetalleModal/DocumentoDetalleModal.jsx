@@ -39,7 +39,7 @@ export default function DocumentoDetalleModal({ documento, onClose }) {
           autoFocusClose
         />
         <div className="dpp-detalle-modal-body">
-          <DocumentoDetalle documento={documento} />
+          <DocumentoDetalle documento={documento} itemsConPanel />
         </div>
         <div className="modal-footer">
           <Button variant="secondary" onClick={onClose}>Cerrar</Button>

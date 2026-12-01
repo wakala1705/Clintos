@@ -35,7 +35,8 @@ export default function DocumentosTable({
             <th>Fecha</th>
             <th>Estado</th>
             <th>Tercero</th>
-            <th>Documento</th>
+            <th>Tipo de documento</th>
+            <th>N° documento</th>
             <th>Vence</th>
             <th>Concepto</th>
             <th className="dpp-num">Total</th>
@@ -69,23 +70,21 @@ export default function DocumentosTable({
                 <td>
                   <div className="dpp-cell-2">
                     <span className="dpp-strong">{d.numero}</span>
-                    <span className="dpp-sub">Cia {d.cia} · Sede {d.sede} · CC {d.cCosto}</span>
+                    <span className="dpp-sub" title={`Cia ${d.cia} · Sede ${d.sede} · Centro de costo ${d.cCosto}`}>
+                      {d.cia} · {d.sede} · {d.cCosto}
+                    </span>
                   </div>
                 </td>
                 <td>{formatFecha(d.fecha)}</td>
                 <td><Badge tone={ESTADO_TONE[d.estado]}>{ESTADO_LABEL[d.estado]}</Badge></td>
                 <td>
                   <div className="dpp-cell-2">
-                    <span className="dpp-main dpp-ellipsis" title={d.razonSocial}>{d.razonSocial}</span>
+                    <span className="dpp-main dpp-ellipsis dpp-tercero" title={d.razonSocial}>{d.razonSocial}</span>
                     <span className="dpp-sub">Id: {d.idTercero}</span>
                   </div>
                 </td>
-                <td>
-                  <div className="dpp-cell-2">
-                    <span className="dpp-main">{d.tipoDoc}</span>
-                    <span className="dpp-sub">N° {d.noDocumento}</span>
-                  </div>
-                </td>
+                <td>{d.tipoDoc}</td>
+                <td>{d.noDocumento}</td>
                 <td>
                   <span className={vencido ? 'dpp-vencido' : undefined}>
                     {formatFecha(d.vence)}

@@ -14,7 +14,9 @@ import { calcularTotales } from '@/hooks/DocumentosPorPagar/calculos';
 // (ítems / comprobantes de egreso / egreso de caja menor) y franja de totales.
 // El padre lo monta con `key={documento.numero}` para que la pestaña vuelva a
 // "Ítems" al cambiar de documento.
-export default function DocumentoDetalle({ documento }) {
+// `itemsConPanel`: los ítems se muestran con el panel de desglose a la derecha
+// (modal); sin él, en una tabla ancha de una fila por ítem (modo Dividida).
+export default function DocumentoDetalle({ documento, itemsConPanel = false }) {
   const [tab, setTab] = useState('items');
 
   if (!documento) {
@@ -64,7 +66,7 @@ export default function DocumentoDetalle({ documento }) {
       </div>
 
       <div className="dpp-detalle-panel" role="tabpanel">
-        {tab === 'items' && <ItemsTable items={documento.items} />}
+        {tab === 'items' && <ItemsTable items={documento.items} conPanel={itemsConPanel} />}
         {tab === 'comprobantes' && <PagosTable variante="comprobantes" filas={documento.comprobantes} />}
         {tab === 'cajaMenor' && <PagosTable variante="cajaMenor" filas={documento.cajaMenor} />}
       </div>

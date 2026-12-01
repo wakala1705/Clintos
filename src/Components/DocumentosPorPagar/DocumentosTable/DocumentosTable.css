@@ -10,3 +10,12 @@
 
 .dpp-th-acciones{width:1%;}
 .dpp-td-acciones{text-align:right;white-space:nowrap;}
+
+/* Con las columnas Tipo de documento y N° documento separadas la tabla es más
+   ancha: padding horizontal compacto (10px) y textos largos acotados para que no
+   haya scroll lateral. */
+.dpp-docs-table thead th,
+.dpp-docs-table tbody td{padding-left:10px;padding-right:10px;}
+.dpp-docs-table .dpp-ellipsis{max-width:180px;}
+/* La razón social es el dato más largo y el que más se necesita leer completo. */
+.dpp-docs-table .dpp-ellipsis.dpp-tercero{max-width:300px;}
