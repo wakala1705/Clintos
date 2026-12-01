@@ -1,0 +1,23 @@
+/* Tabla/cabecera/scroll/pie: clases .cfg-cat-* de ConfigCatalogo/ConfigCatalogo.css. */
+.cfg-ve{display:flex;flex-direction:column;gap:14px;flex:1;min-height:0;}
+.cfg-ve-tabla{
+  margin:0;text-align:center;font-size:var(--fs-xl);font-weight:var(--fw-regular);color:var(--ink-700);
+}
+.cfg-ve-tabla strong{font-weight:var(--fw-semibold);color:var(--ink-900);}
+.cfg-ve-progreso{
+  flex-shrink:0;height:10px;border-radius:5px;overflow:hidden;
+  background:var(--gray-bg);border:1px solid var(--border);
+}
+.cfg-ve-progreso-barra{height:100%;background:var(--primary);transition:width .15s;}
+.cfg-ve-search{width:280px;flex-shrink:0;}
+.cfg-ve-th{display:inline-block;padding:10px 0;}
+.cfg-ve-estado{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-sm);}
+.cfg-ve-estado .icon{width:15px;height:15px;flex-shrink:0;}
+.cfg-ve-estado.ok{color:#0d7a3d;}
+.cfg-ve-estado.error{color:var(--red);}
+.cfg-ve-estado.en-curso{color:var(--primary-dark);font-weight:var(--fw-medium);}
+.cfg-ve-estado.pendiente{color:var(--ink-400);}
+.cfg-ve-acciones{display:flex;gap:10px;flex-shrink:0;}
+@media (prefers-reduced-motion:reduce){
+  .cfg-ve-progreso-barra{transition:none;}
+}

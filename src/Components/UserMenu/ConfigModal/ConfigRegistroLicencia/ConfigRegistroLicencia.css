@@ -1,0 +1,5 @@
+/* Layout de la ficha y acciones: .cfg-dp-* de ConfigDatosPropietario.css. */
+.cfg-rl{max-width:760px;}
+/* Las claves son códigos largos: tipografía monoespaciada para leerlas y compararlas. */
+.cfg-rl .config-field input,
+.cfg-rl .config-field textarea{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;letter-spacing:.02em;}

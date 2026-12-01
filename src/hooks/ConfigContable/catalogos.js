@@ -7,8 +7,9 @@
 // campo:   { key, label, tipo: 'texto'|'select'|'fecha'|'check', options?,
 //            requerido?, clave?, maxLength? }   `clave`: no se edita al editar.
 import {
-  AREAS_FUNCIONALES_SEED, CENTROS_COSTO_SEED, CIUDADES, GRUPOS_AREA, REGIMENES,
+  AREAS_FUNCIONALES_SEED, CENTROS_COSTO_SEED, CIUDADES, GRUPOS_AREA, REGIMENES, TABLAS_VARIABLES,
 } from './mockConfigContable';
+import { SEDES_CATALOGO } from '@/hooks/Sede/sede';
 
 const MESES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -746,6 +747,296 @@ export const CATALOGOS = {
     nuevo: { id: '', nombre: '', grupo: '', contable: 1, prestacion: 0, bodegaDia: 0 },
     nombreDe: (f) => f.nombre,
   },
+
+  // Objetos del sistema (catálogo de objetos SQL): maestro-detalle de solo
+  // edición. Los objetos y sus columnas salen del esquema de la base de datos
+  // (no se crean ni se borran acá); lo único que se mantiene es la descripción.
+  // El nombre y el tipo se ven al editar pero quedan bloqueados (`clave`).
+  'objetos-sistema': {
+    id: 'objetos-sistema',
+    titulo: 'Objetos del sistema',
+    singular: 'objeto',
+    ordenInicial: 'objeto',
+    soloEditar: true,
+    columnas: [
+      { key: 'objeto', label: 'Objeto' },
+      { key: 'descripcion', label: 'Descripción' },
+      { key: 'tipo', label: 'Tipo' },
+    ],
+    campos: [
+      { key: 'objeto', label: 'Objeto', tipo: 'texto', clave: true },
+      { key: 'tipo', label: 'Tipo', tipo: 'texto', clave: true },
+      { key: 'descripcion', label: 'Descripción', tipo: 'textarea', filas: 3, maxLength: 500 },
+    ],
+    nuevo: { objeto: '', descripcion: '', tipo: 'TABLA', columnas: [] },
+    nombreDe: (f) => f.objeto,
+    detalle: {
+      campo: 'columnas',
+      titulo: 'Columnas',
+      singular: 'columna',
+      clave: 'columna',
+      soloEditar: true,
+      columnas: [
+        { key: 'columna', label: 'Columna' },
+        { key: 'descripcion', label: 'Descripción' },
+      ],
+      campos: [
+        { key: 'columna', label: 'Columna', tipo: 'texto', clave: true },
+        { key: 'descripcion', label: 'Descripción', tipo: 'textarea', filas: 3, maxLength: 500 },
+      ],
+      nuevo: { columna: '', descripcion: '' },
+      nombreDe: (f) => f.columna,
+    },
+  },
+
+  // Defaults: valor por defecto de un campo de una tabla (pestaña "Por
+  // Tabla/Campo" de la pantalla original). El tipo es texto corto: no se conocen
+  // los códigos de tipo del sistema anterior.
+  defaults: {
+    id: 'defaults',
+    titulo: 'Defaults',
+    singular: 'default',
+    ordenInicial: 'tabla',
+    columnas: [
+      { key: 'tabla', label: 'Tabla' },
+      { key: 'campo', label: 'Campo' },
+      { key: 'tipo', label: 'Tipo' },
+      { key: 'valor', label: 'Default (string)' },
+      { key: 'observaciones', label: 'Observaciones', recortar: true, render: (f) => f.observaciones.replace(/\s+/g, ' ') },
+    ],
+    campos: [
+      { key: 'tabla', label: 'Tabla', tipo: 'texto', requerido: true, clave: true, maxLength: 20 },
+      { key: 'campo', label: 'Campo', tipo: 'texto', requerido: true, clave: true, maxLength: 30 },
+      { key: 'tipo', label: 'Tipo', tipo: 'texto', requerido: true, maxLength: 10 },
+      { key: 'valor', label: 'Default (string)', tipo: 'texto' },
+      { key: 'observaciones', label: 'Observaciones', tipo: 'textarea', filas: 4 },
+    ],
+    nuevo: { tabla: '', campo: '', tipo: '', valor: '', observaciones: '' },
+    nombreDe: (f) => `${f.tabla}.${f.campo}`,
+  },
+
+  // Reportes AG (USRAG): reportes por módulo, en orden de secuencia. La clave es
+  // módulo + secuencia + reporte (la 2.ª pestaña de la pantalla original). Módulo
+  // es texto libre: no se conoce el catálogo de módulos.
+  'reportes-ag': {
+    id: 'reportes-ag',
+    titulo: 'Reportes AG',
+    singular: 'reporte',
+    ordenInicial: 'idModulo',
+    columnas: [
+      { key: 'idModulo', label: 'Id. módulo' },
+      { key: 'secuencia', label: 'Secuencia', align: 'right' },
+      { key: 'idReporte', label: 'Id. reporte' },
+      { key: 'descripcion', label: 'Descripción' },
+    ],
+    campos: [
+      { key: 'idModulo', label: 'Id. módulo', tipo: 'texto', requerido: true, clave: true, maxLength: 10 },
+      { key: 'secuencia', label: 'Secuencia', tipo: 'numero', requerido: true, clave: true, entero: true, positivo: true },
+      { key: 'idReporte', label: 'Id. reporte', tipo: 'texto', requerido: true, clave: true, maxLength: 20 },
+      { key: 'descripcion', label: 'Descripción', tipo: 'texto', requerido: true },
+    ],
+    nuevo: { idModulo: '', secuencia: 1, idReporte: '', descripcion: '' },
+    nombreDe: (f) => f.idReporte,
+  },
+
+  // Catálogo de mensajes: textos reutilizables por id. El texto es largo y de
+  // varias líneas (campo `textarea`); en la tabla se ve en una línea recortada.
+  mensajes: {
+    id: 'mensajes',
+    titulo: 'Mensajes',
+    singular: 'mensaje',
+    ordenInicial: 'idMensaje',
+    columnas: [
+      { key: 'idMensaje', label: 'Id. mensaje' },
+      { key: 'texto', label: 'Texto', recortar: true, render: (f) => f.texto.replace(/\s+/g, ' ') },
+    ],
+    campos: [
+      { key: 'idMensaje', label: 'Id. mensaje', tipo: 'texto', requerido: true, clave: true, maxLength: 30 },
+      { key: 'texto', label: 'Texto', tipo: 'textarea', requerido: true },
+    ],
+    nuevo: { idMensaje: '', texto: '' },
+    nombreDe: (f) => f.idMensaje,
+  },
+
+  // Noticias (NOTI): avisos por sistema/módulo, activables. Sistema y módulo son
+  // texto libre (solo se conoce AGILIS).
+  noticias: {
+    id: 'noticias',
+    titulo: 'Noticias',
+    singular: 'noticia',
+    ordenInicial: 'idNoticia',
+    filtros: [
+      {
+        key: 'activo',
+        placeholder: 'Todas',
+        options: () => [{ value: '1', label: 'Activas' }, { value: '0', label: 'Inactivas' }],
+      },
+    ],
+    columnas: [
+      { key: 'idNoticia', label: 'Id. noticia' },
+      { key: 'fecha', label: 'Fecha', render: (f) => fechaCorta(f.fecha) },
+      { key: 'activo', label: 'Activo', render: (f) => siNo(f.activo) },
+      { key: 'noticia', label: 'Noticia' },
+      { key: 'sistema', label: 'Sistema' },
+      { key: 'modulo', label: 'Módulo' },
+    ],
+    campos: [
+      { key: 'idNoticia', label: 'Id. noticia', tipo: 'texto', requerido: true, clave: true, maxLength: 8 },
+      { key: 'fecha', label: 'Fecha', tipo: 'fecha', requerido: true },
+      { key: 'noticia', label: 'Noticia', tipo: 'texto', requerido: true },
+      { key: 'sistema', label: 'Sistema', tipo: 'texto', requerido: true, maxLength: 20 },
+      { key: 'modulo', label: 'Módulo', tipo: 'texto', maxLength: 20 },
+      { key: 'activo', label: 'Activo', tipo: 'check' },
+    ],
+    nuevo: { idNoticia: '', fecha: '', noticia: '', sistema: '', modulo: '', activo: 1 },
+    nombreDe: (f) => f.idNoticia,
+  },
+
+  // Tabla genérica: valores de apoyo agrupados por tabla y campo (ej. acrónimos
+  // clínicos). La tabla es texto libre, para poder crear tablas nuevas.
+  'tabla-generica': {
+    id: 'tabla-generica',
+    titulo: 'Tabla genérica',
+    singular: 'registro',
+    ordenInicial: 'codigo',
+    filtros: [
+      {
+        key: 'tabla',
+        placeholder: 'Todas las tablas',
+        options: (filas) => [...new Set(filas.map((f) => f.tabla))].sort().map((t) => ({ value: t, label: t })),
+      },
+    ],
+    columnas: [
+      { key: 'tabla', label: 'Tabla' },
+      { key: 'campo', label: 'Campo' },
+      { key: 'codigo', label: 'Código' },
+      { key: 'descripcion', label: 'Descripción' },
+      { key: 'valor1', label: 'Valor 1', align: 'right', render: (f) => formatoNumero(f.valor1, 2) },
+      { key: 'dato1', label: 'Dato 1' },
+      { key: 'dato2', label: 'Dato 2' },
+    ],
+    campos: [
+      { key: 'tabla', label: 'Tabla', tipo: 'texto', requerido: true, clave: true, maxLength: 20 },
+      { key: 'campo', label: 'Campo', tipo: 'texto', requerido: true, clave: true, maxLength: 20 },
+      { key: 'codigo', label: 'Código', tipo: 'texto', requerido: true, clave: true, maxLength: 20 },
+      { key: 'descripcion', label: 'Descripción', tipo: 'texto', requerido: true },
+      { key: 'valor1', label: 'Valor 1', tipo: 'numero', requerido: true, noNegativo: true },
+      { key: 'dato1', label: 'Dato 1', tipo: 'texto' },
+      { key: 'dato2', label: 'Dato 2', tipo: 'texto' },
+    ],
+    nuevo: { tabla: '', campo: '', codigo: '', descripcion: '', valor1: 0, dato1: '', dato2: '' },
+    nombreDe: (f) => f.codigo,
+  },
+
+  // Variables por tabla (catálogo de variables de cada tabla del sistema). El
+  // select "Tabla" de la pantalla original es el filtro de la barra.
+  'variables-tablas': {
+    id: 'variables-tablas',
+    titulo: 'Variables de tablas',
+    singular: 'variable de tabla',
+    ordenInicial: 'idVariable',
+    filtros: [
+      {
+        key: 'idTabla',
+        placeholder: 'Todas las tablas',
+        options: () => TABLAS_VARIABLES.map((t) => ({ value: t.codigo, label: t.nombre })),
+      },
+    ],
+    columnas: [
+      { key: 'idTabla', label: 'Id. tabla' },
+      { key: 'idVariable', label: 'Id. variable' },
+      { key: 'descripcion', label: 'Descripción' },
+      { key: 'tipoVariable', label: 'Tipo de variable' },
+      { key: 'indicadorVigencia', label: 'Indicador vigencia', align: 'right' },
+      { key: 'observacion', label: 'Observación' },
+    ],
+    campos: [
+      { key: 'idTabla', label: 'Tabla', tipo: 'select', options: opcionesDe(TABLAS_VARIABLES, 'codigo', 'nombre'), requerido: true, clave: true },
+      { key: 'idVariable', label: 'Id. variable', tipo: 'texto', requerido: true, clave: true, maxLength: 30 },
+      { key: 'descripcion', label: 'Descripción', tipo: 'texto', requerido: true },
+      { key: 'tipoVariable', label: 'Tipo de variable', tipo: 'select', options: opciones(['Alfanumerica', 'Numerica', 'Fecha']), requerido: true },
+      { key: 'indicadorVigencia', label: 'Indicador de vigencia', tipo: 'check' },
+      { key: 'observacion', label: 'Observación', tipo: 'texto' },
+    ],
+    nuevo: { idTabla: '', idVariable: '', descripcion: '', tipoVariable: 'Alfanumerica', indicadorVigencia: 0, observacion: '' },
+    nombreDe: (f) => f.idVariable,
+  },
+
+  // Variables globales del sistema (id → dato). Cambiar un dato pide
+  // confirmación: lo lee todo el sistema.
+  'variables-sistema': {
+    id: 'variables-sistema',
+    titulo: 'Variables del sistema',
+    singular: 'variable',
+    ordenInicial: 'idVariable',
+    columnas: [
+      { key: 'idVariable', label: 'Id. variable' },
+      { key: 'descripcion', label: 'Descripción' },
+      { key: 'dato', label: 'Dato' },
+    ],
+    campos: [
+      { key: 'idVariable', label: 'Id. variable', tipo: 'texto', requerido: true, clave: true, maxLength: 40 },
+      { key: 'descripcion', label: 'Descripción', tipo: 'texto', requerido: true },
+      { key: 'dato', label: 'Dato', tipo: 'texto', requerido: true },
+    ],
+    nuevo: { idVariable: '', descripcion: '', dato: '' },
+    nombreDe: (f) => f.idVariable,
+    confirmarGuardado: (previo, nuevo) => {
+      if (!previo || previo.dato === nuevo.dato) return null;
+      return `Vas a cambiar el dato de ${previo.idVariable} de "${previo.dato}" a "${nuevo.dato}". Este valor lo usa todo el sistema.`;
+    },
+  },
+
+  // Tabla de contadores (consecutivos por prefijo). Compañía, sede y bodega son
+  // opcionales: vacíos = contador global. La clave es compañía+sede+bodega+prefijo
+  // (no se editan al editar). Bajar un consecutivo pide confirmación, porque
+  // puede repetir números ya emitidos.
+  'contadores-generales': {
+    id: 'contadores-generales',
+    titulo: 'Contadores generales del sistema',
+    singular: 'contador',
+    ordenInicial: 'sede',
+    relacionados: ['bodegas'],
+    filtros: [
+      {
+        key: 'sede',
+        placeholder: 'Todas las sedes',
+        options: (filas) => [...new Set(filas.map((f) => f.sede).filter(Boolean))].sort().map((s) => ({ value: s, label: `Sede ${s}` })),
+      },
+    ],
+    columnas: [
+      { key: 'compania', label: 'Compañía' },
+      { key: 'sede', label: 'Id. sede' },
+      { key: 'bodega', label: 'Bodega' },
+      { key: 'prefijo', label: 'Prefijo' },
+      { key: 'consecutivo', label: 'Consecutivo', align: 'right' },
+      { key: 'serie', label: 'Serie' },
+      { key: 'limite', label: 'Límite', align: 'right' },
+    ],
+    campos: ({ relacionados: rel }) => [
+      { key: 'compania', label: 'Compañía', tipo: 'select', options: [SIN_ASIGNAR, { value: '02', label: '02' }], clave: true },
+      { key: 'sede', label: 'Sede', tipo: 'select', options: [SIN_ASIGNAR, ...opcionesDe(SEDES_CATALOGO, 'id', 'descripcion')], clave: true },
+      { key: 'bodega', label: 'Bodega', tipo: 'select', options: [SIN_ASIGNAR, ...opcionesDe(rel?.bodegas ?? [], 'codigo', 'nombre')], clave: true },
+      {
+        key: 'prefijo',
+        label: 'Prefijo',
+        tipo: 'texto',
+        requerido: true,
+        clave: true,
+        maxLength: 10,
+        validar: (v) => (v.trim().startsWith('@') && v.trim().length > 1 ? null : 'Debe empezar con @ (ej. @HC)'),
+      },
+      { key: 'consecutivo', label: 'Consecutivo', tipo: 'numero', requerido: true, entero: true, noNegativo: true },
+      { key: 'serie', label: 'Serie', tipo: 'texto', maxLength: 5 },
+      { key: 'limite', label: 'Límite (0 = sin límite)', tipo: 'numero', requerido: true, entero: true, noNegativo: true },
+    ],
+    nuevo: { compania: '02', sede: '', bodega: '', prefijo: '@', consecutivo: 1, serie: '', limite: 0 },
+    nombreDe: (f) => `${f.prefijo}${f.sede ? ` (sede ${f.sede})` : ''}`,
+    confirmarGuardado: (previo, nuevo) => {
+      if (!previo || Number(nuevo.consecutivo) >= Number(previo.consecutivo)) return null;
+      return `Vas a bajar el consecutivo de ${previo.prefijo} de ${previo.consecutivo} a ${nuevo.consecutivo}. Los próximos documentos podrían repetir números ya emitidos.`;
+    },
+  },
 };
 
 // Pestañas de Inventario, en el orden del menú original (agrupadas ahí por
@@ -815,24 +1106,56 @@ export const FINANCIERO_TABS = [
   pestana('parametros-financieros', 'Parámetros financieros', true),
 ];
 
-// Pestañas de Sistemas. Seguridad y Estaciones tenían submenú: por ahora son
-// una pestaña.
+// Pestañas de Sistemas. Seguridad y Estaciones tenían submenú: son pestañas con
+// segundo nivel (`subtabs`), todavía sin pantallas.
 export const SISTEMAS_TABS = [
-  pestana('contadores-generales', 'Contadores generales del sistema'),
-  pestana('variables-sistema', 'Variables del sistema'),
-  pestana('variables-tablas', 'Variables de tablas'),
-  pestana('tabla-generica', 'Tabla genérica'),
-  pestana('noticias', 'Noticias'),
-  pestana('mensajes', 'Mensajes'),
-  pestana('seguridad', 'Seguridad'),
-  pestana('estaciones', 'Estaciones'),
-  pestana('validar-estructuras', 'Validar estructuras'),
-  pestana('reportes-ag', 'Reportes AG'),
-  pestana('correcciones-estados', 'Correcciones y estados', true),
-  pestana('defaults', 'Defaults', true),
-  pestana('datos-propietario', 'Datos propietario'),
-  pestana('objetos-sistema', 'Objetos del sistema'),
-  pestana('registro-licencia', 'Registro licencia', true),
+  { id: 'contadores-generales', label: 'Contadores generales del sistema', catalogo: 'contadores-generales', separadorAntes: false },
+  { id: 'variables-sistema', label: 'Variables del sistema', catalogo: 'variables-sistema', separadorAntes: false },
+  { id: 'variables-tablas', label: 'Variables de tablas', catalogo: 'variables-tablas', separadorAntes: false },
+  { id: 'tabla-generica', label: 'Tabla genérica', catalogo: 'tabla-generica', separadorAntes: false },
+  { id: 'noticias', label: 'Noticias', catalogo: 'noticias', separadorAntes: false },
+  { id: 'mensajes', label: 'Mensajes', catalogo: 'mensajes', separadorAntes: false },
+  {
+    id: 'seguridad',
+    label: 'Seguridad',
+    catalogo: null,
+    separadorAntes: false,
+    // Submenú del sistema anterior, como pestañas horizontales; los grupos del
+    // menú original se marcan con `separadorAntes`. Por ahora sin pantallas.
+    subtabs: [
+      { id: 'solicitudes-acceso', label: 'Solicitudes de acceso', catalogo: null },
+      { id: 'grupos', label: 'Grupos', catalogo: null },
+      { id: 'usuarios', label: 'Usuarios', catalogo: null },
+      { id: 'procedimientos-controles', label: 'Procedimientos y controles', catalogo: null },
+      { id: 'seguridad-tabla', label: 'Seguridad por tabla', catalogo: null, separadorAntes: true },
+      { id: 'log-seguridad', label: 'Log de seguridad', catalogo: null },
+      { id: 'migrar-seguridad', label: 'Migrar seguridad', catalogo: null, separadorAntes: true },
+      { id: 'gentxt', label: 'Gentxt', catalogo: null },
+    ],
+  },
+  {
+    id: 'estaciones',
+    label: 'Estaciones',
+    catalogo: null,
+    separadorAntes: false,
+    // Submenú del sistema anterior, como pestañas horizontales. Por ahora sin pantallas.
+    subtabs: [
+      { id: 'impresoras', label: 'Impresoras', catalogo: null },
+      { id: 'asignacion-impresoras', label: 'Asignación de impresoras', catalogo: null },
+      { id: 'ubicaciones-fisicas', label: 'Ubicaciones físicas', catalogo: null },
+    ],
+  },
+  // No es un catálogo: pantalla propia (`pantalla`, ver ConfigSeccionContenido).
+  { id: 'validar-estructuras', label: 'Validar estructuras', catalogo: null, pantalla: 'validar-estructuras', separadorAntes: false },
+  { id: 'reportes-ag', label: 'Reportes AG', catalogo: 'reportes-ag', separadorAntes: false },
+  // No es un catálogo: pantalla propia (`pantalla`, ver ConfigSeccionContenido).
+  { id: 'correcciones-estados', label: 'Correcciones y estados', catalogo: null, pantalla: 'correcciones-estados', separadorAntes: true },
+  { id: 'defaults', label: 'Defaults', catalogo: 'defaults', separadorAntes: true },
+  // Ficha única, no un catálogo: pantalla propia (`pantalla`).
+  { id: 'datos-propietario', label: 'Datos propietario', catalogo: null, pantalla: 'datos-propietario', separadorAntes: false },
+  { id: 'objetos-sistema', label: 'Objetos del sistema', catalogo: 'objetos-sistema', separadorAntes: false },
+  // Ficha única, no un catálogo: pantalla propia (`pantalla`).
+  { id: 'registro-licencia', label: 'Registro licencia', catalogo: null, pantalla: 'registro-licencia', separadorAntes: true },
 ];
 
 // Pestañas de Archivo. "Salir" del menú original no es una configuración (es

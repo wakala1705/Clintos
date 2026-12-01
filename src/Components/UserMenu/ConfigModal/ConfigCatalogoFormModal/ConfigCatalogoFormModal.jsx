@@ -61,6 +61,11 @@ export default function ConfigCatalogoFormModal({
         if (Number.isNaN(n)) nuevosErrores[c.key] = 'Ingresa un número válido';
         else if (c.positivo && n <= 0) nuevosErrores[c.key] = 'Debe ser mayor que 0';
         else if (c.noNegativo && n < 0) nuevosErrores[c.key] = 'No puede ser negativo';
+        else if (c.entero && !Number.isInteger(n)) nuevosErrores[c.key] = 'Debe ser un número entero';
+      } else if (c.validar && !vacio(valores[c.key])) {
+        // `validar(valor, valores)`: devuelve el mensaje de error o null.
+        const msg = c.validar(String(valores[c.key]), valores);
+        if (msg) nuevosErrores[c.key] = msg;
       }
     });
     if (Object.keys(nuevosErrores).length > 0) {
@@ -115,7 +120,7 @@ export default function ConfigCatalogoFormModal({
                 );
               }
               return (
-                <div key={c.key} className="config-field">
+                <div key={c.key} className={`config-field${c.tipo === 'textarea' ? ' cfg-form-full' : ''}`}>
                   <label htmlFor={id}>{c.label}{c.requerido && <span className="cfg-req" aria-hidden="true"> *</span>}</label>
                   {c.tipo === 'select' && (
                     <FormSelect
@@ -137,6 +142,18 @@ export default function ConfigCatalogoFormModal({
                       required={c.requerido}
                       invalid={!!error}
                       triggerClassName="cfg-date-trigger"
+                    />
+                  )}
+                  {c.tipo === 'textarea' && (
+                    <textarea
+                      id={id}
+                      rows={c.filas ?? 5}
+                      value={valores[c.key] ?? ''}
+                      onChange={(e) => cambiar(c.key, e.target.value)}
+                      maxLength={c.maxLength}
+                      disabled={bloqueado}
+                      aria-invalid={!!error}
+                      aria-describedby={error ? `${id}-err` : undefined}
                     />
                   )}
                   {(c.tipo === 'texto' || c.tipo === 'numero') && (

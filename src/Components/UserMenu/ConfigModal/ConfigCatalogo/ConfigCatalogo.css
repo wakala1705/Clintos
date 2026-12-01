@@ -56,6 +56,9 @@ th[aria-sort="descending"] .cfg-th-icon{color:var(--primary-dark);}
 }
 .cfg-cat-table tbody tr:hover{background:var(--bg);}
 .cfg-cat-table .cfg-num{text-align:right;}
+/* Columna con `recortar` (texto largo): toma el ancho que sobra y corta con "…",
+   para que no empuje la columna de acciones fuera de la tabla. */
+.cfg-cat-table td.cfg-cell-recorte{max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .cfg-cat-table .cfg-col-accion{width:1%;text-align:right;white-space:nowrap;}
 .cfg-cat-table th.cfg-col-accion{padding:0 12px;}
 

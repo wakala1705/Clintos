@@ -4,7 +4,19 @@ import { useState } from 'react';
 import './ConfigSeccionContenido.css';
 import ConfigCatalogo from '../ConfigCatalogo/ConfigCatalogo';
 import ConfigSubNav from '../ConfigSubNav/ConfigSubNav';
+import ConfigDatosPropietario from '../ConfigDatosPropietario/ConfigDatosPropietario';
+import ConfigCorrecciones from '../ConfigCorrecciones/ConfigCorrecciones';
+import ConfigRegistroLicencia from '../ConfigRegistroLicencia/ConfigRegistroLicencia';
+import ConfigValidarEstructuras from '../ConfigValidarEstructuras/ConfigValidarEstructuras';
 import { CATALOGOS } from '@/hooks/ConfigContable/catalogos';
+
+// Pantallas que no son un catálogo CRUD: una pestaña las pide con `pantalla`.
+const PANTALLAS = {
+  'validar-estructuras': ConfigValidarEstructuras,
+  'datos-propietario': ConfigDatosPropietario,
+  'registro-licencia': ConfigRegistroLicencia,
+  'correcciones-estados': ConfigCorrecciones,
+};
 
 // Contenido de la pestaña activa de una sección con subnavegación: el catálogo
 // si ya tiene pantalla, o un aviso. Si la pestaña tiene `subtabs` (segundo
@@ -15,6 +27,7 @@ export default function ConfigSeccionContenido({ tab }) {
   const [subId, setSubId] = useState(tab.subtabs?.[0].id ?? null);
   const subtab = tab.subtabs?.find((t) => t.id === subId) ?? tab.subtabs?.[0];
   const actual = subtab ?? tab;
+  const Pantalla = actual.pantalla ? PANTALLAS[actual.pantalla] : null;
 
   return (
     <div className="config-section config-section-fill">
@@ -36,9 +49,9 @@ export default function ConfigSeccionContenido({ tab }) {
         id={tab.subtabs ? 'cfg-subtabpanel' : 'cfg-tabpanel'}
         aria-labelledby={tab.subtabs ? `cfg-subtab-${actual.id}` : `cfg-tab-${tab.id}`}
       >
-        {actual.catalogo
-          ? <ConfigCatalogo key={actual.catalogo} catalogo={CATALOGOS[actual.catalogo]} />
-          : <p className="cfg-seccion-pronto">Esta pantalla estará disponible próximamente.</p>}
+        {actual.catalogo && <ConfigCatalogo key={actual.catalogo} catalogo={CATALOGOS[actual.catalogo]} />}
+        {!actual.catalogo && Pantalla && <Pantalla key={actual.pantalla} />}
+        {!actual.catalogo && !Pantalla && <p className="cfg-seccion-pronto">Esta pantalla estará disponible próximamente.</p>}
       </div>
     </div>
   );

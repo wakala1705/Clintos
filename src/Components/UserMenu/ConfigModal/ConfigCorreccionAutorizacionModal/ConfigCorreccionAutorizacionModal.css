@@ -1,0 +1,12 @@
+/* Andamiaje: ../shared/shared.css. .config-field / .cfg-req / .cfg-field-error: ConfigModal.css y ConfigCatalogoFormModal.css. */
+.cfg-corr-modal{width:460px;}
+.cfg-corr-row{display:flex;align-items:center;gap:8px;}
+.cfg-corr-row input{flex:1;min-width:0;}
+.cfg-corr-ojo{
+  flex-shrink:0;width:var(--input-md);height:var(--input-md);display:grid;place-items:center;
+  background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--ink-700);cursor:pointer;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.cfg-corr-ojo:hover{background:var(--gray-bg);color:var(--primary-dark);}
+.cfg-corr-ojo:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.cfg-corr-ojo svg{width:18px;height:18px;}

@@ -12,7 +12,9 @@
 /* Horizontal: barra con subrayado dentro del contenido (segundo nivel). */
 .cfg-subnav.horizontal{
   flex-direction:row;gap:4px;border-bottom:1px solid var(--border);
-  flex-shrink:0;overflow-x:auto;
+  flex-shrink:0;
+  /* Con muchas pestañas (Seguridad: 8) envuelve en vez de esconder las últimas tras un scroll. */
+  flex-wrap:wrap;
 }
 .cfg-subnav.horizontal .cfg-subnav-tab{
   width:auto;white-space:nowrap;margin-bottom:-1px;border-radius:0;
@@ -25,3 +27,5 @@
 }
 .cfg-subnav.horizontal .cfg-subnav-tab:focus-visible{border-radius:6px;}
 .cfg-subnav-sep{height:1px;background:var(--border);margin:6px 10px;flex-shrink:0;}
+/* En la barra horizontal el divisor de grupo es una línea vertical corta. */
+.cfg-subnav-sep.horizontal{width:1px;height:18px;margin:0 6px;align-self:center;}

@@ -156,7 +156,7 @@ export default function ConfigCatalogo({ catalogo }) {
         <Button variant="outline" icon={LuDownload} onClick={() => exportarCsv(catalogo, columnas, visibles, { filas, relacionados })} disabled={visibles.length === 0}>
           Exportar
         </Button>
-        <Button icon={LuPlus} onClick={() => setFormulario({ modo: 'crear', fila: null })}>Nuevo</Button>
+        {!catalogo.soloEditar && <Button icon={LuPlus} onClick={() => setFormulario({ modo: 'crear', fila: null })}>Nuevo</Button>}
       </div>
 
       <div className="cfg-cat-maestro">
@@ -185,7 +185,7 @@ export default function ConfigCatalogo({ catalogo }) {
               <tr>
                 <td colSpan={columnas.length + 1}>
                   <p className="cfg-cat-vacio">
-                    {hayFiltros ? 'Ningún registro coincide con la búsqueda o los filtros.' : `Aún no hay registros. Usa "Nuevo" para crear un ${catalogo.singular}.`}
+                    {hayFiltros ? 'Ningún registro coincide con la búsqueda o los filtros.' : (catalogo.soloEditar ? 'Aún no hay registros.' : `Aún no hay registros. Usa "Nuevo" para crear un ${catalogo.singular}.`)}
                   </p>
                 </td>
               </tr>
@@ -205,14 +205,20 @@ export default function ConfigCatalogo({ catalogo }) {
                 } : undefined}
               >
                 {columnas.map((c) => (
-                  <td key={c.key} className={c.align === 'right' ? 'cfg-num' : ''}>{celda(c, fila, { filas, relacionados })}</td>
+                  <td
+                    key={c.key}
+                    className={[c.align === 'right' && 'cfg-num', c.recortar && 'cfg-cell-recorte'].filter(Boolean).join(' ') || undefined}
+                    title={c.recortar ? String(celda(c, fila, { filas, relacionados })) : undefined}
+                  >
+                    {celda(c, fila, { filas, relacionados })}
+                  </td>
                 ))}
                 <td className="cfg-col-accion">
                   <DropdownMenu
                     label={`Más acciones para ${catalogo.nombreDe(fila)}`}
                     items={[
                       { id: 'editar', label: 'Editar', icon: LuPencil, onSelect: () => setFormulario({ modo: 'editar', fila }) },
-                      { id: 'borrar', label: 'Borrar', icon: LuTrash2, tone: 'danger', dividerBefore: true, onSelect: () => setBorrando(fila) },
+                      ...(catalogo.soloEditar ? [] : [{ id: 'borrar', label: 'Borrar', icon: LuTrash2, tone: 'danger', dividerBefore: true, onSelect: () => setBorrando(fila) }]),
                     ]}
                   />
                 </td>

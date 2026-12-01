@@ -425,3 +425,165 @@ export const AREAS_FUNCIONALES_SEED = [
   AF('210303', 'GESTION CONTABLE -CONTABILIDAD', '80', 1, 0),
   AF('210304', 'JURÍDICA', '80', 1, 0),
 ];
+
+// Contadores generales del sistema, los de la pantalla original (tabla de
+// consecutivos por prefijo). Compañía/sede/bodega vacías = contador global.
+// Serie '0' solo donde la pantalla original la mostraba; límite 0 = sin límite.
+const CON = (sede, prefijo, consecutivo, serie = '') => ({
+  compania: '02', sede, bodega: '', prefijo, consecutivo, serie, limite: 0,
+});
+export const CONTADORES_SEED = [
+  CON('', '@CONSENT', 3),
+  CON('', '@DOCTEMP', 3),
+  CON('', '@HAD', 1),
+  CON('', '@HC', 4),
+  CON('', '@HPRE', 9),
+  CON('', '@LOG', 9),
+  CON('01', '@HADM', 4, '0'),
+  CON('01', '@HC', 1),
+  CON('01', '@ITRA', 1, '0'),
+  CON('01', '@LOT', 1, '0'),
+  CON('01', '@MOV', 1, '0'),
+  CON('02', '@HPRE', 20, '0'),
+];
+
+// Variables del sistema, las visibles en la pantalla original (la lista seguía
+// con scroll). Dato siempre es texto, como allí.
+const VAR = (idVariable, descripcion, dato) => ({ idVariable, descripcion, dato });
+export const VARIABLES_SISTEMA_SEED = [
+  VAR('4345454RTRTR', 'Ruta al folder de facturas', 'E:\\SQLSERVER\\'),
+  VAR('@AFUQUIMIOTERAPIA', 'Área Funcional de Quimioterapia', '02'),
+  VAR('@cexterna_def', 'Causa Externa por defecto para registros de H. Clínica', '13'),
+  VAR('@CEXTQUIMIO', 'Causa externa Quimioterapia', '13'),
+  VAR('@CONSBDUA', 'Realizar automatica al portal de BDUA desde Clintos Web: Valores: 0->SI, 1->NO', '0'),
+  VAR('@DESTQUIMIO', 'Destino para Quimioterapia', '4'),
+  VAR('@especialidadQuimio', 'Especialidad Médico de Quimioterapia', '058'),
+  VAR('@filtrarDxPYP', 'Indica si se deben filtrar los Dx de Programas Especiales PyP', '0'),
+  VAR('@finalidad_def', 'Finalidad por defecto para registros de H. Clínica', '10'),
+  VAR('@GenerarHcaTriage', 'Generar registro en hca de Triage', '1'),
+  VAR('@idsededef', 'Sede predefinida', '02'),
+  VAR('@idservicioQuimio', 'ID Servicio de Quimioterapia', '992509C'),
+];
+
+// Variables por tabla, las de la tabla SED (Sedes) de la pantalla original. Los
+// ids/descripciones cortados a la derecha allí se completaron por lógica
+// (…Terceros, …DEPOSITO, …DOCUMENTO). Solo se conoce la tabla SED.
+export const TABLAS_VARIABLES = [{ codigo: 'SED', nombre: 'Sedes' }];
+const VT = (idVariable, descripcion) => ({
+  idTabla: 'SED', idVariable, descripcion, tipoVariable: 'Alfanumerica', indicadorVigencia: 0, observacion: '',
+});
+export const VARIABLES_TABLAS_SEED = [
+  VT('IDCJDEPCLIATER', 'Concepto de Caja Depositos de Clientes a Terceros'),
+  VT('IDCJFPACHEQUE', 'Forma de Pago Cheque'),
+  VT('IDCJFPAEFECTIVO', 'Forma de Pago Efectivo'),
+  VT('IDCJLEGDEPOSITO', 'Concepto de Caja Legalizacion Depositos'),
+  VT('IDCJPAGOCXC', 'Concepto de Caja Recaudos de Facturas'),
+  VT('IDCJPLANCREDITO', 'Plan para Creditos en Caja'),
+  VT('IDCJRECAUDOS', 'Concepto de Caja Recaudos de Terceros'),
+  VT('IDCJTECONSIGNACION', 'Egreso en Caja por Consignacion'),
+  VT('IDCJTECXP', 'Egreso en Caja por CXP'),
+  VT('IDCJTEDEVOLDEPOSITO', 'Egreso en Caja por Devolución de Deposito'),
+  VT('IDCJTEDEVOLDOCUMENTO', 'Egreso en Caja por Devolucion de Documentos'),
+  VT('IDCJTEDEVSALDOS', 'Egreso en Caja por Devolución de Saldos'),
+];
+
+// Tabla genérica, las filas ACRONIMO/ACRONIMO de la pantalla original. Las
+// descripciones cortadas a la derecha allí se completaron por lógica
+// (oxígeno, percutánea). Solo se conoce la tabla ACRONIMO.
+const TG = (codigo, descripcion) => ({
+  tabla: 'ACRONIMO', campo: 'ACRONIMO', codigo, descripcion, valor1: 0, dato1: '', dato2: '',
+});
+export const TABLA_GENERICA_SEED = [
+  TG('%SAT-02', 'Porcentaje de saturación arterial de oxígeno'),
+  TG('A.C.T.P.', 'Angioplastia coronaria transluminal percutánea'),
+  TG('A.C.V.', 'Accidente cerebro vascular'),
+  TG('A.M.O.', 'Aspirado de médula ósea'),
+  TG('ABR', 'Abril'),
+  TG('Ac', 'Avisar cambios'),
+  TG('ACD', 'Arteria coronaria derecha'),
+  TG('ACT', 'Tiempo activado de coagulacion'),
+  TG('ACTP', 'Angioplastia coronaria tras luminal percutánea'),
+  TG('Acv', 'Accidente cerebrovascular'),
+  TG('ACX', 'Arteria circunfleja'),
+  TG('AD', 'Administrativa'),
+  TG('ADA', 'Arteria descendente anterior'),
+];
+
+// Noticias (NOTI), la única fila de la pantalla original. El texto de la noticia
+// estaba cortado a la derecha allí: se dejó lo visible.
+export const NOTICIAS_SEED = [
+  {
+    idNoticia: '00000001', fecha: '2008-01-08', activo: 0, noticia: 'RECUERDE:Bunos dias', sistema: 'AGILIS', modulo: '',
+  },
+];
+
+// Catálogo de mensajes, el de la pantalla original. Allí el texto era RTF; acá
+// es texto plano. Su primera fila no tenía id (dato huérfano): no se incluyó.
+export const MENSAJES_SEED = [
+  { idMensaje: 'hola', texto: 'hola' },
+];
+
+// Reportes AG (USRAG). La pantalla original estaba vacía: sin filas de ejemplo.
+export const REPORTES_AG_SEED = [];
+
+// Defaults por tabla/campo. La pantalla original estaba vacía: sin filas de ejemplo.
+export const DEFAULTS_SEED = [];
+
+// Ficha de datos del propietario (una sola, no es una lista), la de la pantalla
+// original. Nit, razón social y ciudad son de solo lectura allí.
+export const DATOS_PROPIETARIO_SEED = {
+  nit: '812007194',
+  razonSocial: 'Oncomedica S.A.S.',
+  direccion: 'CR 6ª # 72-34 ED. IMAT',
+  telefonos: '604786233',
+  ciudad: 'Montería - Córdoba',
+  idSgsss: '230010094901',
+  ubicaLogo: 'C:\\Oncomedica8\\Logo.jpg',
+  idTercero: '',
+};
+
+// Objetos SQL (catálogo de objetos de la base de datos): las 7 tablas visibles
+// de la pantalla original y, de AAUT (la seleccionada allí), sus columnas.
+// Descripciones vacías, como allí; de los demás objetos no se conocen columnas.
+const OBJ = (objeto, columnas = []) => ({
+  objeto, descripcion: '', tipo: 'TABLA', columnas: columnas.map((columna) => ({ columna, descripcion: '' })),
+});
+// Registro de licencia, el de la pantalla original: tres campos (1, 2 y 3) que
+// allí tenían el mismo valor.
+const CLAVE_LICENCIA = '9B2D7A061B61EE255CEEC5740DE1A5D2';
+export const LICENCIA_SEED = { clave1: CLAVE_LICENCIA, clave2: CLAVE_LICENCIA, clave3: CLAVE_LICENCIA };
+
+// Autorizaciones del catálogo de "Correcciones y estados", las de la pantalla
+// original (las visibles; seguía con scroll y más columnas a la derecha). Los
+// nombres quedaron cortados allí al ancho de la columna y se dejaron así.
+// `permiteMasImpresiones`: lo activa la corrección "Permitir imprimir más autorizaciones".
+const AUT = (consecutivo, noAutorizacion, idAfiliado, nombreAfiliado, fecha) => ({
+  consecutivo, noAutorizacion, idAfiliado, nombreAfiliado, fecha, valorTotal: 0, valorCopago: 0, permiteMasImpresiones: false,
+});
+export const AUTORIZACIONES_SEED = [
+  AUT('0200000013', '0200000001', '', '', '2022-08-26'),
+  AUT('0200000014', '0200000002', '', '', '2022-09-01'),
+  AUT('0200000017', '0200000003', '34984530', 'BLACKWOOD ABERCROMBIE ISIDORE P', '2022-09-01'),
+  AUT('0200000053', '0200000004', '4326749', 'DAVENPORT ABERCROMBIE JULIUS NE', '2022-09-06'),
+  AUT('0200000075', '0200000005', '', '', '2022-09-06'),
+  AUT('0200000092', '0200000006', '78294609', 'CHAMBERLAIN ABERCROMBIE THELONI', '2022-09-23'),
+  AUT('0200000112', '0200000007', '1063167913', 'DUNSTAN ABERCROMBIE OTTILIE THAY', '2022-10-18'),
+  AUT('0200000126', '0200000008', '1073811670', 'DUNSTAN ABERCROMBIE OPHELIA BLA', '2022-11-04'),
+  AUT('0200000135', '0200000009', '1137977539', 'BEAUREGARD ABERCROMBIE KERENSA', '2022-11-10'),
+  AUT('0200000136', '0200000010', '1137977539', 'BEAUREGARD ABERCROMBIE KERENSA', '2022-11-10'),
+  AUT('0200000137', '0200000011', '1137977539', 'BEAUREGARD ABERCROMBIE KERENSA', '2022-11-10'),
+  AUT('0200000148', '0200000012', '1102823337', 'DILLINGHAM ABERCROMBIE DORIAN ZE', '2022-11-20'),
+];
+
+export const OBJETOS_SISTEMA_SEED = [
+  OBJ('AAUT', [
+    'FECHAVENCE', 'IDAFILIADO', 'IDCONTRATANTE', 'IDPLAN', 'NOMBRE_FUN',
+    'OBSERVACIONES', 'SYS_COMPUTERNAME', 'TIPO', 'USADA', 'USUARIO',
+  ]),
+  OBJ('AAUTS'),
+  OBJ('ACCS'),
+  OBJ('ACF'),
+  OBJ('ACFEBD'),
+  OBJ('ACFI'),
+  OBJ('ACFT'),
+];

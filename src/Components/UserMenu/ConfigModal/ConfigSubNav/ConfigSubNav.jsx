@@ -22,7 +22,7 @@ export default function ConfigSubNav({
     >
       {tabs.map((tab) => (
         <Fragment key={tab.id}>
-          {tab.separadorAntes && !horizontal && <div className="cfg-subnav-sep" aria-hidden="true" />}
+          {tab.separadorAntes && <div className={`cfg-subnav-sep${horizontal ? ' horizontal' : ''}`} aria-hidden="true" />}
           <button
             type="button"
             role="tab"

@@ -18,7 +18,8 @@ import { LuPencil, LuPlus, LuTrash2 } from 'react-icons/lu';
 // Config de `detalle` (ver @/hooks/ConfigContable/catalogos.js): `campo` (dónde
 // vive la lista dentro de la fila padre), `clave` (default 'item'; si no es un
 // campo del formulario se autonumera), `columnas`, `campos`, `nuevo`,
-// `nombreDe`, `unicaPor?`, `validar?(valores)`, `detalle?`.
+// `nombreDe`, `unicaPor?`, `validar?(valores)`, `detalle?`, `soloEditar?` (sin
+// Nuevo ni Borrar: las filas vienen de otra fuente y solo se edita su texto).
 // `onGuardarLista(lista)` persiste la lista completa de este nivel.
 export default function ConfigCatalogoDetalle({
   detalle, filas, nombreMaestro, onGuardarLista, contexto, maestro,
@@ -80,7 +81,7 @@ export default function ConfigCatalogoDetalle({
           {detalle.titulo}
           <span className="cfg-det-sub"> · {nombreMaestro}</span>
         </h4>
-        <Button size="sm" icon={LuPlus} onClick={() => setFormulario({ modo: 'crear', fila: null })}>Nuevo</Button>
+        {!detalle.soloEditar && <Button size="sm" icon={LuPlus} onClick={() => setFormulario({ modo: 'crear', fila: null })}>Nuevo</Button>}
       </div>
 
       <div className="cfg-det-tablewrap cfg-cat-tablewrap">
@@ -107,7 +108,7 @@ export default function ConfigCatalogoDetalle({
             {ordenadas.length === 0 && (
               <tr>
                 <td colSpan={columnas.length + 1}>
-                  <p className="cfg-cat-vacio">{`Sin ${detalle.titulo.toLowerCase()}. Usa "Nuevo" para agregar una.`}</p>
+                  <p className="cfg-cat-vacio">{detalle.soloEditar ? `Sin ${detalle.titulo.toLowerCase()} registradas.` : `Sin ${detalle.titulo.toLowerCase()}. Usa "Nuevo" para agregar una.`}</p>
                 </td>
               </tr>
             )}
@@ -135,7 +136,7 @@ export default function ConfigCatalogoDetalle({
                       label={`Más acciones para ${detalle.singular} ${detalle.nombreDe(fila)}`}
                       items={[
                         { id: 'editar', label: 'Editar', icon: LuPencil, onSelect: () => setFormulario({ modo: 'editar', fila }) },
-                        { id: 'borrar', label: 'Borrar', icon: LuTrash2, tone: 'danger', dividerBefore: true, onSelect: () => setBorrando(fila) },
+                        ...(detalle.soloEditar ? [] : [{ id: 'borrar', label: 'Borrar', icon: LuTrash2, tone: 'danger', dividerBefore: true, onSelect: () => setBorrando(fila) }]),
                       ]}
                     />
                   </td>

@@ -3,7 +3,7 @@
 // agendaCirujanosService: para conectar la API real basta reimplementar este
 // archivo.
 import {
-  AREAS_FUNCIONALES_SEED, ARTICULOS_SEED, BODEGAS_SEED, CENTROS_COSTO_SEED, CLASES_SEED, CONCENTRACIONES_SEED, DEPENDENCIAS_SEED, FORMAS_FARMACEUTICAS_SEED, GENERICOS_SEED, GRUPOS_SEED, IMPUESTOS_SEED, MONEDAS_SEED, PERIODOS_SEED, PRINCIPIOS_ACTIVOS_SEED, SUBCLASES_SEED, TIPOS_ARTICULO_SEED, TIPOS_BODEGA_SEED, TIPOS_GENERICO_SEED, TIPOS_MOVIMIENTO_SEED, TIPOS_SERVICIO_SEED, TIPOS_TERCERO_SEED, UNIDADES_MEDIDA_SEED,
+  AREAS_FUNCIONALES_SEED, ARTICULOS_SEED, BODEGAS_SEED, CENTROS_COSTO_SEED, CLASES_SEED, CONCENTRACIONES_SEED, CONTADORES_SEED, DEFAULTS_SEED, DEPENDENCIAS_SEED, FORMAS_FARMACEUTICAS_SEED, GENERICOS_SEED, GRUPOS_SEED, IMPUESTOS_SEED, MENSAJES_SEED, MONEDAS_SEED, NOTICIAS_SEED, OBJETOS_SISTEMA_SEED, PERIODOS_SEED, PRINCIPIOS_ACTIVOS_SEED, REPORTES_AG_SEED, SUBCLASES_SEED, TABLA_GENERICA_SEED, TIPOS_ARTICULO_SEED, TIPOS_BODEGA_SEED, TIPOS_GENERICO_SEED, TIPOS_MOVIMIENTO_SEED, TIPOS_SERVICIO_SEED, TIPOS_TERCERO_SEED, UNIDADES_MEDIDA_SEED, VARIABLES_SISTEMA_SEED, VARIABLES_TABLAS_SEED,
 } from './mockConfigContable';
 
 // `clave`: campos que identifican la fila (únicos entre sí).
@@ -54,6 +54,15 @@ const STORES = {
   articulos: crearStore(ARTICULOS_SEED, ['idArticulo']),
   'centros-costo': crearStore(CENTROS_COSTO_SEED, ['codigo']),
   'areas-funcionales': crearStore(AREAS_FUNCIONALES_SEED, ['id']),
+  'objetos-sistema': crearStore(OBJETOS_SISTEMA_SEED, ['objeto']),
+  defaults: crearStore(DEFAULTS_SEED, ['tabla', 'campo']),
+  'reportes-ag': crearStore(REPORTES_AG_SEED, ['idModulo', 'secuencia', 'idReporte']),
+  mensajes: crearStore(MENSAJES_SEED, ['idMensaje']),
+  noticias: crearStore(NOTICIAS_SEED, ['idNoticia']),
+  'tabla-generica': crearStore(TABLA_GENERICA_SEED, ['tabla', 'campo', 'codigo']),
+  'variables-tablas': crearStore(VARIABLES_TABLAS_SEED, ['idTabla', 'idVariable']),
+  'variables-sistema': crearStore(VARIABLES_SISTEMA_SEED, ['idVariable']),
+  'contadores-generales': crearStore(CONTADORES_SEED, ['compania', 'sede', 'bodega', 'prefijo']),
 };
 
 export const configContableService = {
