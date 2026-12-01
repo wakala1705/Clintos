@@ -2,6 +2,18 @@
 .cfg-dp{max-width:720px;display:flex;flex-direction:column;gap:6px;}
 .cfg-dp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;}
 .cfg-dp-full{grid-column:1 / -1;}
+/* Campo con botón "examinar" (ojo) al lado; el input file real va oculto. */
+.cfg-dp-con-boton{display:flex;align-items:center;gap:8px;}
+.cfg-dp-con-boton input[type="text"]{flex:1;min-width:0;}
+.cfg-dp-examinar{
+  flex-shrink:0;width:var(--input-md);height:var(--input-md);display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--primary-dark);cursor:pointer;
+  transition:background .15s,border-color .15s;
+}
+.cfg-dp-examinar:hover{background:var(--bg);border-color:var(--ink-400);}
+.cfg-dp-examinar:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.cfg-dp-examinar .icon{width:18px;height:18px;}
+.cfg-dp-archivo{display:none;}
 .cfg-dp-lectura{font-weight:var(--fw-regular);color:var(--ink-500);}
 .config-field input[readonly]{background:var(--bg);color:var(--ink-500);cursor:default;}
 .config-field input[readonly]:focus{outline:none;border-color:var(--border);}

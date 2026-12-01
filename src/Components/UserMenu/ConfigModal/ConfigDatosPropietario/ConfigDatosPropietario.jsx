@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import './ConfigDatosPropietario.css';
 import Button from '@/Components/Button/Button';
 import { hayCambios, validarDatosPropietario } from '@/hooks/ConfigContable/datosPropietario';
 import { useDatosPropietario } from '@/hooks/ConfigContable/useDatosPropietario';
-import { LuCircleCheck, LuSave, LuUndo2 } from 'react-icons/lu';
+import { LuCircleCheck, LuEye, LuSave, LuUndo2 } from 'react-icons/lu';
 
 // Campos de solo lectura (nit, razón social, ciudad) y editables de la ficha, en
 // el orden de la pantalla original. `ancho: 'completo'` ocupa las dos columnas.
@@ -17,7 +17,7 @@ const CAMPOS = [
   { key: 'ciudad', label: 'Ciudad', lectura: true },
   { key: 'idSgsss', label: 'Id. SGSSS', requerido: true, maxLength: 20 },
   { key: 'idTercero', label: 'Id. tercero', maxLength: 20 },
-  { key: 'ubicaLogo', label: 'Ubicación del logo', ancho: 'completo', maxLength: 200 },
+  { key: 'ubicaLogo', label: 'Ubicación del logo', ancho: 'completo', maxLength: 200, examinar: true },
 ];
 
 // Ficha única de datos del propietario (Configuración → Sistemas). Nit, razón
@@ -34,6 +34,7 @@ function Ficha({ datos, guardar }) {
   const [errorGeneral, setErrorGeneral] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [guardado, setGuardado] = useState(false);
+  const archivoRef = useRef(null);
   const modificado = hayCambios(borrador, datos);
 
   function cambiar(key, valor) {
@@ -41,6 +42,15 @@ function Ficha({ datos, guardar }) {
     setErrores((e) => ({ ...e, [key]: undefined }));
     setErrorGeneral('');
     setGuardado(false);
+  }
+
+  // Abre el explorador (input file oculto) y deja en el campo el archivo elegido.
+  // El navegador solo entrega el nombre, no la ruta completa; se limpia el input
+  // para poder volver a elegir el mismo archivo.
+  function elegirArchivo(key, e) {
+    const archivo = e.target.files?.[0];
+    if (archivo) cambiar(key, archivo.name);
+    e.target.value = '';
   }
 
   function descartar() {
@@ -80,16 +90,40 @@ function Ficha({ datos, guardar }) {
                 {c.requerido && <span className="cfg-req" aria-hidden="true"> *</span>}
                 {c.lectura && <span className="cfg-dp-lectura"> (solo lectura)</span>}
               </label>
-              <input
-                id={id}
-                type="text"
-                value={borrador[c.key] ?? ''}
-                onChange={(e) => cambiar(c.key, e.target.value)}
-                readOnly={c.lectura}
-                maxLength={c.maxLength}
-                aria-invalid={!!error}
-                aria-describedby={error ? `${id}-err` : undefined}
-              />
+              <div className={c.examinar ? 'cfg-dp-con-boton' : undefined}>
+                <input
+                  id={id}
+                  type="text"
+                  value={borrador[c.key] ?? ''}
+                  onChange={(e) => cambiar(c.key, e.target.value)}
+                  readOnly={c.lectura}
+                  maxLength={c.maxLength}
+                  aria-invalid={!!error}
+                  aria-describedby={error ? `${id}-err` : undefined}
+                />
+                {c.examinar && (
+                  <>
+                    <button
+                      type="button"
+                      className="cfg-dp-examinar"
+                      aria-label="Elegir imagen del logo"
+                      title="Elegir imagen del logo"
+                      onClick={() => archivoRef.current?.click()}
+                    >
+                      <LuEye className="icon" aria-hidden="true" />
+                    </button>
+                    <input
+                      ref={archivoRef}
+                      type="file"
+                      accept="image/*"
+                      className="cfg-dp-archivo"
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      onChange={(e) => elegirArchivo(c.key, e)}
+                    />
+                  </>
+                )}
+              </div>
               {error && <div className="cfg-field-error" id={`${id}-err`} role="alert">{error}</div>}
             </div>
           );

@@ -11,6 +11,12 @@
   position:fixed;inset:0;z-index:var(--z-modal, 50);background:rgba(16,24,39,.45);
   display:flex;align-items:center;justify-content:center;padding:24px;
 }
+/* Scroll discreto para todo lo que se desplaza dentro de Configuración (tablas,
+   nav, paneles, modales hijos): fino, sin flechas, pulgar redondeado de los
+   tokens del tema. Propiedades estándar: Chrome ≥121, Firefox y Safari. */
+.config-modal-card,.config-modal-card *,.cfg-overlay,.cfg-overlay *{
+  scrollbar-width:thin;scrollbar-color:var(--ink-400) transparent;
+}
 .config-modal-card{
   background:var(--surface-modal);border-radius:var(--radius-lg);width:90vw;max-width:100%;
   height:90vh;max-height:calc(100vh - 48px);display:flex;flex-direction:column;
