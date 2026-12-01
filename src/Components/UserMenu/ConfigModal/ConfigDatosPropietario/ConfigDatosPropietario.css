@@ -1,18 +1,21 @@
 /* Inputs/labels: .config-field (ConfigModal.css); .cfg-req/.cfg-field-error/.cfg-form-error: ConfigCatalogoFormModal.css. */
-.cfg-dp{max-width:720px;display:flex;flex-direction:column;gap:6px;}
+.cfg-dp-layout{display:flex;align-items:flex-start;gap:24px;}
+.cfg-dp{flex:0 1 720px;min-width:0;display:flex;flex-direction:column;gap:6px;}
 .cfg-dp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;}
 .cfg-dp-full{grid-column:1 / -1;}
-/* Campo con botón "examinar" (ojo) al lado; el input file real va oculto. */
-.cfg-dp-con-boton{display:flex;align-items:center;gap:8px;}
-.cfg-dp-con-boton input[type="text"]{flex:1;min-width:0;}
+/* Campo con el clip de "adjuntar" integrado dentro del input; el input file real va oculto. */
+.cfg-dp-adjuntable{position:relative;}
+.cfg-dp-adjuntable input[type="text"]{padding-right:44px;}
 .cfg-dp-examinar{
-  flex-shrink:0;width:var(--input-md);height:var(--input-md);display:inline-flex;align-items:center;justify-content:center;
-  border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--primary-dark);cursor:pointer;
-  transition:background .15s,border-color .15s;
+  position:absolute;top:50%;right:4px;transform:translateY(-50%);
+  width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;
+  border:none;border-radius:6px;background:transparent;color:var(--primary-dark);cursor:pointer;
+  transition:background .15s;
 }
-.cfg-dp-examinar:hover{background:var(--bg);border-color:var(--ink-400);}
-.cfg-dp-examinar:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.cfg-dp-examinar:hover{background:var(--primary-50);}
+.cfg-dp-examinar:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
 .cfg-dp-examinar .icon{width:18px;height:18px;}
+.cfg-dp-vista-btn{margin-top:8px;}
 .cfg-dp-archivo{display:none;}
 .cfg-dp-lectura{font-weight:var(--fw-regular);color:var(--ink-500);}
 .config-field input[readonly]{background:var(--bg);color:var(--ink-500);cursor:default;}
@@ -22,4 +25,22 @@
 .cfg-dp-estado .icon{width:15px;height:15px;}
 @media (max-width:1024px){
   .cfg-dp-grid{grid-template-columns:minmax(0,1fr);}
+}
+
+/* Vista previa en el espacio libre a la derecha de la ficha. */
+.cfg-dp-vista{
+  flex:1 1 240px;min-width:220px;max-width:420px;display:flex;flex-direction:column;gap:10px;
+  padding:16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);
+}
+.cfg-dp-vista-titulo{margin:0;font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-900);}
+.cfg-dp-vista-img{
+  width:100%;max-height:320px;object-fit:contain;padding:8px;
+  border:1px dashed var(--border);border-radius:8px;background:var(--bg);
+}
+.cfg-dp-vista-nombre{margin:0;font-size:var(--fs-sm);color:var(--ink-500);overflow-wrap:anywhere;}
+.cfg-dp-vista-error{margin:0;font-size:var(--fs-sm);color:var(--red);}
+@media (max-width:1024px){
+  .cfg-dp-layout{flex-direction:column;}
+  .cfg-dp{flex-basis:auto;width:100%;}
+  .cfg-dp-vista{max-width:none;width:100%;}
 }

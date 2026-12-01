@@ -1,11 +1,11 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './ConfigDatosPropietario.css';
 import Button from '@/Components/Button/Button';
 import { hayCambios, validarDatosPropietario } from '@/hooks/ConfigContable/datosPropietario';
 import { useDatosPropietario } from '@/hooks/ConfigContable/useDatosPropietario';
-import { LuCircleCheck, LuEye, LuSave, LuUndo2 } from 'react-icons/lu';
+import { LuCircleCheck, LuImage, LuPaperclip, LuSave, LuUndo2 } from 'react-icons/lu';
 
 // Campos de solo lectura (nit, razón social, ciudad) y editables de la ficha, en
 // el orden de la pantalla original. `ancho: 'completo'` ocupa las dos columnas.
@@ -35,7 +35,13 @@ function Ficha({ datos, guardar }) {
   const [guardando, setGuardando] = useState(false);
   const [guardado, setGuardado] = useState(false);
   const archivoRef = useRef(null);
+  const [vistaUrl, setVistaUrl] = useState(''); // object URL de la imagen adjunta
+  const [verVista, setVerVista] = useState(false);
+  const [vistaFalla, setVistaFalla] = useState(false);
   const modificado = hayCambios(borrador, datos);
+
+  // El object URL se libera al reemplazarlo o al salir de la pantalla.
+  useEffect(() => () => { if (vistaUrl) URL.revokeObjectURL(vistaUrl); }, [vistaUrl]);
 
   function cambiar(key, valor) {
     setBorrador((b) => ({ ...b, [key]: valor }));
@@ -49,7 +55,11 @@ function Ficha({ datos, guardar }) {
   // para poder volver a elegir el mismo archivo.
   function elegirArchivo(key, e) {
     const archivo = e.target.files?.[0];
-    if (archivo) cambiar(key, archivo.name);
+    if (archivo) {
+      cambiar(key, archivo.name);
+      setVistaUrl(URL.createObjectURL(archivo));
+      setVistaFalla(false);
+    }
     e.target.value = '';
   }
 
@@ -57,6 +67,8 @@ function Ficha({ datos, guardar }) {
     setBorrador(datos);
     setErrores({});
     setErrorGeneral('');
+    setVistaUrl('');
+    setVerVista(false);
   }
 
   async function handleSubmit(e) {
@@ -78,6 +90,7 @@ function Ficha({ datos, guardar }) {
   }
 
   return (
+    <div className="cfg-dp-layout">
     <form className="cfg-dp" onSubmit={handleSubmit} noValidate>
       <div className="cfg-dp-grid">
         {CAMPOS.map((c) => {
@@ -90,7 +103,7 @@ function Ficha({ datos, guardar }) {
                 {c.requerido && <span className="cfg-req" aria-hidden="true"> *</span>}
                 {c.lectura && <span className="cfg-dp-lectura"> (solo lectura)</span>}
               </label>
-              <div className={c.examinar ? 'cfg-dp-con-boton' : undefined}>
+              <div className={c.examinar ? 'cfg-dp-adjuntable' : undefined}>
                 <input
                   id={id}
                   type="text"
@@ -106,11 +119,11 @@ function Ficha({ datos, guardar }) {
                     <button
                       type="button"
                       className="cfg-dp-examinar"
-                      aria-label="Elegir imagen del logo"
-                      title="Elegir imagen del logo"
+                      aria-label="Adjuntar imagen del logo"
+                      title="Adjuntar imagen del logo"
                       onClick={() => archivoRef.current?.click()}
                     >
-                      <LuEye className="icon" aria-hidden="true" />
+                      <LuPaperclip className="icon" aria-hidden="true" />
                     </button>
                     <input
                       ref={archivoRef}
@@ -124,6 +137,20 @@ function Ficha({ datos, guardar }) {
                   </>
                 )}
               </div>
+              {c.examinar && (
+                <Button
+                  variant="secondary-accent"
+                  size="sm"
+                  icon={LuImage}
+                  className="cfg-dp-vista-btn"
+                  disabled={!vistaUrl}
+                  aria-pressed={verVista}
+                  title={vistaUrl ? undefined : 'Adjunta una imagen para ver la vista previa'}
+                  onClick={() => setVerVista((v) => !v)}
+                >
+                  Vista previa
+                </Button>
+              )}
               {error && <div className="cfg-field-error" id={`${id}-err`} role="alert">{error}</div>}
             </div>
           );
@@ -140,5 +167,19 @@ function Ficha({ datos, guardar }) {
         </span>
       </div>
     </form>
+
+    {verVista && vistaUrl && (
+      <aside className="cfg-dp-vista" aria-label="Vista previa del logo">
+        <h4 className="cfg-dp-vista-titulo">Vista previa</h4>
+        {vistaFalla ? (
+          <p className="cfg-dp-vista-error" role="alert">No se pudo mostrar el archivo como imagen.</p>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={vistaUrl} alt="Logo adjunto" className="cfg-dp-vista-img" onError={() => setVistaFalla(true)} />
+        )}
+        <p className="cfg-dp-vista-nombre">{borrador.ubicaLogo}</p>
+      </aside>
+    )}
+    </div>
   );
 }
