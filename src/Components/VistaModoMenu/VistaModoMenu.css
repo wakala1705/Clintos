@@ -1,0 +1,16 @@
+/* Menú "Configuración de vista" (Lista / Dividida) app-wide: mismo aspecto que el de Facturación. */
+.vmm-root{position:relative;flex-shrink:0;}
+
+.vmm-trigger{
+  width:34px;height:34px;border-radius:8px;
+  border:1px solid var(--border);background:var(--surface);color:var(--ink-500);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit;
+}
+.vmm-trigger .icon{width:17px;height:17px;}
+.vmm-trigger:hover{background:var(--gray-bg);}
+.vmm-trigger[aria-expanded="true"]{background:var(--primary-50);color:var(--primary);border-color:var(--primary-50);}
+.vmm-trigger:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+
+/* Panel y opciones: apariencia de @/Components/DropdownPanel (ver
+   AGENTS.md "Dropdowns") -- acá solo la posición. */
+.vmm-dropdown{position:absolute;top:calc(100% + 6px);right:0;z-index:var(--z-popover);width:200px;min-width:0;}

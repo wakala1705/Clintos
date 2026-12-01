@@ -1,0 +1,4 @@
+/* .filter-bar, .filter-spacer y .filter-cluster se estilan en ../shared/shared.css.
+   Acá solo el padding de la card y el ancho del buscador. */
+.dpp-toolbar{padding:14px 16px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.dpp-toolbar .dpp-search{flex:0 1 280px;min-width:200px;}

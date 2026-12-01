@@ -9,14 +9,21 @@ import Topbar from '@/Components/Topbar/Topbar';
 import ModuleCard from '@/Components/Home/ModuleCard/ModuleCard';
 import AllModulesModal from '@/Components/Home/AllModulesModal/AllModulesModal';
 import PillTabs from '@/Components/Home/PillTabs/PillTabs';
+import { SECCIONES as DPP_SECCIONES, hrefSeccion as dppHref } from '@/hooks/DocumentosPorPagar/secciones';
 import {
   LuActivity,
   LuBed,
+  LuCalculator,
   LuCalendarClock,
   LuCalendarDays,
   LuPackage,
   LuCalendarPlus,
   LuClipboardCheck,
+  LuArrowLeftRight,
+  LuClipboardList,
+  LuFileClock,
+  LuSearch,
+  LuUsersRound,
   LuFileInput,
   LuFileText,
   LuFlaskConical,
@@ -56,6 +63,14 @@ const MODULE_OPTIONS = [
   { value: 'contable', label: 'Contable' },
   { value: 'nomina', label: 'Nómina' },
 ];
+
+const DPP_ICONS = {
+  catalogo: LuClipboardList,
+  nomina: LuUsersRound,
+  buscar: LuSearch,
+  'cambio-de-estado': LuArrowLeftRight,
+  'doc-equivalente-factura': LuFileText,
+};
 
 const MODULE_GROUPS = [
   {
@@ -266,6 +281,18 @@ const MODULE_GROUPS = [
         enabled: true,
       },
     ],
+  },
+  {
+    title: 'Contabilidad',
+    icon: LuCalculator,
+    module: 'contable',
+    items: DPP_SECCIONES.map((sec) => ({
+      title: sec.title,
+      description: sec.description,
+      icon: DPP_ICONS[sec.slug],
+      href: sec.enabled ? dppHref(sec.slug) : undefined,
+      enabled: sec.enabled,
+    })),
   },
 ];
 

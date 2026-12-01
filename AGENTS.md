@@ -1070,3 +1070,30 @@ useEffect(() => {
   autorizaciones") y va justo después de Finanzas.
 - **Utilitarios** está oculto del sidebar (la ruta `/utilitarios` y su
   componente siguen existiendo, solo se quitó el ítem).
+
+# Contabilidad → Documentos por pagar
+
+Grupo "Contabilidad" (bajo Contable, en Sidebar y Home) con el subgrupo
+"Documentos por pagar" y 5 rutas `/contabilidad/documentos-por-pagar/<slug>`.
+La lista de secciones vive en `@/hooks/DocumentosPorPagar/secciones.js` (una
+sola fuente para Sidebar, Home y rutas). Todas las rutas montan
+`@/Components/DocumentosPorPagar/DocumentosPorPagar` con `slug`; solo
+**Catálogo** (`catalogo`) tiene contenido, las otras 4 son cascarón.
+
+- **Catálogo**: maestro-detalle. Lista de documentos (`DocumentosTable`) con
+  una sola fila de filtros (búsqueda, chips de estado, popover "Filtros"); al
+  seleccionar una fila, el detalle (`DocumentoDetalle`) muestra pestañas
+  Ítems / Comprobantes de egreso / Egreso de caja menor y la franja de totales.
+  Solo lectura: el modal Nuevo/Editar es la siguiente iteración (los botones
+  "Nuevo documento"/Editar son placeholders con toast).
+- **Cálculo de impuestos por porcentaje** (`calculos.js`, con tests): IVA,
+  retefuente, reteica y sobretasa sobre el valor neto; **reteiva sobre el IVA**;
+  descuento en pesos; retefuente = 0 si el ítem es autorretenedor; total =
+  neto + IVA − descuento − retenciones − sobretasa. Redondeo a centavos por
+  concepto. La sobretasa se trata como retención (resta): confirmar con
+  contabilidad.
+- **Estados**: borrador, impreso, pagado, anulado. Solo `borrador` es editable;
+  `borrador` e `impreso` se pueden anular (`mockCatalogo.js`).
+- **Topbar**: `pickers={false}` — Sede/Área funcional son del módulo asistencial.
+- **Datos**: `mockCatalogo.js` (en memoria). "Hoy" se fija una vez al montar
+  (`hoyISO`) para "Solo del día" y vencidos; `filtros.js` no usa `Date`.

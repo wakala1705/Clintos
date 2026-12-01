@@ -8,7 +8,7 @@ html[data-theme="dark"] .theme-icon-sun{display:none;}
 html:not([data-theme="dark"]) .theme-icon-moon{display:none;}
 
 .sidebar{
-  width:300px;
+  width:320px;
   background:var(--sidebar);
   display:flex;
   flex-direction:column;
@@ -101,6 +101,9 @@ html:not([data-theme="dark"]) .theme-icon-moon{display:none;}
 .nav-subitem:hover{background:rgba(255,255,255,.09);color:#fff;}
 .nav-subitem:focus-visible{outline:2px solid #fff;outline-offset:1px;}
 .nav-subitem.active{background:rgba(255,255,255,.16);color:#fff;}
+/* Ítem de una sección aún sin pantalla ("Próximamente"): atenuado, sin hover ni click. */
+.nav-subitem[aria-disabled="true"]{opacity:.5;cursor:not-allowed;}
+.nav-subitem[aria-disabled="true"]:hover{background:transparent;color:inherit;}
 .nav-subitem.active::before{
   content:'';position:absolute;left:-13px;top:6px;bottom:6px;width:3px;
   border-radius:3px;background:#7dd4ea;

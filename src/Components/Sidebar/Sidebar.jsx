@@ -4,10 +4,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useActiveModule } from '@/hooks/Session/session';
 import './Sidebar.css';
+import { BASE_PATH as DPP_BASE, SECCIONES as DPP_SECCIONES, hrefSeccion as dppHref } from '@/hooks/DocumentosPorPagar/secciones';
 import {
   LuActivity,
   LuBed,
   LuBoxes,
+  LuCalculator,
   LuCalendarClock,
   LuCalendarDays,
   LuLayoutGrid,
@@ -17,6 +19,10 @@ import {
   LuChevronDown,
   LuChevronLeft,
   LuClipboardCheck,
+  LuArrowLeftRight,
+  LuClipboardList,
+  LuFileClock,
+  LuSearch,
   LuFileInput,
   LuFileText,
   LuFlaskConical,
@@ -89,6 +95,9 @@ export default function Sidebar() {
   const isEntradasInsumosFarmacia = pathname === '/insumos-farmacia/entradas';
   const isInsumosFarmacia = isSolicitudesInsumosFarmacia || isEntradasInsumosFarmacia;
   const isGestionAutorizaciones = pathname === '/gestion-autorizaciones';
+  const isDocumentosPorPagar = pathname.startsWith(DPP_BASE);
+  const isContabilidad = isDocumentosPorPagar;
+  const DPP_ICONS = { catalogo: LuClipboardList, nomina: LuUsersRound, buscar: LuSearch, 'cambio-de-estado': LuArrowLeftRight, 'doc-equivalente-factura': LuFileText };
   const isUtilitarios = pathname === '/utilitarios';
   const isConfiguracion = pathname === '/configuracion';
   const isKora = pathname === '/kora';
@@ -229,6 +238,37 @@ export default function Sidebar() {
         </div>
         <div className="nav-body"></div>
       </div>
+
+      <div className={`${subGroupClass}${isContabilidad ? ' open has-active' : ''}`}>
+        <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
+          <LuCalculator className="icon nav-icon" />
+          <span className="label">Contabilidad</span>
+          <LuChevronDown className="icon chev" />
+        </div>
+        <div className="nav-body">
+          <div className={`nav-group sub${isDocumentosPorPagar ? ' open has-active' : ''}`}>
+            <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
+              <LuFileClock className="icon nav-icon" />
+              <span className="label">Documentos por pagar</span>
+              <LuChevronDown className="icon chev" />
+            </div>
+            <div className="nav-body">
+              {DPP_SECCIONES.map((sec) => {
+                const Icon = DPP_ICONS[sec.slug];
+                const active = pathname === dppHref(sec.slug);
+                if (!sec.enabled) {
+                  return (
+                    <div key={sec.slug} className="nav-subitem" role="link" aria-disabled="true" title="Próximamente"><Icon className="icon" />{sec.title}</div>
+                  );
+                }
+                return (
+                  <Link key={sec.slug} href={dppHref(sec.slug)} className={`nav-subitem${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}><Icon className="icon" />{sec.title}</Link>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
     </>
   );
 
@@ -281,7 +321,7 @@ export default function Sidebar() {
           <>
             <div className="sidebar-divider"></div>
 
-            <div className={`nav-group${isInsumosFarmacia ? ' open has-active' : ''}`}>
+            <div className={`nav-group${isInsumosFarmacia || isContabilidad ? ' open has-active' : ''}`}>
               <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
                 <LuChartBar className="icon nav-icon" />
                 <span className="label">Contable</span>

@@ -1,0 +1,12 @@
+/* Base de tabla (.dpp-table…) en ../shared/shared.css; acá solo lo exclusivo de la lista maestra. */
+.dpp-docs-table tbody tr{cursor:pointer;}
+.dpp-docs-table tbody tr:hover{background:var(--bg);}
+.dpp-docs-table tbody tr:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
+.dpp-docs-table tbody tr.selected{background:var(--primary-50);}
+.dpp-docs-table tbody tr.selected td:first-child{box-shadow:inset 3px 0 0 var(--primary);}
+
+.dpp-vencido{color:var(--red);font-weight:var(--fw-semibold);display:inline-flex;flex-direction:column;}
+.dpp-vencido-label{color:var(--red);}
+
+.dpp-th-acciones{width:1%;}
+.dpp-td-acciones{text-align:right;white-space:nowrap;}

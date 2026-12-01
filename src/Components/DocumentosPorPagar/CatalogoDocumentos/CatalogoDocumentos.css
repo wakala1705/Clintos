@@ -1,0 +1,8 @@
+/* La card ocupa todo el alto disponible (la página no scrollea: lo hace la tabla
+   por dentro — ver .dpp-content-fit en ../DocumentosPorPagar.css).
+   El encabezado de página (.dpp-page-head) se estila en ../DocumentosPorPagar.css. */
+.dpp-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);
+  display:flex;flex-direction:column;
+}
+.dpp-card-lista{flex:1;min-height:0;overflow:hidden;}

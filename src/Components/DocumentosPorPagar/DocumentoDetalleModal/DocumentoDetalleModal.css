@@ -1,0 +1,17 @@
+/* .modal-overlay / .modal-card / .modal-footer vienen de ../shared/shared.css. */
+.modal-card.dpp-detalle-modal{width:1100px;}
+.dpp-detalle-modal-body{display:flex;flex-direction:column;min-height:0;overflow:hidden;}
+/* Fuera del modo dividido el panel no tiene un alto que heredar: se le da uno. */
+.dpp-detalle-modal-body .dpp-detalle-panel{flex:none;height:380px;padding:0 16px;}
+/* La tabla y la franja de totales forman un solo bloque con borde, alineado con la
+   banda y las pestañas (mismo margen de 16px): la tabla no queda flotando. */
+.dpp-detalle-modal-body .dpp-table-wrap,
+.dpp-detalle-modal-body .dpp-items-layout{
+  border:1px solid var(--border);border-bottom:none;border-radius:var(--radius) var(--radius) 0 0;
+}
+/* Tabla + panel de ítem comparten un solo borde (el del layout). */
+.dpp-detalle-modal-body .dpp-items-layout .dpp-table-wrap{border:none;border-radius:0;}
+.dpp-detalle-modal-body .dpp-items-layout{overflow:hidden;}
+.dpp-detalle-modal-body .dpp-totales{
+  margin:0 16px 16px;border:1px solid var(--border);border-radius:0 0 var(--radius) var(--radius);overflow:hidden;
+}
