@@ -1,0 +1,13 @@
+.tt-trigger{display:inline-flex;align-items:center;border-radius:4px;cursor:help;}
+.tt-trigger:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+
+/* Burbuja: centrada sobre el disparador (arriba por defecto, abajo con .tt-below). */
+.tt-bubble{
+  position:fixed;z-index:calc(var(--z-modal) + 1);pointer-events:none;
+  transform:translate(-50%,-100%);
+  max-width:240px;padding:6px 10px;border-radius:var(--dropdown-radius);
+  background:var(--ink-900);color:var(--surface);
+  font-size:var(--fs-sm);font-weight:var(--fw-medium);line-height:1.35;text-align:center;
+  box-shadow:var(--dropdown-shadow);
+}
+.tt-bubble.tt-below{transform:translate(-50%,0);}

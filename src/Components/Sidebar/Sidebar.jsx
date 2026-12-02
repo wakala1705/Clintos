@@ -305,7 +305,7 @@ export default function Sidebar() {
         </Link>
 
         {!isContableOnly && (
-          <div className={`nav-group${isConsultaExterna || isHospitalizacion || isCirugia || isFinanzas || isGestionAutorizaciones || isUtilitarios || isConfiguracion ? ' open has-active' : ''}`}>
+          <div data-accordion className={`nav-group${isConsultaExterna || isHospitalizacion || isCirugia || isFinanzas || isGestionAutorizaciones || isUtilitarios || isConfiguracion ? ' open has-active' : ''}`}>
             <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
               <LuStethoscope className="icon nav-icon" />
               <span className="label">Asistencial HIS</span>
@@ -321,7 +321,7 @@ export default function Sidebar() {
           <>
             <div className="sidebar-divider"></div>
 
-            <div className={`nav-group${isInsumosFarmacia || isContabilidad ? ' open has-active' : ''}`}>
+            <div data-accordion className={`nav-group${isInsumosFarmacia || isContabilidad ? ' open has-active' : ''}`}>
               <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
                 <LuChartBar className="icon nav-icon" />
                 <span className="label">Contable</span>
@@ -338,7 +338,7 @@ export default function Sidebar() {
           <>
             <div className="sidebar-divider"></div>
 
-            <div className="nav-group">
+            <div data-accordion className="nav-group">
               <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
                 <LuUsersRound className="icon nav-icon" />
                 <span className="label">Nómina</span>

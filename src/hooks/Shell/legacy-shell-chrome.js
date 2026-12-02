@@ -47,6 +47,13 @@ export function initShellChrome({ startCollapsed = false } = {}) {
       sidebar.classList.remove('collapsed');
     }
     const group = headEl.parentElement;
+    // Acordeón: los módulos principales (Asistencial, Contable, Nómina)
+    // se excluyen entre sí — abrir uno cierra los demás.
+    if(!group.classList.contains('open') && group.hasAttribute('data-accordion')){
+      group.parentElement.querySelectorAll(':scope > .nav-group[data-accordion].open').forEach((g) => {
+        if(g !== group) g.classList.remove('open');
+      });
+    }
     group.classList.toggle('open');
   }
 

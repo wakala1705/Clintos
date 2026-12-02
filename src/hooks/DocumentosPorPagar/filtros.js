@@ -25,6 +25,13 @@ export const ESTADO_FILTER_OPTIONS = [
 ];
 
 // Los que viven en el popover "Filtros" (la búsqueda y el estado están en la barra).
+export const CAMPO_BUSQUEDA_OPTIONS = [
+  { value: 'numero', label: 'Número' },
+  { value: 'sede', label: 'Sede' },
+  { value: 'idTercero', label: 'Id tercero' },
+  { value: 'concepto', label: 'Concepto' },
+];
+
 export const KEYS_AVANZADOS = ['anio', 'cCosto', 'sede', 'pagoElectronico', 'delDia'];
 
 export function contarFiltrosAvanzados(f) {
@@ -32,7 +39,7 @@ export function contarFiltrosAvanzados(f) {
 }
 
 export function hayFiltrosActivos(f) {
-  return Object.keys(FILTROS_INICIALES).some((k) => f[k] !== FILTROS_INICIALES[k]);
+  return Object.keys(FILTROS_INICIALES).some((k) => k !== 'campoBusqueda' && f[k] !== FILTROS_INICIALES[k]);
 }
 
 const normalizar = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');

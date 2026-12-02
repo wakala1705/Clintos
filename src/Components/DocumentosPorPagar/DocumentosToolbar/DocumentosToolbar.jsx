@@ -8,7 +8,7 @@ import SegmentedFilterBar from '@/Components/SegmentedFilterBar/SegmentedFilterB
 import VistaModoMenu from '@/Components/VistaModoMenu/VistaModoMenu';
 import DocumentosMasFiltros from '../DocumentosMasFiltros/DocumentosMasFiltros';
 import {
-  ESTADO_FILTER_OPTIONS, contarFiltrosAvanzados, hayFiltrosActivos,
+  CAMPO_BUSQUEDA_OPTIONS, ESTADO_FILTER_OPTIONS, contarFiltrosAvanzados, hayFiltrosActivos,
 } from '@/hooks/DocumentosPorPagar/filtros';
 
 // Una sola fila (ver AGENTS.md "Barra de filtros de listado"): búsqueda, spacer,
@@ -25,8 +25,11 @@ export default function DocumentosToolbar({
         className="dpp-search"
         value={filtros.query}
         onChange={(v) => onChange({ query: v })}
-        placeholder="Buscar tercero, N° o concepto…"
-        ariaLabel="Buscar por número, tercero, documento o concepto"
+        placeholder="Buscar…"
+        ariaLabel="Buscar documentos"
+        fields={CAMPO_BUSQUEDA_OPTIONS}
+        field={filtros.campoBusqueda ?? 'numero'}
+        onChangeField={(v) => onChange({ campoBusqueda: v })}
       />
 
       <div className="filter-spacer" />

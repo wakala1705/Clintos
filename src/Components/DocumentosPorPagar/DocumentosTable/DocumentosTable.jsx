@@ -1,8 +1,9 @@
 import './DocumentosTable.css';
 import {
-  LuBan, LuEye, LuPencil, LuPrinter, LuSearchX,
+  LuBan, LuEye, LuPencil, LuPrinter, LuSearchX, LuTriangleAlert,
 } from 'react-icons/lu';
 import Badge from '@/Components/Badge/Badge';
+import Tooltip from '@/Components/Tooltip/Tooltip';
 import DropdownMenu from '@/Components/DropdownMenu/DropdownMenu';
 import { calcularTotales } from '@/hooks/DocumentosPorPagar/calculos';
 import { estaVencido } from '@/hooks/DocumentosPorPagar/filtros';
@@ -70,9 +71,7 @@ export default function DocumentosTable({
                 <td>
                   <div className="dpp-cell-2">
                     <span className="dpp-strong">{d.numero}</span>
-                    <span className="dpp-sub" title={`Cia ${d.cia} · Sede ${d.sede} · Centro de costo ${d.cCosto}`}>
-                      {d.cia} · {d.sede} · {d.cCosto}
-                    </span>
+                    <span className="dpp-sub">Cia {d.cia} · Sede {d.sede} · C. Costo {d.cCosto}</span>
                   </div>
                 </td>
                 <td>{formatFecha(d.fecha)}</td>
@@ -87,8 +86,12 @@ export default function DocumentosTable({
                 <td>{d.noDocumento}</td>
                 <td>
                   <span className={vencido ? 'dpp-vencido' : undefined}>
+                    {vencido && (
+                      <Tooltip content="Documento vencido">
+                        <LuTriangleAlert className="icon dpp-vencido-icon" aria-label="Documento vencido" role="img" />
+                      </Tooltip>
+                    )}
                     {formatFecha(d.vence)}
-                    {vencido && <span className="dpp-sub dpp-vencido-label">Vencido</span>}
                   </span>
                 </td>
                 <td><span className="dpp-ellipsis" title={d.concepto}>{d.concepto}</span></td>

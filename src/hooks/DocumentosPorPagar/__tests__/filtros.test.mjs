@@ -12,15 +12,33 @@ test('sin filtros devuelve todo', () => {
   assert.equal(filtrarDocumentos(DOCUMENTOS, FILTROS_INICIALES, HOY).length, DOCUMENTOS.length);
 });
 
-test('busca por razón social sin importar tildes ni mayúsculas', () => {
-  const r = filtrarDocumentos(DOCUMENTOS, f({ query: 'distribuidora medica' }), HOY);
-  assert.ok(r.length >= 2);
-  assert.ok(r.every((d) => d.razonSocial.includes('DISTRIBUIDORA')));
+test('busca por número (campo por defecto)', () => {
+  const r = filtrarDocumentos(DOCUMENTOS, f({ query: '01000759' }), HOY);
+  assert.ok(r.length >= 1);
+  assert.ok(r.every((d) => d.numero.includes('01000759')));
 });
 
-test('busca por número de documento y por id de tercero', () => {
-  assert.equal(filtrarDocumentos(DOCUMENTOS, f({ query: 'FE-48812' }), HOY).length, 1);
-  assert.ok(filtrarDocumentos(DOCUMENTOS, f({ query: '1067947228' }), HOY).length >= 1);
+test('busca por id de tercero', () => {
+  const r = filtrarDocumentos(DOCUMENTOS, f({ campoBusqueda: 'idTercero', query: '1067947228' }), HOY);
+  assert.ok(r.length >= 1);
+  assert.ok(r.every((d) => d.idTercero.includes('1067947228')));
+});
+
+test('busca por concepto sin importar tildes ni mayúsculas', () => {
+  const r = filtrarDocumentos(DOCUMENTOS, f({ campoBusqueda: 'concepto', query: 'SERVICIOS publicos' }), HOY);
+  assert.ok(r.length >= 1);
+  assert.ok(r.every((d) => d.concepto.includes('Servicios Públicos')));
+});
+
+test('busca por sede', () => {
+  const sede = DOCUMENTOS[0].sede;
+  const r = filtrarDocumentos(DOCUMENTOS, f({ campoBusqueda: 'sede', query: sede }), HOY);
+  assert.ok(r.length >= 1);
+  assert.ok(r.every((d) => d.sede.includes(sede)));
+});
+
+test('el campo de búsqueda solo no cuenta como filtro activo', () => {
+  assert.equal(hayFiltrosActivos(f({ campoBusqueda: 'sede' })), false);
 });
 
 test('filtra por estado', () => {

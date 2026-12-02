@@ -3,7 +3,7 @@
 export const BASE_PATH = '/contabilidad/documentos-por-pagar';
 
 export const SECCIONES = [
-  { slug: 'catalogo', title: 'Documentos por pagar', description: 'Consulta y administra los documentos por pagar.', enabled: true },
+  { slug: 'catalogo', title: 'Catálogo de documentos', description: 'Consulta y administra los documentos por pagar.', enabled: true },
   { slug: 'nomina', title: 'Documentos por pagar nómina', description: 'Gestiona los documentos por pagar generados por nómina.', enabled: false },
   { slug: 'buscar', title: 'Buscar documentos por pagar', description: 'Busca documentos por pagar por proveedor, número o estado.', enabled: false },
   { slug: 'cambio-de-estado', title: 'Cambio de estado', description: 'Cambia el estado de los documentos por pagar.', enabled: false },

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { LuFileText } from 'react-icons/lu';
+import { LuFileText, LuPencil, LuPrinter } from 'react-icons/lu';
 import './DocumentoDetalleModal.css';
 import Badge from '@/Components/Badge/Badge';
 import Button from '@/Components/Button/Button';
@@ -12,7 +12,7 @@ import { ESTADO_LABEL, ESTADO_TONE } from '@/hooks/DocumentosPorPagar/mockCatalo
 
 // Modal de "Ver detalle" del modo Lista (en el modo Dividida el mismo contenido
 // ya está en pantalla, debajo de la lista). `documento` null = cerrado.
-export default function DocumentoDetalleModal({ documento, onClose }) {
+export default function DocumentoDetalleModal({ documento, onClose, onAccion }) {
   useEffect(() => {
     if (!documento) return undefined;
     function handleKeyDown(e) {
@@ -23,6 +23,9 @@ export default function DocumentoDetalleModal({ documento, onClose }) {
   }, [documento, onClose]);
 
   if (!documento) return null;
+
+  // En borrador la acción principal es imprimir y editar la secundaria.
+  const esBorrador = documento.estado === 'borrador';
 
   return (
     <div className="modal-overlay" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -43,6 +46,12 @@ export default function DocumentoDetalleModal({ documento, onClose }) {
         </div>
         <div className="modal-footer">
           <Button variant="secondary" onClick={onClose}>Cerrar</Button>
+          {esBorrador && (
+            <>
+              <Button variant="secondary-accent" icon={LuPencil} onClick={() => onAccion?.('editar', documento)}>Editar</Button>
+              <Button icon={LuPrinter} onClick={() => onAccion?.('imprimir', documento)}>Imprimir</Button>
+            </>
+          )}
         </div>
       </div>
     </div>

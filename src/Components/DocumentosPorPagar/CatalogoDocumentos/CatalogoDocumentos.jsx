@@ -138,7 +138,11 @@ export default function CatalogoDocumentos({ seccion }) {
         ) : lista}
       </div>
 
-      <DocumentoDetalleModal documento={detalleDoc} onClose={() => setDetalleDoc(null)} />
+      <DocumentoDetalleModal
+        documento={detalleDoc}
+        onClose={() => setDetalleDoc(null)}
+        onAccion={(accion, d) => toast(ACCION_TOAST[accion](d))}
+      />
     </>
   );
 }
