@@ -1,0 +1,13 @@
+/* .modal-overlay / .modal-card / .modal-footer vienen de ../shared/shared.css. */
+.modal-card.ce-detalle-modal{width:1100px;}
+.ce-detalle-modal-body{display:flex;flex-direction:column;min-height:0;overflow:hidden;}
+/* Fuera del modo dividido el panel no tiene un alto que heredar: se le da uno. */
+.ce-detalle-modal-body .ce-detalle-panel{flex:none;height:340px;margin:0 16px;}
+/* El panel y la franja de totales forman un solo bloque con borde, alineado con la
+   banda y las pestañas (mismo margen de 16px). */
+.ce-detalle-modal-body .ce-detalle-panel{
+  border:1px solid var(--border);border-bottom:none;border-radius:var(--radius) var(--radius) 0 0;
+}
+.ce-detalle-modal-body .ce-totales{
+  margin:0 16px 16px;border:1px solid var(--border);border-radius:0 0 var(--radius) var(--radius);overflow:hidden;
+}

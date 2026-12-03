@@ -1,0 +1,12 @@
+/* Base de tabla (.ce-table…) en ../shared/shared.css; acá solo lo exclusivo de la lista maestra. */
+.ce-comp-table tbody tr{cursor:pointer;}
+.ce-comp-table tbody tr:hover{background:var(--bg);}
+.ce-comp-table tbody tr:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
+.ce-comp-table tbody tr.selected{background:var(--primary-50);}
+.ce-comp-table tbody tr.selected td:first-child{box-shadow:inset 3px 0 0 var(--primary);}
+
+.ce-th-acciones{width:1%;}
+.ce-td-acciones{text-align:right;white-space:nowrap;}
+
+/* La razón social es el dato más largo y el que más se necesita leer completo. */
+.ce-comp-table .ce-ellipsis.ce-tercero{max-width:300px;}

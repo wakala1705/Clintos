@@ -1,0 +1,463 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import {
+  LuArrowRight, LuCheck, LuChevronLeft, LuFileText, LuSearch, LuTriangleAlert, LuX,
+} from 'react-icons/lu';
+import './NuevoComprobanteModal.css';
+import Button from '@/Components/Button/Button';
+import CatalogoAseguradorasModal from '@/Components/CatalogoAseguradorasModal/CatalogoAseguradorasModal';
+import DatePicker from '@/Components/DatePicker/DatePicker';
+import FormSelect from '@/Components/FormSelect/FormSelect';
+import DescartarDocumentoModal from '@/Components/DocumentosPorPagar/DescartarDocumentoModal/DescartarDocumentoModal';
+import {
+  CONCEPTO_OPTIONS, CUENTA_OPTIONS, DEPENDENCIA_OPTIONS, PAGO_ELECTRONICO_OPTIONS, SEDE_FORM_OPTIONS,
+  TIPO_OPERACION_OPTIONS, aplicarPostfechado, aplicarTercero, aplicarTerceroContable, datosCuenta,
+  formularioInicial, validarFormulario,
+} from '@/hooks/ComprobantesEgreso/nuevoComprobante';
+
+const PASOS = [
+  { value: 'general', label: 'General', sub: 'Sede, dependencia, centro de costo y concepto', campos: ['idSede', 'dependencia', 'cCosto', 'fecha', 'concepto'] },
+  { value: 'cuenta', label: 'Cuenta y destino', sub: 'Desembolso, cheque y cuenta destino', campos: ['ctaDesembolso', 'noCheque', 'fechaPago'] },
+  { value: 'tercero', label: 'Tercero', sub: 'Beneficiario y tercero contable', campos: ['idTercero', 'idTerceroContable'] },
+  { value: 'observaciones', label: 'Observaciones', sub: 'Notas e información de control (opcional)', campos: [] },
+];
+
+// Campo de formulario: etiqueta arriba, control y, si hay, mensaje de error.
+function Campo({ id, label, span = 4, requerido = false, error, children }) {
+  return (
+    <div className={`cf-field cf-span-${span}`}>
+      <label htmlFor={id} className="cf-label">
+        {label}{requerido && <span className="cf-req" aria-hidden="true"> *</span>}
+      </label>
+      {children}
+      {error && <p className="cf-error" id={`${id}-error`} role="alert">{error}</p>}
+    </div>
+  );
+}
+
+function BotonBuscar({ label, onClick }) {
+  return (
+    <button type="button" className="cf-lookup" aria-label={label} title={label} onClick={onClick}>
+      <LuSearch className="icon" aria-hidden="true" />
+    </button>
+  );
+}
+
+// Modal "Nuevo comprobante de egreso": wizard de 4 pasos (General, Cuenta y destino, Tercero,
+// Observaciones) con riel lateral, como el de Nuevo documento por pagar. Reproduce los campos
+// del formulario legacy "Agregando CE". El padre lo monta solo mientras está abierto, así cada
+// apertura arranca limpia. `onGuardar` recibe el formulario ya validado.
+export default function NuevoComprobanteModal({ hoy, hora, numero, onClose, onGuardar, onAviso }) {
+  // Lo que aún no tiene catálogo propio: la lupa avisa en vez de no hacer nada.
+  const buscador = (nombre) => () => onAviso?.(`Buscador de ${nombre} (próxima iteración).`);
+
+  const [inicial] = useState(() => formularioInicial(hoy, hora));
+  const [form, setForm] = useState(inicial);
+  const [tab, setTab] = useState('general');
+  const [intentado, setIntentado] = useState(false);
+  const [saliendo, setSaliendo] = useState(false);
+  // Qué campo de tercero abrió el selector: 'tercero' | 'contable' | null.
+  const [buscandoTercero, setBuscandoTercero] = useState(null);
+  const formRef = useRef(null);
+
+  const errores = validarFormulario(form);
+  const sucio = JSON.stringify(form) !== JSON.stringify(inicial);
+  const cuenta = datosCuenta(form.ctaDesembolso);
+  const destino = datosCuenta(form.cntDestino);
+  const paso = PASOS.findIndex((x) => x.value === tab);
+  const ultimo = paso === PASOS.length - 1;
+  const claves = Object.keys(errores);
+  const erroresDe = (i) => claves.filter((k) => PASOS[i].campos.includes(k));
+  const erroresPaso = erroresDe(paso);
+  const mostrarAviso = intentado && erroresPaso.length > 0;
+  // Un paso se desbloquea cuando todos los anteriores están completos.
+  const desbloqueado = (i) => i <= paso || PASOS.slice(0, i).every((_, j) => erroresDe(j).length === 0);
+  const err = (k) => (intentado ? errores[k] : undefined);
+
+  const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+
+  function pedirCerrar() {
+    if (sucio) setSaliendo(true);
+    else onClose();
+  }
+
+  useEffect(() => {
+    function handleKeyDown(e) {
+      if (e.key !== 'Escape' || saliendo) return;
+      // Si hay un dropdown/calendario/catálogo abierto, Escape es suyo.
+      if (document.querySelector('.form-select-dropdown, .dp-panel, .cam-overlay')) return;
+      if (sucio) setSaliendo(true);
+      else onClose();
+    }
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [sucio, saliendo, onClose]);
+
+  // Espera al render con los mensajes, lleva la vista al primer error y le da el foco.
+  const irAlPrimerError = () => requestAnimationFrame(() => {
+    const msg = formRef.current?.querySelector('.cf-error');
+    if (!msg) return;
+    msg.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    document.getElementById(msg.id.replace(/-error$/, ''))?.focus({ preventScroll: true });
+  });
+
+  // Ir a un paso: atrás siempre se puede; adelante exige los pasos que se saltan.
+  function ir(i) {
+    for (let j = paso; j < i; j++) {
+      if (erroresDe(j).length > 0) {
+        setIntentado(true);
+        setTab(PASOS[j].value);
+        irAlPrimerError();
+        return;
+      }
+    }
+    // El paso al que se llega arranca limpio, sin avisos hasta que se intente avanzar.
+    setIntentado(false);
+    setTab(PASOS[i].value);
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    if (!ultimo) {
+      ir(paso + 1);
+      return;
+    }
+    setIntentado(true);
+    const conError = PASOS.findIndex((_, i) => erroresDe(i).length > 0);
+    if (conError >= 0) {
+      setTab(PASOS[conError].value);
+      irAlPrimerError();
+      return;
+    }
+    onGuardar(form);
+  }
+
+  const paso1 = (
+    <section className="cf-section" aria-label="Datos generales">
+      <div className="cf-grid">
+        <Campo id="cf-sede" label="Id. sede" span={6} requerido error={err('idSede')}>
+          <FormSelect id="cf-sede" value={form.idSede} onChange={(v) => set({ idSede: v })} options={SEDE_FORM_OPTIONS} required />
+        </Campo>
+
+        <Campo id="cf-trans" label="Id. transacción" span={6}>
+          <div className="cf-group">
+            <input className="cf-input cf-input-pref" value={form.prefijoTrans} maxLength={3} aria-label="Prefijo de la transacción" onChange={(e) => set({ prefijoTrans: e.target.value })} />
+            <div className="cf-input-wrap">
+              <input id="cf-trans" className="cf-input" value={form.idTrans} onChange={(e) => set({ idTrans: e.target.value })} />
+              <BotonBuscar label="Buscar transacción" onClick={buscador('transacciones')} />
+            </div>
+          </div>
+        </Campo>
+
+        <Campo id="cf-dependencia" label="Dependencia" span={6} requerido error={err('dependencia')}>
+          <FormSelect id="cf-dependencia" value={form.dependencia} onChange={(v) => set({ dependencia: v })} options={DEPENDENCIA_OPTIONS} required />
+        </Campo>
+
+        <Campo id="cf-ccosto" label="Centro de costo" span={6} requerido error={err('cCosto')}>
+          <div className="cf-group">
+            <input className="cf-input cf-input-cia" value={form.cia} readOnly aria-label="Compañía" tabIndex={-1} />
+            <div className="cf-input-wrap">
+              <input
+                id="cf-ccosto"
+                className="cf-input"
+                value={form.cCosto}
+                maxLength={10}
+                aria-invalid={!!err('cCosto')}
+                onChange={(e) => set({ cCosto: e.target.value })}
+              />
+              <BotonBuscar label="Buscar centro de costo" onClick={buscador('centros de costo')} />
+            </div>
+          </div>
+        </Campo>
+
+        <Campo id="cf-concepto" label="Concepto" span={12} requerido error={err('concepto')}>
+          <FormSelect
+            id="cf-concepto"
+            value={form.concepto}
+            onChange={(v) => set({ concepto: v })}
+            options={CONCEPTO_OPTIONS}
+            placeholder="Selecciona un concepto"
+            required
+          />
+        </Campo>
+
+        <Campo id="cf-fecha" label="Fecha" span={4} requerido error={err('fecha')}>
+          <DatePicker id="cf-fecha" value={form.fecha} onChange={(v) => set({ fecha: v })} required invalid={!!err('fecha')} />
+        </Campo>
+
+        <Campo id="cf-hora" label="Hora" span={4}>
+          <input id="cf-hora" className="cf-input" value={form.hora} readOnly />
+        </Campo>
+
+        <Campo id="cf-referencia" label="Referencia" span={4}>
+          <input id="cf-referencia" className="cf-input" value={form.referencia} onChange={(e) => set({ referencia: e.target.value })} />
+        </Campo>
+      </div>
+    </section>
+  );
+
+  const paso2 = (
+    <section className="cf-section" aria-label="Cuenta y destino">
+      <div className="cf-grid">
+        <div className="cf-group-title">Cuenta</div>
+
+        <Campo id="cf-cuenta" label="Cuenta de desembolso" span={8} requerido error={err('ctaDesembolso')}>
+          <FormSelect
+            id="cf-cuenta"
+            value={form.ctaDesembolso}
+            onChange={(v) => set({ ctaDesembolso: v })}
+            options={CUENTA_OPTIONS}
+            placeholder="Selecciona una cuenta"
+            required
+          />
+        </Campo>
+
+        <Campo id="cf-pro-chq" label="Pro. Chq." span={4}>
+          <input id="cf-pro-chq" className="cf-input" value={form.proChq} onChange={(e) => set({ proChq: e.target.value })} />
+        </Campo>
+
+        <Campo id="cf-tipo-cuenta" label="Id. tipo cuenta" span={4}>
+          <input id="cf-tipo-cuenta" className="cf-input" value={cuenta.tipoCuenta} readOnly />
+        </Campo>
+
+        <Campo id="cf-tipo-entidad" label="Id. tipo entidad" span={4}>
+          <input id="cf-tipo-entidad" className="cf-input" value={cuenta.tipoEntidad} readOnly />
+        </Campo>
+
+        <Campo id="cf-pago-elec" label="Pago electrónico" span={4}>
+          <FormSelect id="cf-pago-elec" value={form.pagoElectronico} onChange={(v) => set({ pagoElectronico: v })} options={PAGO_ELECTRONICO_OPTIONS} />
+        </Campo>
+
+        <Campo id="cf-no-cheque" label="N° cheque" span={4} error={err('noCheque')}>
+          <input
+            id="cf-no-cheque"
+            className="cf-input cf-num"
+            value={form.noCheque}
+            inputMode="numeric"
+            aria-invalid={!!err('noCheque')}
+            onChange={(e) => set({ noCheque: e.target.value })}
+          />
+        </Campo>
+
+        <Campo id="cf-tipo-op" label="Tipo de operación" span={8}>
+          <FormSelect id="cf-tipo-op" value={form.tipoOperacion} onChange={(v) => set({ tipoOperacion: v })} options={TIPO_OPERACION_OPTIONS} placeholder="Sin especificar" />
+        </Campo>
+
+        <div className="cf-field cf-span-4 cf-check-field">
+          <label className="cf-check">
+            <input type="checkbox" checked={form.chequePostfechado} onChange={(e) => setForm((f) => aplicarPostfechado(f, e.target.checked))} />
+            <span>Cheque postfechado</span>
+          </label>
+        </div>
+
+        {form.chequePostfechado && (
+          <Campo id="cf-fecha-pago" label="Fecha de pago" span={4} requerido error={err('fechaPago')}>
+            <DatePicker
+              id="cf-fecha-pago"
+              value={form.fechaPago}
+              onChange={(v) => set({ fechaPago: v })}
+              min={form.fecha || undefined}
+              required
+              invalid={!!err('fechaPago')}
+            />
+          </Campo>
+        )}
+
+        <div className="cf-group-title">Destino</div>
+
+        <Campo id="cf-cnt-destino" label="Cuenta destino" span={12}>
+          <FormSelect
+            id="cf-cnt-destino"
+            value={form.cntDestino}
+            onChange={(v) => set({ cntDestino: v })}
+            options={CUENTA_OPTIONS}
+            placeholder="Sin especificar"
+          />
+        </Campo>
+
+        <Campo id="cf-tipo-cuenta-d" label="Id. tipo cuenta" span={6}>
+          <input id="cf-tipo-cuenta-d" className="cf-input" value={destino.tipoCuenta} readOnly />
+        </Campo>
+
+        <Campo id="cf-tipo-entidad-d" label="Id. tipo entidad" span={6}>
+          <input id="cf-tipo-entidad-d" className="cf-input" value={destino.tipoEntidad} readOnly />
+        </Campo>
+      </div>
+    </section>
+  );
+
+  const paso3 = (
+    <section className="cf-section" aria-label="Tercero">
+      <div className="cf-grid">
+        <Campo id="cf-tercero" label="Id. tercero" span={4} requerido error={err('idTercero')}>
+          <div className="cf-input-wrap">
+            <input
+              id="cf-tercero"
+              className="cf-input"
+              value={form.idTercero}
+              inputMode="numeric"
+              aria-invalid={!!err('idTercero')}
+              onChange={(e) => setForm((f) => aplicarTercero(f, e.target.value))}
+            />
+            <BotonBuscar label="Buscar tercero" onClick={() => setBuscandoTercero('tercero')} />
+          </div>
+        </Campo>
+
+        <Campo id="cf-razon" label="Razón social" span={8}>
+          <input id="cf-razon" className="cf-input" value={form.razonSocial} readOnly />
+        </Campo>
+
+        <Campo id="cf-tercero-cont" label="Id. tercero contable" span={4} error={err('idTerceroContable')}>
+          <div className="cf-input-wrap">
+            <input
+              id="cf-tercero-cont"
+              className="cf-input"
+              value={form.idTerceroContable}
+              inputMode="numeric"
+              aria-invalid={!!err('idTerceroContable')}
+              onChange={(e) => setForm((f) => aplicarTerceroContable(f, e.target.value))}
+            />
+            <BotonBuscar label="Buscar tercero contable" onClick={() => setBuscandoTercero('contable')} />
+          </div>
+        </Campo>
+
+        <Campo id="cf-razon-cont" label="Razón social" span={8}>
+          <input id="cf-razon-cont" className="cf-input" value={form.razonSocialContable} readOnly />
+        </Campo>
+
+        <Campo id="cf-anticipos" label="Anticipos proveedores" span={4}>
+          <input id="cf-anticipos" className="cf-input cf-num" value="0,00" readOnly />
+        </Campo>
+
+        <Campo id="cf-total" label="Total documento" span={4}>
+          <input id="cf-total" className="cf-input cf-num" value="0,00" readOnly />
+        </Campo>
+
+        <Campo id="cf-estado" label="Estado" span={4}>
+          <input id="cf-estado" className="cf-input" value="Activo" readOnly />
+        </Campo>
+      </div>
+    </section>
+  );
+
+  const paso4 = (
+    <section className="cf-section" aria-label="Observaciones e información de control">
+      <div className="cf-grid">
+        <Campo id="cf-observaciones" label="Observaciones" span={12}>
+          <textarea
+            id="cf-observaciones"
+            className="cf-input cf-textarea"
+            rows={7}
+            value={form.observaciones}
+            onChange={(e) => set({ observaciones: e.target.value })}
+          />
+        </Campo>
+
+        <div className="cf-group-title">Información de control</div>
+
+        <Campo id="cf-ctl-numero" label="N° documento" span={4}>
+          <input id="cf-ctl-numero" className="cf-input" value={numero} readOnly />
+        </Campo>
+        <Campo id="cf-ctl-fecha" label="Fecha y hora" span={4}>
+          <input id="cf-ctl-fecha" className="cf-input" value={`${form.fecha} ${form.hora}`.trim()} readOnly />
+        </Campo>
+        <Campo id="cf-ctl-cp" label="N° CP" span={4}>
+          <input id="cf-ctl-cp" className="cf-input" value="—" readOnly />
+        </Campo>
+      </div>
+    </section>
+  );
+
+  return (
+    <div className="modal-overlay" role="presentation">
+      <div className="modal-card cf-modal" role="dialog" aria-modal="true" aria-labelledby="cf-modal-title">
+        <nav className="cf-rail" aria-label="Pasos del comprobante">
+          <div className="cf-rail-header">
+            <div className="cf-eyebrow">Nuevo comprobante</div>
+            <h3 className="cf-rail-title" id="cf-modal-title">Comprobante de egreso</h3>
+            <div className="cf-rail-sub">
+              <LuFileText className="icon" aria-hidden="true" />
+              <span>N° {numero}</span>
+            </div>
+          </div>
+          <ol className="cf-rail-nav">
+            {PASOS.map((x, i) => {
+              const locked = !desbloqueado(i);
+              const cls = ['cf-rail-step', i === paso && 'active', i < paso && 'done', locked && 'locked'].filter(Boolean).join(' ');
+              return (
+                <li key={x.value}>
+                  <button
+                    type="button"
+                    className={cls}
+                    aria-current={i === paso ? 'step' : undefined}
+                    aria-disabled={locked}
+                    onClick={() => { if (!locked && i !== paso) ir(i); }}
+                  >
+                    <span className="cf-rail-circle">{i < paso ? <LuCheck aria-hidden="true" /> : i + 1}</span>
+                    <span>
+                      <span className="cf-rail-name">{x.label}</span>
+                      <span className="cf-rail-hint">{x.sub}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+
+        <form ref={formRef} className="cf-main" onSubmit={handleSubmit} noValidate>
+          <div className="cf-main-header">
+            <div>
+              <div className="cf-main-title">{PASOS[paso].label}</div>
+              <div className="cf-main-sub">Paso {paso + 1} de {PASOS.length}</div>
+            </div>
+            <button type="button" className="cf-close" aria-label="Cerrar formulario" title="Cerrar" onClick={pedirCerrar}>
+              <LuX className="icon" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="cf-body">
+            {mostrarAviso && (
+              <div className="cf-alert" role="alert">
+                <LuTriangleAlert className="icon" aria-hidden="true" />
+                <span>
+                  Completa los campos obligatorios para continuar
+                  {' '}({erroresPaso.length} {erroresPaso.length === 1 ? 'pendiente' : 'pendientes'}).
+                </span>
+              </div>
+            )}
+            {tab === 'general' && paso1}
+            {tab === 'cuenta' && paso2}
+            {tab === 'tercero' && paso3}
+            {tab === 'observaciones' && paso4}
+          </div>
+
+          <div className="cf-footer">
+            {paso === 0
+              ? <Button variant="secondary" onClick={pedirCerrar}>Cancelar</Button>
+              : <Button variant="secondary" icon={LuChevronLeft} onClick={() => ir(paso - 1)}>Atrás</Button>}
+            {ultimo
+              ? <Button type="submit">Guardar comprobante</Button>
+              : <Button type="submit">Continuar<LuArrowRight className="icon" aria-hidden="true" /></Button>}
+          </div>
+        </form>
+
+        {buscandoTercero && (
+          <CatalogoAseguradorasModal
+            onClose={() => setBuscandoTercero(null)}
+            onSelect={(id) => setForm((f) => (buscandoTercero === 'contable' ? aplicarTerceroContable(f, id) : aplicarTercero(f, id)))}
+          />
+        )}
+
+        {saliendo && (
+          <DescartarDocumentoModal
+            titulo="¿Descartar este comprobante?"
+            onSeguir={() => setSaliendo(false)}
+            onDescartar={onClose}
+          />
+        )}
+      </div>
+    </div>
+  );
+}

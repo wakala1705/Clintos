@@ -18,15 +18,15 @@
   scrollbar-width:thin;scrollbar-color:var(--ink-400) transparent;
 }
 .config-modal-card{
-  background:var(--surface-modal);border-radius:var(--radius-lg);width:90vw;max-width:100%;
-  height:90vh;max-height:calc(100vh - 48px);display:flex;flex-direction:column;
+  background:var(--surface-modal);border-radius:var(--radius-lg);width:720px;max-width:100%;
+  height:480px;max-height:calc(100vh - 48px);display:flex;flex-direction:column;
   box-shadow:0 24px 64px rgba(16,24,39,.32);overflow:hidden;
 }
 
 .config-modal-body{flex:1;display:flex;min-height:0;}
 
 .config-nav{
-  width:240px;flex-shrink:0;border-right:1px solid var(--border);
+  width:200px;flex-shrink:0;border-right:1px solid var(--border);
   padding:12px;display:flex;flex-direction:column;gap:1px;overflow-y:auto;
 }
 .config-nav{overflow-x:hidden;}

@@ -1,0 +1,162 @@
+// Formulario "Nuevo comprobante de egreso" — lógica pura (sin React ni Date: la fecha
+// y la hora las pasa quien llama), probada en __tests__/nuevoComprobante.test.mjs.
+import { buscarTercero } from '../DocumentosPorPagar/nuevoDocumento.js';
+
+export const SEDE_FORM_OPTIONS = [{ value: '01', label: 'Principal' }];
+
+export const DEPENDENCIA_OPTIONS = ['Citas', 'Facturación', 'Contabilidad', 'Tesorería', 'Administración']
+  .map((d) => ({ value: d, label: d }));
+
+export const CONCEPTO_OPTIONS = [
+  'Anticipos exámenes apoyo diagnóstico',
+  'Cancelación o abono liq. de compras',
+  'Pago factura compra de insumos médicos',
+  'Pago servicios públicos',
+  'Pago honorarios',
+].map((c) => ({ value: c, label: c }));
+
+export const TIPO_OPERACION_OPTIONS = ['Transferencia', 'Cheque', 'Consignación', 'Efectivo']
+  .map((t) => ({ value: t, label: t }));
+
+export const PAGO_ELECTRONICO_OPTIONS = [{ value: 'No', label: 'No' }, { value: 'Sí', label: 'Sí' }];
+
+// Cada cuenta trae su nombre, tipo de cuenta y tipo de entidad (solo lectura en el formulario).
+export const CUENTAS = {
+  4800024051: { nombre: 'Crédito Cesantías', tipoCuenta: 'CR', tipoEntidad: 'BNE' },
+  4800030122: { nombre: 'Cuenta corriente operativa', tipoCuenta: 'CC', tipoEntidad: 'BNE' },
+};
+export const CUENTA_OPTIONS = Object.keys(CUENTAS).map((c) => ({ value: c, label: `${c} · ${CUENTAS[c].nombre}` }));
+
+/** Datos de la cuenta elegida ('' en todo si no hay). */
+export const datosCuenta = (cuenta) => CUENTAS[cuenta] ?? { nombre: '', tipoCuenta: '', tipoEntidad: '' };
+
+/**
+ * @param {string} hoy   'YYYY-MM-DD'
+ * @param {string} hora  'HH:mm'
+ */
+export function formularioInicial(hoy, hora = '') {
+  return {
+    idSede: '01',
+    prefijoTrans: '',
+    idTrans: '',
+    dependencia: 'Citas',
+    cia: '01',
+    cCosto: '',
+    referencia: '',
+    ctaDesembolso: '',
+    proChq: '',
+    pagoElectronico: 'No',
+    noCheque: '0',
+    tipoOperacion: '',
+    cntDestino: '',
+    idTercero: '',
+    razonSocial: '',
+    idTerceroContable: '',
+    razonSocialContable: '',
+    concepto: '',
+    fecha: hoy,
+    hora,
+    chequePostfechado: false,
+    fechaPago: '',
+    observaciones: '',
+  };
+}
+
+/**
+ * Aplica el id de tercero digitado: trae su razón social y deja el tercero contable
+ * igualado mientras el usuario no lo haya cambiado a mano.
+ */
+export function aplicarTercero(f, idTercero) {
+  const t = buscarTercero(idTercero);
+  const sigueIgual = f.idTerceroContable === '' || f.idTerceroContable === f.idTercero;
+  const next = { ...f, idTercero, razonSocial: t?.razonSocial ?? '' };
+  if (sigueIgual) {
+    next.idTerceroContable = idTercero;
+    next.razonSocialContable = t?.razonSocial ?? '';
+  }
+  return next;
+}
+
+/** Id del tercero contable digitado: autocompleta su razón social si existe. */
+export function aplicarTerceroContable(f, idTerceroContable) {
+  const t = buscarTercero(idTerceroContable);
+  return { ...f, idTerceroContable, razonSocialContable: t ? t.razonSocial : f.razonSocialContable };
+}
+
+/** Marcar/desmarcar el cheque postfechado: sin él no hay fecha de pago aparte. */
+export function aplicarPostfechado(f, chequePostfechado) {
+  return { ...f, chequePostfechado, fechaPago: chequePostfechado ? f.fechaPago : '' };
+}
+
+const REQUERIDOS = {
+  idSede: 'Elige la sede.',
+  dependencia: 'Elige la dependencia.',
+  cCosto: 'Indica el centro de costo.',
+  fecha: 'Indica la fecha.',
+  concepto: 'Elige el concepto.',
+  ctaDesembolso: 'Elige la cuenta de desembolso.',
+  idTercero: 'Indica el tercero.',
+};
+
+/**
+ * @param {ReturnType<typeof formularioInicial>} f
+ * @returns {Record<string,string>} errores por campo (vacío = válido)
+ */
+export function validarFormulario(f) {
+  const errores = {};
+  for (const [k, msg] of Object.entries(REQUERIDOS)) {
+    if (!String(f[k]).trim()) errores[k] = msg;
+  }
+  if (f.idTercero.trim() && !buscarTercero(f.idTercero)) errores.idTercero = 'No existe un tercero con ese id.';
+  if (f.idTerceroContable.trim() && !buscarTercero(f.idTerceroContable)) {
+    errores.idTerceroContable = 'No existe un tercero con ese id.';
+  }
+  if (!/^\d+$/.test(f.noCheque.trim())) errores.noCheque = 'Solo dígitos (0 si no aplica).';
+  if (f.chequePostfechado) {
+    if (!f.fechaPago) errores.fechaPago = 'Indica la fecha de pago del cheque postfechado.';
+    else if (f.fecha && f.fechaPago < f.fecha) errores.fechaPago = 'No puede ser anterior a la fecha del comprobante.';
+  }
+  return errores;
+}
+
+/** Siguiente número consecutivo ('C' + 10 dígitos) a partir de los comprobantes existentes. */
+export function siguienteNumero(comprobantes) {
+  const max = comprobantes.reduce((m, c) => Math.max(m, Number(String(c.numero).slice(1)) || 0), 0);
+  return `C${String(max + 1).padStart(10, '0')}`;
+}
+
+/** Comprobante activo a partir del formulario ya validado. Nace sin detalle: total en cero. */
+export function construirComprobante(f, numero) {
+  return {
+    numero,
+    fecha: f.fecha,
+    sede: f.idSede,
+    cia: f.cia,
+    cCosto: f.cCosto.trim(),
+    idTercero: f.idTercero.trim(),
+    razonSocial: f.razonSocial,
+    ctaDesembolso: f.ctaDesembolso,
+    noCheque: Number(f.noCheque.trim()),
+    estado: 'activo',
+    concepto: f.concepto,
+    chePostf: f.chequePostfechado ? 1 : 0,
+    fechaPago: f.chequePostfechado ? f.fechaPago : f.fecha,
+    apertura: '',
+    controlCP: 0,
+    pagoElectronico: f.pagoElectronico === 'Sí',
+    liquidaciones: [],
+    docsPorPagar: [],
+    facturas: [],
+    detalleDocs: [],
+    pagosTerceros: [],
+    dependencia: f.dependencia,
+    referencia: f.referencia.trim(),
+    proChq: f.proChq.trim(),
+    tipoOperacion: f.tipoOperacion,
+    cntDestino: f.cntDestino,
+    idTerceroContable: f.idTerceroContable.trim(),
+    razonSocialContable: f.razonSocialContable.trim(),
+    hora: f.hora,
+    observaciones: f.observaciones.trim(),
+  };
+}

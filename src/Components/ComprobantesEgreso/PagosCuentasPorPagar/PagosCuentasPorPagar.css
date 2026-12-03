@@ -1,0 +1,4 @@
+/* La card (.ce-card, .ce-card-lista) y el aviso (.ce-toast) se estilan en ../shared/shared.css;
+   el encabezado de página (.ce-page-head) en ../ComprobantesEgreso.css.
+   Acá solo el modo "ajustado": la página no scrollea, lo hace cada panel por dentro. */
+.content.ce-content.ce-content-fit{overflow:hidden;}
