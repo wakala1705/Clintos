@@ -8,13 +8,6 @@
 .ce-detalle-valor{font-size:var(--fs-base);font-weight:var(--fw-medium);color:var(--ink-900);}
 
 .ce-detalle-tabs{padding:8px 16px 6px;flex-shrink:0;}
+/* Empuja el botón al extremo derecho de la fila de pestañas. */
+.ce-detalle-tabs .ce-detalle-nuevo{margin-left:auto;}
 .ce-detalle-panel{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;}
-
-/* Pestaña 1: liquidaciones | documentos por pagar, lado a lado como en la pantalla original. */
-.ce-detalle-par{display:flex;flex:1;min-height:0;}
-.ce-detalle-par > .ce-grid + .ce-grid{border-left:1px solid var(--border);}
-@media (max-width:1024px){
-  .ce-detalle-par{flex-direction:column;overflow-y:auto;}
-  .ce-detalle-par > .ce-grid{flex:none;min-height:160px;}
-  .ce-detalle-par > .ce-grid + .ce-grid{border-left:none;border-top:1px solid var(--border);}
-}

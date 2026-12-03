@@ -1,25 +1,21 @@
 'use client';
 
 import { useState } from 'react';
-import { LuFileSearch } from 'react-icons/lu';
+import { LuFileSearch, LuPlus } from 'react-icons/lu';
 import './ComprobanteDetalle.css';
+import Button from '@/Components/Button/Button';
 import ChipFilter from '@/Components/ChipFilter/ChipFilter';
+import Badge from '@/Components/Badge/Badge';
 import DetalleGrid from '../DetalleGrid/DetalleGrid';
 import ComprobanteTotalesStrip from '../ComprobanteTotalesStrip/ComprobanteTotalesStrip';
 import { formatFecha } from '@/hooks/DocumentosPorPagar/formato';
 import { calcularTotales } from '@/hooks/ComprobantesEgreso/totales';
 
-const COL_LIQUIDACIONES = [
-  { key: 'item', label: 'Ítem', tipo: 'num' },
-  { key: 'liquidacion', label: 'Liquidación', fuerte: true },
-  { key: 'saldo', label: 'Saldo', tipo: 'money' },
-  { key: 'tercero', label: 'Tercero' },
-  { key: 'concepto', label: 'Concepto' },
-  { key: 'referencia', label: 'Referencia' },
-  { key: 'valorPago', label: 'Valor pago', tipo: 'money', fuerte: true },
-  { key: 'idAjuste', label: 'Id. ajuste' },
-  { key: 'valorAjuste', label: 'Valor ajuste', tipo: 'money' },
-];
+// Liquidaciones (LQ) y documentos por pagar (DP) en una sola grilla; "Tipo" las distingue.
+const TIPO_DOC = {
+  LQ: { label: 'LQ', title: 'Liquidación', tone: 'info' },
+  DP: { label: 'DP', title: 'Documento por pagar', tone: 'neutral' },
+};
 const COL_DOCS_POR_PAGAR = [
   { key: 'item', label: 'Ítem', tipo: 'num' },
   { key: 'doc', label: 'Doc. por pagar', fuerte: true },
@@ -29,6 +25,35 @@ const COL_DOCS_POR_PAGAR = [
   { key: 'pago', label: 'Pago', tipo: 'money', fuerte: true },
   { key: 'ajuste', label: 'Ajuste', tipo: 'money' },
 ];
+const COL_LIQ_DOCS = [
+  { key: 'item', label: 'Ítem', tipo: 'num' },
+  {
+    key: 'tipo',
+    label: 'Tipo',
+    render: (f) => <Badge tone={TIPO_DOC[f.tipo].tone} title={TIPO_DOC[f.tipo].title}>{TIPO_DOC[f.tipo].label}</Badge>,
+  },
+  { key: 'documento', label: 'Documento', fuerte: true },
+  { key: 'saldo', label: 'Saldo', tipo: 'money' },
+  { key: 'tercero', label: 'Tercero' },
+  { key: 'concepto', label: 'Concepto' },
+  { key: 'referencia', label: 'Referencia' },
+  { key: 'pago', label: 'Valor pago', tipo: 'money', fuerte: true },
+  { key: 'idAjuste', label: 'Id. ajuste' },
+  { key: 'ajuste', label: 'Valor ajuste', tipo: 'money' },
+];
+
+/** Une liquidaciones y documentos por pagar en filas con la misma forma, numeradas de nuevo. */
+function unirLiquidacionesYDocs(c) {
+  const lq = c.liquidaciones.map((l) => ({
+    tipo: 'LQ', documento: l.liquidacion, saldo: l.saldo, tercero: l.tercero, concepto: l.concepto,
+    referencia: l.referencia, pago: l.valorPago, idAjuste: l.idAjuste, ajuste: l.valorAjuste,
+  }));
+  const dp = c.docsPorPagar.map((d) => ({
+    tipo: 'DP', documento: d.doc, saldo: d.saldo, tercero: d.tercero, concepto: '',
+    referencia: d.referencia, pago: d.pago, idAjuste: '', ajuste: d.ajuste,
+  }));
+  return [...lq, ...dp].map((f, i) => ({ ...f, item: i + 1 }));
+}
 const COL_FACTURAS = COL_DOCS_POR_PAGAR.map((c) => (c.key === 'doc' ? { ...c, label: 'Factura' } : c));
 const COL_DETALLE_DOCS = [
   { key: 'item', label: 'Ítem', tipo: 'num' },
@@ -48,9 +73,9 @@ const COL_PAGOS_TERCEROS = [
 
 // Detalle del comprobante seleccionado: banda con razón social, fecha y cheque,
 // pestañas (liquidaciones + docs por pagar / facturas / detalle de documentos /
-// pagos a terceros) y franja de totales. El padre lo monta con
+// pagos a terceros), botón "Nuevo detalle" y franja de totales. El padre lo monta con
 // `key={comprobante.numero}` para que la pestaña vuelva a la primera al cambiar.
-export default function ComprobanteDetalle({ comprobante }) {
+export default function ComprobanteDetalle({ comprobante, onNuevoDetalle }) {
   const [tab, setTab] = useState('liquidaciones');
 
   if (!comprobante) {
@@ -62,8 +87,9 @@ export default function ComprobanteDetalle({ comprobante }) {
     );
   }
 
+  const liquidacionesYDocs = unirLiquidacionesYDocs(comprobante);
   const tabs = [
-    { value: 'liquidaciones', label: 'Liquidaciones - Doc. por pagar', count: comprobante.liquidaciones.length + comprobante.docsPorPagar.length },
+    { value: 'liquidaciones', label: 'Liquidaciones / Doc. por pagar', count: liquidacionesYDocs.length },
     { value: 'facturas', label: 'Facturas', count: comprobante.facturas.length },
     { value: 'detalleDocs', label: 'Detalle documentos por pagar', count: comprobante.detalleDocs.length },
     { value: 'pagosTerceros', label: 'Pagos a terceros', count: comprobante.pagosTerceros.length },
@@ -103,14 +129,21 @@ export default function ComprobanteDetalle({ comprobante }) {
             {t.label}
           </ChipFilter>
         ))}
+        <Button
+          size="sm"
+          icon={LuPlus}
+          className="ce-detalle-nuevo"
+          disabled={comprobante.estado === 'anulado'}
+          title={comprobante.estado === 'anulado' ? 'Un comprobante anulado no admite detalle nuevo' : undefined}
+          onClick={() => onNuevoDetalle?.(comprobante)}
+        >
+          Nuevo detalle
+        </Button>
       </div>
 
       <div className="ce-detalle-panel" role="tabpanel">
         {tab === 'liquidaciones' && (
-          <div className="ce-detalle-par">
-            <DetalleGrid titulo="Liquidaciones" columnas={COL_LIQUIDACIONES} filas={comprobante.liquidaciones} vacio="Este comprobante no tiene liquidaciones." />
-            <DetalleGrid titulo="Documentos por pagar" columnas={COL_DOCS_POR_PAGAR} filas={comprobante.docsPorPagar} vacio="Este comprobante no tiene documentos por pagar." />
-          </div>
+          <DetalleGrid titulo="Liquidaciones y documentos por pagar" columnas={COL_LIQ_DOCS} filas={liquidacionesYDocs} rowKey="item" vacio="Este comprobante no tiene liquidaciones ni documentos por pagar." />
         )}
         {tab === 'facturas' && (
           <DetalleGrid columnas={COL_FACTURAS} filas={comprobante.facturas} titulo="Facturas" vacio="Este comprobante no tiene facturas." />

@@ -39,11 +39,11 @@ export default function ComprobanteDetalleModal({ comprobante, onClose, onAccion
           autoFocusClose
         />
         <div className="ce-detalle-modal-body">
-          <ComprobanteDetalle comprobante={comprobante} />
+          <ComprobanteDetalle comprobante={comprobante} onNuevoDetalle={(c) => onAccion?.('nuevoDetalle', c)} />
         </div>
         <div className="modal-footer">
           <Button variant="secondary" onClick={onClose}>Cerrar</Button>
-          <Button icon={LuPrinter} onClick={() => onAccion?.('imprimir', comprobante)}>Imprimir</Button>
+          <Button variant="secondary-accent" icon={LuPrinter} onClick={() => onAccion?.('imprimir', comprobante)}>Imprimir</Button>
         </div>
       </div>
     </div>

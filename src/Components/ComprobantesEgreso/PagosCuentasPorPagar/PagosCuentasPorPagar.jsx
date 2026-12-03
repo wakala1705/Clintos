@@ -24,6 +24,7 @@ import {
 const ACCION_TOAST = {
   imprimir: (c) => `Imprimir el comprobante ${c.numero} (en desarrollo).`,
   editar: (c) => `Editar el comprobante ${c.numero} (en desarrollo).`,
+  nuevoDetalle: (c) => `Nuevo detalle para el comprobante ${c.numero} (en desarrollo).`,
   anular: (c) => `Anular el comprobante ${c.numero} (en desarrollo).`,
 };
 
@@ -167,7 +168,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
             defaultRatio={SPLIT_RATIO_DEFAULT}
             label="Redimensionar lista de comprobantes y detalle"
             top={lista}
-            bottom={<ComprobanteDetalle key={seleccionado?.numero ?? 'vacio'} comprobante={seleccionado} />}
+            bottom={<ComprobanteDetalle key={seleccionado?.numero ?? 'vacio'} comprobante={seleccionado} onNuevoDetalle={(c) => toast(ACCION_TOAST.nuevoDetalle(c))} />}
           />
         ) : lista}
       </div>
