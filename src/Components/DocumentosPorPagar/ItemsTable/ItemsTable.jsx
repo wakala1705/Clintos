@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { LuInbox } from 'react-icons/lu';
+import { LuInbox, LuPlus } from 'react-icons/lu';
 import './ItemsTable.css';
+import Button from '@/Components/Button/Button';
 import { calcularItem } from '@/hooks/DocumentosPorPagar/calculos';
 import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 
@@ -17,11 +18,12 @@ function Fila({ label, value }) {
   );
 }
 
-function SinItems() {
+function SinItems({ onAgregar }) {
   return (
     <div className="dpp-empty" role="status">
       <LuInbox className="icon" aria-hidden="true" />
-      <p>Este documento no tiene ítems.</p>
+      <p>Este documento no tiene detalles asociados</p>
+      {onAgregar && <Button variant="outline" size="sm" icon={LuPlus} onClick={onAgregar}>Agregar detalle</Button>}
     </div>
   );
 }
@@ -30,8 +32,9 @@ function SinItems() {
 // - sin `conPanel` (modo Dividida, donde hay poco alto): una sola tabla ancha con
 //   todos los valores de cada ítem en una fila (scroll lateral si hace falta).
 // - con `conPanel` (modal de detalle): tabla compacta + panel "Ítem seleccionado".
-export default function ItemsTable({ items, conPanel = false }) {
-  if (items.length === 0) return <SinItems />;
+// `onAgregar` (solo borradores): muestra "Agregar ítems" en el estado vacío.
+export default function ItemsTable({ items, conPanel = false, onAgregar }) {
+  if (items.length === 0) return <SinItems onAgregar={onAgregar} />;
   return conPanel ? <ItemsConPanel items={items} /> : <ItemsTablaAncha items={items} />;
 }
 

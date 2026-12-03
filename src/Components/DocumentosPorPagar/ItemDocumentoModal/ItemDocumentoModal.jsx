@@ -1,0 +1,323 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { LuPackagePlus, LuSearch } from 'react-icons/lu';
+import './ItemDocumentoModal.css';
+import Button from '@/Components/Button/Button';
+import CatalogoAseguradorasModal from '@/Components/CatalogoAseguradorasModal/CatalogoAseguradorasModal';
+import FormSelect from '@/Components/FormSelect/FormSelect';
+import ModalHeader from '@/Components/ModalHeader/ModalHeader';
+import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
+import {
+  ACTIVOS, ADICIONES, CODIGOS_DIFERIDO, IMPORTACIONES, IVA_OPTIONS, RETECREE_OPTIONS, RETEFUENTE_OPTIONS,
+  SEDE_ITEM_OPTIONS, aNumero, aplicarTerceroItem, calcularForm, construirItem, filtrarGastos, gastoPorCodigo,
+  itemInicial, validarItem,
+} from '@/hooks/DocumentosPorPagar/itemDocumento';
+
+// Campo: etiqueta arriba, control y mensaje de error. `span` = columnas de 12.
+function Campo({ id, label, span = 6, requerido = false, error, children }) {
+  return (
+    <div className={`ai-field ai-span-${span}`}>
+      <label htmlFor={id} className="ai-label">
+        {label}{requerido && <span className="ai-req" aria-hidden="true"> *</span>}
+      </label>
+      {children}
+      {error && <p className="ai-error" id={`${id}-error`} role="alert">{error}</p>}
+    </div>
+  );
+}
+
+// Datos derivados de un catálogo (solo lectura): una franja compacta en vez de un input por dato.
+function Resumen({ label, datos }) {
+  return (
+    <dl className="ai-resumen" aria-label={label}>
+      {datos.map(([k, v]) => (
+        <div key={k} className="ai-resumen-dato">
+          <dt>{k}</dt>
+          <dd>{v || '—'}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Casilla({ id, label, checked, onChange }) {
+  return (
+    <label className="ai-check" htmlFor={id}>
+      <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      {label}
+    </label>
+  );
+}
+
+// Importe: al escribir muestra lo digitado; al salir del campo, con formato de moneda (750.000,00).
+function InputMoneda({ id, value, onChange, invalid }) {
+  const [enfoque, setEnfoque] = useState(false);
+  const mostrado = enfoque || !value ? value : formatMoneda(aNumero(value));
+  return (
+    <input
+      id={id}
+      className="ai-input ai-num"
+      value={mostrado}
+      inputMode="decimal"
+      placeholder="0,00"
+      aria-invalid={invalid}
+      onFocus={() => setEnfoque(true)}
+      onBlur={() => setEnfoque(false)}
+      onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, ''))}
+    />
+  );
+}
+
+// Modal "Agregar ítem" de un documento en borrador. Reproduce los campos de la pestaña
+// General del formulario "Editando detalle" del sistema anterior: a la izquierda qué se
+// gasta y a quién (los datos de catálogo, en franjas de solo lectura); a la derecha, fijo,
+// los valores con su Total neto. El padre lo monta solo mientras está abierto;
+// `onGuardar` recibe el ítem ya construido (con su número).
+export default function ItemDocumentoModal({ documento, onClose, onGuardar, onAviso }) {
+  const numeroItem = documento.items.length + 1;
+  const [form, setForm] = useState(() => itemInicial(documento));
+  const [intentado, setIntentado] = useState(false);
+  const [buscandoTercero, setBuscandoTercero] = useState(false);
+  const bodyRef = useRef(null);
+
+  const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+  const errores = validarItem(form);
+  const err = (k) => (intentado ? errores[k] : undefined);
+  const { pct, valores: v, autRet } = calcularForm(form);
+  const gasto = gastoPorCodigo(form.codGasto);
+  const gastosOptions = filtrarGastos(form.filtrarConcepto, form.porIdGasto)
+    .map((g) => ({ value: g.codGasto, label: g.gasto }));
+  const avisoLupa = (nombre) => () => onAviso?.(`Buscador de ${nombre} (próxima iteración).`);
+
+  // Escape cierra solo este modal (capture: que no llegue al modal de detalle que está debajo).
+  useEffect(() => {
+    function handleKeyDown(e) {
+      if (e.key !== 'Escape' || buscandoTercero) return;
+      if (document.querySelector('.form-select-dropdown, .cam-overlay')) return;
+      e.stopPropagation();
+      onClose();
+    }
+    document.addEventListener('keydown', handleKeyDown, true);
+    return () => document.removeEventListener('keydown', handleKeyDown, true);
+  }, [buscandoTercero, onClose]);
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    setIntentado(true);
+    if (Object.keys(errores).length > 0) {
+      requestAnimationFrame(() => {
+        const msg = bodyRef.current?.querySelector('.ai-error');
+        if (!msg) return;
+        msg.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        document.getElementById(msg.id.replace(/-error$/, ''))?.focus({ preventScroll: true });
+      });
+      return;
+    }
+    onGuardar(construirItem(form, numeroItem));
+  }
+
+  const lupa = (label, onClick) => (
+    <button type="button" className="ai-lookup" aria-label={label} title={label} onClick={onClick}>
+      <LuSearch className="icon" aria-hidden="true" />
+    </button>
+  );
+
+  return (
+    <div className="modal-overlay ai-overlay" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <form className="modal-card ai-modal" role="dialog" aria-modal="true" aria-labelledby="ai-title" noValidate onSubmit={handleSubmit}>
+        <ModalHeader
+          icon={LuPackagePlus}
+          tone="primary"
+          title="Editando detalle"
+          titleId="ai-title"
+          subtitle={`Documento ${documento.numero} · Ítem ${numeroItem}`}
+          onClose={onClose}
+          closeLabel="Cerrar sin guardar"
+        />
+
+        <div className="ai-body" ref={bodyRef}>
+          <div className="ai-main">
+            <section className="ai-grid" aria-label="Imputación del gasto">
+              <Campo id="ai-sede" label="Sede" span={6}>
+                <FormSelect id="ai-sede" value={form.idSede} onChange={(x) => set({ idSede: x })} options={SEDE_ITEM_OPTIONS} />
+              </Campo>
+              <Campo id="ai-ccosto" label="Centro de costo" span={6} requerido error={err('cCosto')}>
+                <div className="ai-group">
+                  <input className="ai-input ai-input-cia" value={form.cia} readOnly aria-label="Compañía" tabIndex={-1} />
+                  <div className="ai-input-wrap">
+                    <input
+                      id="ai-ccosto"
+                      className="ai-input"
+                      value={form.cCosto}
+                      maxLength={10}
+                      aria-invalid={!!err('cCosto')}
+                      onChange={(e) => set({ cCosto: e.target.value })}
+                    />
+                    {lupa('Buscar centro de costo', avisoLupa('centros de costo'))}
+                  </div>
+                </div>
+              </Campo>
+
+              {form.filtrarConcepto && (
+                <Campo id="ai-por-id" label="Por id. gasto" span={4}>
+                  <input id="ai-por-id" className="ai-input" value={form.porIdGasto} onChange={(e) => set({ porIdGasto: e.target.value })} />
+                </Campo>
+              )}
+              <Campo id="ai-gasto" label="Código gasto" span={form.filtrarConcepto ? 8 : 12} requerido error={err('codGasto')}>
+                <FormSelect
+                  id="ai-gasto"
+                  value={form.codGasto}
+                  onChange={(x) => set({ codGasto: x })}
+                  options={gastosOptions}
+                  placeholder="Selecciona un gasto"
+                  invalid={!!err('codGasto')}
+                  required
+                />
+              </Campo>
+              <div className="ai-span-12">
+                <Resumen
+                  label="Datos del gasto"
+                  datos={[['Egr. cont.', gasto?.egrCont], ['Cuenta del gasto', gasto?.cuentaGasto], ['Naturaleza', gasto?.naturaleza]]}
+                />
+              </div>
+
+              <div className="ai-span-12 ai-opciones">
+                <Casilla
+                  id="ai-filtrar" label="Filtrar por concepto" checked={form.filtrarConcepto}
+                  onChange={(c) => set({ filtrarConcepto: c, porIdGasto: c ? form.porIdGasto : '' })}
+                />
+                <Casilla
+                  id="ai-diferido" label="Es diferido" checked={form.esDiferido}
+                  onChange={(c) => set({ esDiferido: c, codDiferido: c ? form.codDiferido : '' })}
+                />
+                <Casilla
+                  id="ai-activo-fijo" label="Manejo activo fijo" checked={form.manejoActivoFijo}
+                  onChange={(c) => set({ manejoActivoFijo: c, noActivo: c ? form.noActivo : '', noAdicion: c ? form.noAdicion : '' })}
+                />
+              </div>
+
+              {form.esDiferido && (
+                <Campo id="ai-cod-diferido" label="Código diferido" span={6} requerido error={err('codDiferido')}>
+                  <FormSelect
+                    id="ai-cod-diferido"
+                    value={form.codDiferido}
+                    onChange={(x) => set({ codDiferido: x })}
+                    options={CODIGOS_DIFERIDO}
+                    placeholder="Selecciona una opción"
+                    invalid={!!err('codDiferido')}
+                  />
+                </Campo>
+              )}
+              {form.manejoActivoFijo && (
+                <>
+                  <Campo id="ai-no-activo" label="No. activo" span={3} requerido error={err('noActivo')}>
+                    <FormSelect
+                      id="ai-no-activo"
+                      value={form.noActivo}
+                      onChange={(x) => set({ noActivo: x })}
+                      options={ACTIVOS}
+                      placeholder="Selecciona"
+                      invalid={!!err('noActivo')}
+                    />
+                  </Campo>
+                  <Campo id="ai-no-adicion" label="No. adición" span={3}>
+                    <FormSelect id="ai-no-adicion" value={form.noAdicion} onChange={(x) => set({ noAdicion: x })} options={ADICIONES} placeholder="Selecciona" />
+                  </Campo>
+                </>
+              )}
+            </section>
+
+            <section className="ai-grid" aria-label="Tercero">
+              <Campo id="ai-tercero" label="Id. tercero" span={6} requerido error={err('idTercero')}>
+                <div className="ai-input-wrap">
+                  <input
+                    id="ai-tercero"
+                    className="ai-input"
+                    value={form.idTercero}
+                    inputMode="numeric"
+                    maxLength={15}
+                    aria-invalid={!!err('idTercero')}
+                    onChange={(e) => setForm((f) => aplicarTerceroItem(f, e.target.value.replace(/\D/g, '')))}
+                  />
+                  {lupa('Buscar tercero', () => setBuscandoTercero(true))}
+                </div>
+              </Campo>
+              <Campo id="ai-razon" label="Razón social" span={6}>
+                <input id="ai-razon" className="ai-input" value={form.razonSocial} readOnly tabIndex={-1} />
+              </Campo>
+              <div className="ai-span-12">
+                <Resumen
+                  label="Datos tributarios del tercero"
+                  datos={[
+                    ['Contribuyente', form.contribuyente], ['Autorretenedor', form.autorretenedor],
+                    ['Cat. reteica', form.catReteica], ['Cat. reteiva', form.catReteiva], ['Act. económica', form.actEcon],
+                  ]}
+                />
+              </div>
+              <Campo id="ai-importacion" label="Id. importación" span={6}>
+                <FormSelect id="ai-importacion" value={form.idImportacion} onChange={(x) => set({ idImportacion: x })} options={IMPORTACIONES} />
+              </Campo>
+            </section>
+          </div>
+
+          <aside className="ai-side" aria-label="Valores e impuestos">
+            <Campo id="ai-neto" label="Valor neto" span={12} requerido error={err('valorNeto')}>
+              <InputMoneda id="ai-neto" value={form.valorNeto} invalid={!!err('valorNeto')} onChange={(x) => set({ valorNeto: x })} />
+            </Campo>
+            <Campo id="ai-descuento" label="Descuento" span={12} error={err('descuento')}>
+              <InputMoneda id="ai-descuento" value={form.descuento} invalid={!!err('descuento')} onChange={(x) => set({ descuento: x })} />
+            </Campo>
+
+            <div className="ai-impuesto">
+              <label htmlFor="ai-tipo-iva" className="ai-label">I.V.A.</label>
+              <div className="ai-impuesto-fila">
+                <FormSelect id="ai-tipo-iva" value={form.tipoIva} onChange={(x) => set({ tipoIva: x })} options={IVA_OPTIONS} />
+                <output className="ai-valor" aria-label="Valor IVA">{formatMoneda(v.iva)}</output>
+              </div>
+            </div>
+            <div className="ai-impuesto">
+              <label htmlFor="ai-tipo-rtfn" className="ai-label">Retefuente</label>
+              <div className="ai-impuesto-fila">
+                <FormSelect id="ai-tipo-rtfn" value={form.tipoRtfn} onChange={(x) => set({ tipoRtfn: x })} options={RETEFUENTE_OPTIONS} />
+                <output className="ai-valor" aria-label="Valor retefuente">{formatMoneda(v.retefuente)}</output>
+              </div>
+            </div>
+            <div className="ai-impuesto">
+              <label htmlFor="ai-tipo-rtcree" className="ai-label">Retecree</label>
+              <div className="ai-impuesto-fila">
+                <FormSelect id="ai-tipo-rtcree" value={form.tipoRtcree} onChange={(x) => set({ tipoRtcree: x })} options={RETECREE_OPTIONS} />
+                <output className="ai-valor" aria-label="Valor retecree">{formatMoneda(v.retecree)}</output>
+              </div>
+            </div>
+
+            <dl className="ai-lineas">
+              <div><dt>Reteica ({pct.reteica}%)</dt><dd>{formatMoneda(v.reteica)}</dd></div>
+              <div><dt>Reteiva ({pct.reteiva}%)</dt><dd>{formatMoneda(v.reteiva)}</dd></div>
+              <div><dt>Sobretasa</dt><dd>{formatMoneda(v.sobretasa)}</dd></div>
+              <div><dt>Redondeo</dt><dd>1.000</dd></div>
+              <div><dt>Autorretención</dt><dd>{autRet ? 'Sí' : 'No'}</dd></div>
+            </dl>
+
+            <div className="ai-total" aria-live="polite">
+              <span>Total neto</span>
+              <strong>{formatMoneda(v.total)}</strong>
+            </div>
+          </aside>
+        </div>
+
+        <div className="modal-footer">
+          <Button variant="secondary" onClick={onClose}>Cancelar</Button>
+          <Button type="submit">Agregar ítem</Button>
+        </div>
+
+        {buscandoTercero && (
+          <CatalogoAseguradorasModal
+            onClose={() => setBuscandoTercero(false)}
+            onSelect={(id) => setForm((f) => aplicarTerceroItem(f, id))}
+          />
+        )}
+      </form>
+    </div>
+  );
+}

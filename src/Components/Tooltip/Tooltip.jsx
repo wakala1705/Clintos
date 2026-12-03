@@ -13,7 +13,10 @@ const MARGEN = 8;
 // pasa abajo si no entra.
 //
 //   <Tooltip content="Documento vencido"><LuTriangleAlert className="icon" /></Tooltip>
-export default function Tooltip({ content, children, className }) {
+//
+// focusable={false}: el disparador no entra al orden de tabulación (úsalo cuando el hijo ya
+// es enfocable, como un link; su foco igual abre el tooltip porque onFocus burbujea).
+export default function Tooltip({ content, children, className, focusable = true }) {
   const id = useId();
   const triggerRef = useRef(null);
   const [pos, setPos] = useState(null); // { top, left, abajo } | null = cerrado
@@ -37,7 +40,7 @@ export default function Tooltip({ content, children, className }) {
       <span
         ref={triggerRef}
         className={['tt-trigger', className].filter(Boolean).join(' ')}
-        tabIndex={0}
+        tabIndex={focusable ? 0 : undefined}
         aria-describedby={pos ? id : undefined}
         onMouseEnter={abrir}
         onMouseLeave={cerrar}

@@ -90,3 +90,5 @@ label.fp-section-title{display:block;}
   display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;
   padding:12px 24px;border-top:1px solid var(--border);flex-shrink:0;
 }
+/* Botón de acción del estado vacío: separado del texto descriptivo. */
+.dpp-empty p + .btn,.dpp-empty p + button{margin-top:12px;}

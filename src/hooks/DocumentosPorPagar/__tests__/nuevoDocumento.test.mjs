@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DOCUMENTOS } from '../mockCatalogo.js';
+import {
+  aplicarTercero, aplicarTerceroRtn, buscarTercero, construirDocumento, datosCuenta,
+  formularioInicial, siguienteNumero, validarFormulario,
+} from '../nuevoDocumento.js';
+
+const HOY = '2026-12-02';
+const valido = () => {
+  const f = aplicarTercero(formularioInicial(HOY), '1067947228');
+  return {
+    ...f, cCosto: '41', concepto: 'Diversos Administrativos', cuenta: '900049238PLUSCO',
+    tipoDoc: 'Factura', noDocumento: '1253', vence: '2026-12-30',
+  };
+};
+
+test('el formulario inicial toma hoy como fecha y fecha del documento', () => {
+  const f = formularioInicial(HOY);
+  assert.equal(f.fecha, HOY);
+  assert.equal(f.fechaDoc, HOY);
+  assert.equal(f.idSede, '01');
+});
+
+test('un formulario vacío reporta todos los obligatorios', () => {
+  const e = validarFormulario(formularioInicial(HOY));
+  for (const k of ['cCosto', 'concepto', 'cuenta', 'idTercero', 'tipoDoc', 'noDocumento', 'vence']) {
+    assert.ok(e[k], k);
+  }
+  assert.equal(e.fecha, undefined);
+});
+
+test('un formulario completo es válido', () => {
+  assert.deepEqual(validarFormulario(valido()), {});
+});
+
+test('el tercero debe existir', () => {
+  const e = validarFormulario(aplicarTercero(valido(), '000'));
+  assert.match(e.idTercero, /No existe/);
+});
+
+test('digitar un tercero trae su razón social y datos tributarios', () => {
+  const f = aplicarTercero(formularioInicial(HOY), '900123456');
+  assert.equal(f.razonSocial, 'DISTRIBUIDORA MEDICA DEL CARIBE S.A.S.');
+  assert.equal(f.contribuyente, 'GC');
+  assert.equal(f.autorretenedor, 'No');
+});
+
+test('un tercero desconocido limpia los datos que había traído', () => {
+  const f = aplicarTercero(aplicarTercero(formularioInicial(HOY), '900123456'), '1');
+  assert.equal(f.razonSocial, '');
+  assert.equal(f.contribuyente, '');
+});
+
+test('el tercero Rtn. acompaña al tercero hasta que se cambia a mano', () => {
+  let f = aplicarTercero(formularioInicial(HOY), '900123456');
+  assert.equal(f.idTerceroRtn, '900123456');
+  f = aplicarTerceroRtn(f, '800199436');
+  assert.equal(f.razonSocialRtn, 'ELECTRICARIBE S.A. E.S.P.');
+  f = aplicarTercero(f, '890204567');
+  assert.equal(f.idTerceroRtn, '800199436');
+});
+
+test('la fecha de vencimiento no puede ser anterior a la del documento', () => {
+  const e = validarFormulario({ ...valido(), fechaDoc: '2026-12-10', vence: '2026-12-01' });
+  assert.ok(e.vence);
+});
+
+test('el % retecree debe estar entre 0 y 100', () => {
+  assert.ok(validarFormulario({ ...valido(), retecree: '150' }).retecree);
+  assert.ok(validarFormulario({ ...valido(), retecree: 'abc' }).retecree);
+  assert.equal(validarFormulario({ ...valido(), retecree: '0,5' }).retecree, undefined);
+});
+
+test('la cuenta define tipo de cuenta y de entidad', () => {
+  assert.deepEqual(datosCuenta('900049238PLUSCO'), { tipoCuenta: 'CJG', tipoEntidad: 'CJA' });
+  assert.deepEqual(datosCuenta(''), { tipoCuenta: '', tipoEntidad: '' });
+});
+
+test('el siguiente número continúa el consecutivo más alto', () => {
+  const max = Math.max(...DOCUMENTOS.map((d) => Number(d.numero)));
+  assert.equal(siguienteNumero(DOCUMENTOS), String(max + 1).padStart(10, '0'));
+  assert.equal(siguienteNumero([]), '0000000001');
+});
+
+test('construye un borrador sin ítems con los datos del formulario', () => {
+  const d = construirDocumento(valido(), '0100075999');
+  assert.equal(d.estado, 'borrador');
+  assert.deepEqual(d.items, []);
+  assert.equal(d.numero, '0100075999');
+  assert.equal(d.idTercero, '1067947228');
+  assert.equal(d.noDocumento, '1253');
+  assert.ok(buscarTercero(d.idTercero));
+});

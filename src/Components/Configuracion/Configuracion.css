@@ -89,3 +89,50 @@ body{
   min-height:0;
   overflow-y:auto;
 }
+
+/* Tokens que usan las pantallas de configuración reutilizadas de ConfigModal
+   (catálogos, formularios, tablas) y que el shell de arriba no declaraba. */
+:root{
+  --green:#12a150;
+  --green-bg:#e6f8ee;
+  --red:#c02b2b;
+  --red-bg:#fdeceb;
+  --amber:#e08a00;
+  --amber-bg:#fff4e0;
+  --amber-fg:#a45a05;
+  --blue-bg:#e0f2fe;
+  --blue-fg:#0369a1;
+  --status-info-bg:var(--primary-50);
+  --status-info-fg:var(--primary-dark);
+  --space-2:8px;
+  --space-3:12px;
+  --z-sticky:10;
+  --z-popover:60;
+  --z-modal:100;
+  --input-sm:32px;
+  --input-md:36px;
+  --input-lg:44px;
+  --interactive-selected-bg:var(--primary-100);
+  --interactive-selected-border:var(--primary-100);
+  --interactive-selected-text:var(--primary-dark);
+}
+html[data-theme="dark"]{
+  --green:#34d399;
+  --green-bg:rgba(52,211,153,.16);
+  --red:#ff8a8a;
+  --red-bg:rgba(192,43,43,.20);
+  --amber:#f5b942;
+  --amber-bg:rgba(224,138,0,.18);
+  --amber-fg:#f5b942;
+  --blue-bg:rgba(2,132,199,.20);
+  --blue-fg:#7dd3fc;
+}
+
+/* La página es una card a todo el alto disponible; el nav y el panel scrollean por separado. */
+.content.cfg-content{overflow:hidden;}
+.cfg-page-card{
+  flex:1;min-height:0;display:flex;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;
+}
+.cfg-page-card,.cfg-page-card *{scrollbar-width:thin;scrollbar-color:var(--ink-400) transparent;}
+.cfg-page-hint{margin:0;color:var(--ink-500);font-size:var(--fs-base);}

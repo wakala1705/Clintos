@@ -1,0 +1,183 @@
+// Formulario "Nuevo documento por pagar" — lógica pura (sin React ni Date: la
+// fecha de "hoy" la pasa quien llama), probada en __tests__/nuevoDocumento.test.mjs.
+import { TERCEROS_CATALOGO } from './mockCatalogo.js';
+import { ASEGURADORAS_CATALOGO } from '../CatalogoAseguradorasModal/mockAseguradorasData.js';
+
+export const SEDE_FORM_OPTIONS = [{ value: '01', label: 'Principal' }];
+
+export const CONCEPTO_OPTIONS = [
+  'Diversos Administrativos', 'Servicios Públicos', 'Compra de insumos médicos', 'Honorarios',
+  'Papelería y útiles', 'Reactivos de laboratorio', 'Servicio de aseo hospitalario',
+].map((c) => ({ value: c, label: c }));
+
+// Cada cuenta trae su tipo de cuenta y de entidad (solo lectura en el formulario).
+export const CUENTAS = {
+  '900049238PLUSCO': { tipoCuenta: 'CJG', tipoEntidad: 'CJA' },
+};
+export const CUENTA_OPTIONS = Object.keys(CUENTAS).map((c) => ({ value: c, label: c }));
+
+export const TIPO_DOC_OPTIONS = ['Factura', 'Cuenta Cobro'].map((t) => ({ value: t, label: t }));
+
+// Datos tributarios del tercero (los trae al digitar su id). Lo que no esté acá
+// toma los valores por defecto de DATOS_TRIBUTARIOS_DEFECTO.
+export const DATOS_TRIBUTARIOS_DEFECTO = {
+  contribuyente: 'NR', autorretenedor: 'No', catReteica: '00', catReteiva: '00', actEcon: 'NA', actEconCod: '00',
+};
+const TRIBUTARIOS_POR_TERCERO = {
+  900123456: { contribuyente: 'GC' },
+  800199436: { contribuyente: 'GC', autorretenedor: 'Sí' },
+};
+
+// Proveedores de ejemplo del catálogo + los terceros del selector global (aseguradoras/EPS,
+// @/Components/CatalogoAseguradorasModal), para que cualquier id elegido en la lupa exista.
+const BASE_TERCEROS = [
+  ...TERCEROS_CATALOGO,
+  ...ASEGURADORAS_CATALOGO
+    .filter((a) => !TERCEROS_CATALOGO.some(([id]) => id === a.idTercero))
+    .map((a) => [a.idTercero, a.razonSocial]),
+];
+
+export const TERCEROS = BASE_TERCEROS.map(([id, razonSocial]) => ({
+  id, razonSocial, ...DATOS_TRIBUTARIOS_DEFECTO, ...TRIBUTARIOS_POR_TERCERO[id],
+}));
+
+/** @param {string} id */
+export const buscarTercero = (id) => TERCEROS.find((t) => t.id === id.trim()) ?? null;
+
+export function formularioInicial(hoy) {
+  return {
+    idSede: '01',
+    cia: '01',
+    cCosto: '',
+    fecha: hoy,
+    inicioDepreciacion: '',
+    concepto: '',
+    referencia: '',
+    cuenta: '',
+    idTercero: '',
+    razonSocial: '',
+    contribuyente: '',
+    autorretenedor: '',
+    catReteica: '',
+    catReteiva: '',
+    actEcon: '',
+    actEconCod: '',
+    retecree: '0',
+    tipoDoc: '',
+    noDocumento: '',
+    fechaDoc: hoy,
+    vence: '',
+    pagoElectronico: false,
+    idTerceroRtn: '',
+    razonSocialRtn: '',
+    observaciones: '',
+  };
+}
+
+/** Tipo de cuenta y de entidad que corresponden a la cuenta elegida ('' si no hay). */
+export const datosCuenta = (cuenta) => CUENTAS[cuenta] ?? { tipoCuenta: '', tipoEntidad: '' };
+
+/**
+ * Aplica el id de tercero digitado: trae sus datos si existe y deja el emisor de
+ * retención (Rtn.) igualado mientras el usuario no lo haya cambiado a mano.
+ * @param {ReturnType<typeof formularioInicial>} f
+ * @param {string} idTercero
+ */
+export function aplicarTercero(f, idTercero) {
+  const t = buscarTercero(idTercero);
+  const sigueIgual = f.idTerceroRtn === '' || f.idTerceroRtn === f.idTercero;
+  const next = {
+    ...f,
+    idTercero,
+    razonSocial: t?.razonSocial ?? '',
+    contribuyente: t?.contribuyente ?? '',
+    autorretenedor: t?.autorretenedor ?? '',
+    catReteica: t?.catReteica ?? '',
+    catReteiva: t?.catReteiva ?? '',
+    actEcon: t?.actEcon ?? '',
+    actEconCod: t?.actEconCod ?? '',
+  };
+  if (sigueIgual) {
+    next.idTerceroRtn = idTercero;
+    next.razonSocialRtn = t?.razonSocial ?? '';
+  }
+  return next;
+}
+
+/** Id de Rtn. digitado: autocompleta su razón social si el tercero existe. */
+export function aplicarTerceroRtn(f, idTerceroRtn) {
+  const t = buscarTercero(idTerceroRtn);
+  return { ...f, idTerceroRtn, razonSocialRtn: t ? t.razonSocial : f.razonSocialRtn };
+}
+
+const REQUERIDOS = {
+  idSede: 'Elige la sede.',
+  cCosto: 'Indica el centro de costo.',
+  fecha: 'Indica la fecha.',
+  concepto: 'Elige el concepto.',
+  cuenta: 'Elige la cuenta.',
+  idTercero: 'Indica el tercero.',
+  tipoDoc: 'Elige el tipo de documento.',
+  noDocumento: 'Indica el número del documento.',
+  fechaDoc: 'Indica la fecha del documento.',
+  vence: 'Indica la fecha de vencimiento.',
+};
+
+/**
+ * @param {ReturnType<typeof formularioInicial>} f
+ * @returns {Record<string,string>} errores por campo (vacío = válido)
+ */
+export function validarFormulario(f) {
+  const errores = {};
+  for (const [k, msg] of Object.entries(REQUERIDOS)) {
+    if (!String(f[k]).trim()) errores[k] = msg;
+  }
+  if (f.idTercero.trim() && !buscarTercero(f.idTercero)) errores.idTercero = 'No existe un tercero con ese id.';
+  if (f.fechaDoc && f.vence && f.vence < f.fechaDoc) {
+    errores.vence = 'No puede ser anterior a la fecha del documento.';
+  }
+  if (f.inicioDepreciacion && f.fecha && f.inicioDepreciacion < f.fecha) {
+    errores.inicioDepreciacion = 'No puede ser anterior a la fecha del documento.';
+  }
+  const rete = Number(String(f.retecree).replace(',', '.'));
+  if (!Number.isFinite(rete) || rete < 0 || rete > 100) errores.retecree = 'Debe estar entre 0 y 100.';
+  return errores;
+}
+
+/** Siguiente número consecutivo (10 dígitos) a partir de los documentos existentes. */
+export function siguienteNumero(docs) {
+  const max = docs.reduce((m, d) => Math.max(m, Number(d.numero) || 0), 0);
+  return String(max + 1).padStart(10, '0');
+}
+
+/**
+ * Documento en borrador a partir del formulario ya validado. Nace sin ítems:
+ * los totales salen en cero hasta que se agreguen.
+ */
+export function construirDocumento(f, numero) {
+  return {
+    numero,
+    fecha: f.fecha,
+    cia: f.cia,
+    sede: f.idSede,
+    cCosto: f.cCosto.trim(),
+    idTercero: f.idTercero.trim(),
+    razonSocial: f.razonSocial,
+    tipoDoc: f.tipoDoc,
+    noDocumento: f.noDocumento.trim(),
+    vence: f.vence,
+    concepto: f.concepto,
+    estado: 'borrador',
+    pagoElectronico: f.pagoElectronico,
+    conDocEquivalente: false,
+    items: [],
+    comprobantes: [],
+    cajaMenor: [],
+    referencia: f.referencia.trim(),
+    cuenta: f.cuenta,
+    inicioDepreciacion: f.inicioDepreciacion,
+    idTerceroRtn: f.idTerceroRtn.trim(),
+    razonSocialRtn: f.razonSocialRtn.trim(),
+    observaciones: f.observaciones.trim(),
+  };
+}

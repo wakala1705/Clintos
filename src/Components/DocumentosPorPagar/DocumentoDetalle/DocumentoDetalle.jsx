@@ -16,7 +16,7 @@ import { calcularTotales } from '@/hooks/DocumentosPorPagar/calculos';
 // "Ítems" al cambiar de documento.
 // `itemsConPanel`: los ítems se muestran con el panel de desglose a la derecha
 // (modal); sin él, en una tabla ancha de una fila por ítem (modo Dividida).
-export default function DocumentoDetalle({ documento, itemsConPanel = false }) {
+export default function DocumentoDetalle({ documento, itemsConPanel = false, onAgregarItems }) {
   const [tab, setTab] = useState('items');
 
   if (!documento) {
@@ -66,7 +66,7 @@ export default function DocumentoDetalle({ documento, itemsConPanel = false }) {
       </div>
 
       <div className="dpp-detalle-panel" role="tabpanel">
-        {tab === 'items' && <ItemsTable items={documento.items} conPanel={itemsConPanel} />}
+        {tab === 'items' && <ItemsTable items={documento.items} conPanel={itemsConPanel} onAgregar={onAgregarItems} />}
         {tab === 'comprobantes' && <PagosTable variante="comprobantes" filas={documento.comprobantes} />}
         {tab === 'cajaMenor' && <PagosTable variante="cajaMenor" filas={documento.cajaMenor} />}
       </div>

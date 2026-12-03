@@ -9,11 +9,11 @@ import Topbar from '@/Components/Topbar/Topbar';
 import ModuleCard from '@/Components/Home/ModuleCard/ModuleCard';
 import AllModulesModal from '@/Components/Home/AllModulesModal/AllModulesModal';
 import PillTabs from '@/Components/Home/PillTabs/PillTabs';
+import { TITULO as CE_TITULO, SECCIONES as CE_SECCIONES, hrefSeccion as ceHref } from '@/hooks/ComprobantesEgreso/secciones';
 import { SECCIONES as DPP_SECCIONES, hrefSeccion as dppHref } from '@/hooks/DocumentosPorPagar/secciones';
 import {
   LuActivity,
   LuBed,
-  LuCalculator,
   LuCalendarClock,
   LuCalendarDays,
   LuPackage,
@@ -21,7 +21,13 @@ import {
   LuClipboardCheck,
   LuArrowLeftRight,
   LuClipboardList,
+  LuBadgeCheck,
   LuFileClock,
+  LuFileWarning,
+  LuScanEye,
+  LuShoppingCart,
+  LuVault,
+  LuWallet,
   LuSearch,
   LuUsersRound,
   LuFileInput,
@@ -38,6 +44,7 @@ import {
   LuMessagesSquare,
   LuPill,
   LuReceipt,
+  LuRepeat,
   LuScissors,
   LuSiren,
   LuStethoscope,
@@ -64,6 +71,14 @@ const MODULE_OPTIONS = [
   { value: 'nomina', label: 'Nómina' },
 ];
 
+const CE_ICONS = {
+  'catalogo-pagos-terceros': LuUsersRound,
+  'pagos-cuentas-por-pagar': LuReceipt,
+  'cheques-postfechados': LuCalendarClock,
+  buscar: LuSearch,
+  'cambio-de-estado': LuArrowLeftRight,
+  'cambio-tipo-registro': LuRepeat,
+};
 const DPP_ICONS = {
   catalogo: LuClipboardList,
   nomina: LuUsersRound,
@@ -262,6 +277,72 @@ const MODULE_GROUPS = [
     items: [],
   },
   {
+    title: 'Habilitación DIAN',
+    icon: LuBadgeCheck,
+    module: 'contable',
+    enabled: false,
+    items: [],
+  },
+  {
+    title: 'Facturación visor',
+    icon: LuScanEye,
+    module: 'contable',
+    enabled: false,
+    items: [],
+  },
+  {
+    title: 'Documentos por pagar',
+    icon: LuFileClock,
+    module: 'contable',
+    items: DPP_SECCIONES.map((sec) => ({
+      title: sec.title,
+      description: sec.description,
+      icon: DPP_ICONS[sec.slug],
+      href: sec.enabled ? dppHref(sec.slug) : undefined,
+      enabled: sec.enabled,
+    })),
+  },
+  {
+    title: CE_TITULO,
+    icon: LuReceipt,
+    module: 'contable',
+    items: CE_SECCIONES.map((sec) => ({
+      title: sec.title,
+      description: sec.description,
+      icon: CE_ICONS[sec.slug],
+      href: sec.enabled ? ceHref(sec.slug) : undefined,
+      enabled: sec.enabled,
+    })),
+  },
+  {
+    title: 'Glosas',
+    icon: LuFileWarning,
+    module: 'contable',
+    enabled: false,
+    items: [],
+  },
+  {
+    title: 'Compras',
+    icon: LuShoppingCart,
+    module: 'contable',
+    enabled: false,
+    items: [],
+  },
+  {
+    title: 'Cartera y/o recaudos',
+    icon: LuWallet,
+    module: 'contable',
+    enabled: false,
+    items: [],
+  },
+  {
+    title: 'Tesorería',
+    icon: LuVault,
+    module: 'contable',
+    enabled: false,
+    items: [],
+  },
+  {
     title: 'Inventario',
     icon: LuPill,
     module: 'contable',
@@ -281,18 +362,6 @@ const MODULE_GROUPS = [
         enabled: true,
       },
     ],
-  },
-  {
-    title: 'Contabilidad',
-    icon: LuCalculator,
-    module: 'contable',
-    items: DPP_SECCIONES.map((sec) => ({
-      title: sec.title,
-      description: sec.description,
-      icon: DPP_ICONS[sec.slug],
-      href: sec.enabled ? dppHref(sec.slug) : undefined,
-      enabled: sec.enabled,
-    })),
   },
 ];
 

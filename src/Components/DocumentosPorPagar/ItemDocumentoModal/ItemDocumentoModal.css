@@ -1,0 +1,94 @@
+/* .modal-overlay / .modal-card / .modal-footer vienen de ../shared/shared.css. */
+.modal-card.ai-modal{display:flex;flex-direction:column;width:980px;max-width:100%;height:760px;max-height:92vh;overflow:hidden;}
+.ai-overlay{z-index:calc(var(--z-modal) + 1);}
+
+/* Izquierda: formulario con scroll propio. Derecha: valores, siempre a la vista. */
+.ai-body{flex:1;min-height:0;display:flex;}
+.ai-main{flex:1;min-width:0;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:20px;}
+.ai-main > .ai-grid + .ai-grid{padding-top:20px;border-top:1px solid var(--border);}
+.ai-side{
+  width:320px;flex-shrink:0;display:flex;flex-direction:column;gap:12px;overflow-y:auto;
+  padding:20px 20px;background:var(--bg);border-left:1px solid var(--border);
+}
+
+/* Grilla de 12 columnas: cada campo declara cuántas ocupa (ai-span-N). */
+.ai-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px 16px;align-content:start;}
+.ai-span-3{grid-column:span 3;}
+.ai-span-4{grid-column:span 4;}
+.ai-span-6{grid-column:span 6;}
+.ai-span-8{grid-column:span 8;}
+.ai-span-12{grid-column:span 12;}
+
+.ai-field{display:flex;flex-direction:column;gap:6px;min-width:0;}
+.ai-label{font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--ink-700);}
+.ai-req{color:var(--red);}
+.ai-error{margin:0;font-size:var(--fs-sm);color:var(--red);}
+
+.ai-input{
+  width:100%;min-width:0;height:var(--input-md);padding:0 12px;
+  border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);
+  font-family:inherit;font-size:var(--fs-base);color:var(--ink-900);
+}
+.ai-input::placeholder{color:var(--ink-400);}
+.ai-input:focus{outline:2px solid var(--primary);outline-offset:1px;border-color:var(--border);}
+.ai-input[aria-invalid="true"]{border-color:var(--red);}
+/* Solo lectura: se ve como dato, no como campo editable. */
+.ai-input[readonly]{background:var(--bg);color:var(--ink-700);cursor:default;}
+.ai-input[readonly]:focus{outline:none;}
+.ai-num{text-align:right;font-variant-numeric:tabular-nums;}
+.ai-input-cia{flex:0 0 56px;width:56px;text-align:center;}
+
+.ai-group{display:flex;align-items:center;gap:8px;min-width:0;}
+.ai-group .ai-input-wrap{flex:1 1 0;}
+/* Input con la lupa integrada a la derecha, dentro del mismo borde. */
+.ai-input-wrap{position:relative;flex:1;min-width:0;}
+.ai-input-wrap .ai-input{padding-right:40px;}
+.ai-lookup{
+  position:absolute;top:50%;right:4px;transform:translateY(-50%);
+  display:inline-flex;align-items:center;justify-content:center;
+  width:calc(var(--input-md) - 10px);height:calc(var(--input-md) - 10px);padding:0;
+  border:0;border-radius:6px;background:transparent;color:var(--ink-500);
+  cursor:pointer;transition:background .15s,color .15s;
+}
+.ai-lookup .icon{width:16px;height:16px;}
+.ai-lookup:hover{background:var(--gray-bg);color:var(--ink-900);}
+.ai-lookup:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+
+/* Franja de datos de catálogo (solo lectura). */
+.ai-resumen{
+  display:flex;flex-wrap:wrap;gap:8px 24px;margin:0;padding:10px 12px;
+  border-radius:var(--radius);background:var(--bg);
+}
+.ai-resumen-dato{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.ai-resumen dt{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--ink-500);}
+.ai-resumen dd{margin:0;font-size:var(--fs-base);font-weight:var(--fw-medium);color:var(--ink-900);font-variant-numeric:tabular-nums;}
+
+/* Casillas que activan campos opcionales. */
+.ai-opciones{display:flex;flex-wrap:wrap;gap:8px 24px;}
+.ai-check{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-base);color:var(--ink-900);cursor:pointer;}
+.ai-check input{width:16px;height:16px;accent-color:var(--primary);cursor:pointer;}
+
+/* Panel de valores: impuesto = tipo + valor calculado en la misma fila. */
+.ai-impuesto{display:flex;flex-direction:column;gap:6px;}
+.ai-impuesto-fila{display:flex;align-items:center;gap:8px;}
+.ai-impuesto-fila > :first-child{flex:1 1 0;min-width:0;}
+.ai-valor{
+  flex:0 0 112px;text-align:right;font-size:var(--fs-base);font-weight:var(--fw-medium);
+  color:var(--ink-900);font-variant-numeric:tabular-nums;
+}
+.ai-lineas{margin:0;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;}
+.ai-lineas > div{display:flex;justify-content:space-between;gap:12px;font-size:var(--fs-sm);}
+.ai-lineas dt{color:var(--ink-500);}
+.ai-lineas dd{margin:0;color:var(--ink-700);font-variant-numeric:tabular-nums;}
+
+.ai-total{
+  position:sticky;bottom:-20px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;
+  padding:12px 14px;border-radius:var(--radius);
+  background:var(--primary-50);color:var(--primary-dark);font-size:var(--fs-base);font-weight:var(--fw-semibold);
+}
+.ai-total strong{font-size:var(--fs-xl);font-weight:var(--fw-bold);font-variant-numeric:tabular-nums;}
+
+@media (max-width:1024px){
+  .modal-card.ai-modal{width:860px;}
+  .ai-side{width:280px;}
+}

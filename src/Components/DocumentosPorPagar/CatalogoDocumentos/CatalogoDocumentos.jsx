@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuDownload, LuPlus, LuPrinter } from 'react-icons/lu';
 import './CatalogoDocumentos.css';
 import Button from '@/Components/Button/Button';
@@ -10,18 +10,20 @@ import DocumentosToolbar from '../DocumentosToolbar/DocumentosToolbar';
 import DocumentosTable from '../DocumentosTable/DocumentosTable';
 import DocumentoDetalle from '../DocumentoDetalle/DocumentoDetalle';
 import DocumentoDetalleModal from '../DocumentoDetalleModal/DocumentoDetalleModal';
+import NuevoDocumentoModal from '../NuevoDocumentoModal/NuevoDocumentoModal';
+import ItemDocumentoModal from '../ItemDocumentoModal/ItemDocumentoModal';
 import { DOCUMENTOS } from '@/hooks/DocumentosPorPagar/mockCatalogo';
 import {
   ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, filtrarDocumentos,
 } from '@/hooks/DocumentosPorPagar/filtros';
 import { hoyISO } from '@/hooks/DocumentosPorPagar/formato';
+import { construirDocumento, siguienteNumero } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
 import {
   SPLIT_RATIO_DEFAULT, setSplitRatio, setVistaModo, useSplitRatio, useVistaModo,
 } from '@/hooks/DocumentosPorPagar/vistaPrefs';
 
 const ACCION_TOAST = {
   imprimir: (d) => `Imprimir el documento ${d.numero} (en desarrollo).`,
-  editar: (d) => `Editar el documento ${d.numero} (próxima iteración).`,
   anular: (d) => `Anular el documento ${d.numero} (en desarrollo).`,
 };
 
@@ -34,23 +36,38 @@ export default function CatalogoDocumentos({ seccion }) {
   const [filtros, setFiltros] = useState(FILTROS_INICIALES);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [aviso, setAviso] = useState(null);
+  const avisoTimer = useRef(null);
   const [seleccionadoId, setSeleccionadoId] = useState(null);
-  const [detalleDoc, setDetalleDoc] = useState(null);
+  const [detalleNumero, setDetalleNumero] = useState(null);
+  // Ítems agregados en esta sesión a borradores (por número de documento); sin backend, en memoria.
+  const [itemsExtra, setItemsExtra] = useState({});
+  const [itemDocNumero, setItemDocNumero] = useState(null);
+  // Borradores creados en esta sesión (sin backend: viven solo en memoria).
+  const [creados, setCreados] = useState([]);
+  const [nuevoAbierto, setNuevoAbierto] = useState(false);
   const modo = useVistaModo();
   const splitRatio = useSplitRatio();
   const dividida = modo === 'dividida';
   // "Hoy" se fija una vez al montar (para "Del día" y los vencimientos).
   const [hoy] = useState(hoyISO);
 
+  const todos = useMemo(
+    () => [...creados, ...DOCUMENTOS].map((d) => (itemsExtra[d.numero] ? { ...d, items: [...d.items, ...itemsExtra[d.numero]] } : d)),
+    [creados, itemsExtra],
+  );
+  const detalleDoc = todos.find((d) => d.numero === detalleNumero) ?? null;
+  const itemDoc = todos.find((d) => d.numero === itemDocNumero) ?? null;
+
   // Conteos de los chips de estado: respetan el resto de filtros activos.
   const counts = useMemo(() => {
-    const base = filtrarDocumentos(DOCUMENTOS, filtros, hoy, 'estado');
+    const base = filtrarDocumentos(todos, filtros, hoy, 'estado');
     return Object.fromEntries(ESTADO_FILTER_OPTIONS.map((o) => [
       o.value, o.value === 'todos' ? base.length : base.filter((d) => d.estado === o.value).length,
     ]));
-  }, [filtros, hoy]);
+  }, [todos, filtros, hoy]);
 
-  const documentos = useMemo(() => filtrarDocumentos(DOCUMENTOS, filtros, hoy), [filtros, hoy]);
+  const documentos = useMemo(() => filtrarDocumentos(todos, filtros, hoy), [todos, filtros, hoy]);
 
   // Cualquier cambio de filtro vuelve a la primera página.
   function handleFiltroChange(patch) {
@@ -67,11 +84,32 @@ export default function CatalogoDocumentos({ seccion }) {
   // En lista, seleccionar = abrir el detalle en un modal; en dividida, mostrarlo abajo.
   function handleSeleccionar(numero) {
     if (dividida) setSeleccionadoId(numero);
-    else setDetalleDoc(DOCUMENTOS.find((d) => d.numero === numero) ?? null);
+    else setDetalleNumero(numero);
   }
 
+  // Aviso propio de la pantalla (window.ncToast es de otro módulo y aquí no existe).
   function toast(msg) {
-    window.ncToast?.(msg);
+    setAviso(msg);
+    window.clearTimeout(avisoTimer.current);
+    avisoTimer.current = window.setTimeout(() => setAviso(null), 2600);
+  }
+  useEffect(() => () => window.clearTimeout(avisoTimer.current), []);
+
+  // Guarda el borrador, lo deja primero en la lista y lo selecciona.
+  function handleGuardarNuevo(form) {
+    const nuevo = construirDocumento(form, siguienteNumero(todos));
+    setCreados((c) => [nuevo, ...c]);
+    setFiltros(FILTROS_INICIALES);
+    setPage(1);
+    setSeleccionadoId(nuevo.numero);
+    setNuevoAbierto(false);
+    toast(`Documento ${nuevo.numero} guardado como borrador.`);
+  }
+
+  function handleGuardarItem(item) {
+    setItemsExtra((m) => ({ ...m, [itemDocNumero]: [...(m[itemDocNumero] ?? []), item] }));
+    setItemDocNumero(null);
+    toast(`Ítem ${item.item} agregado al documento ${itemDocNumero}.`);
   }
 
   const lista = (
@@ -109,7 +147,7 @@ export default function CatalogoDocumentos({ seccion }) {
           <Button variant="secondary" icon={LuDownload} onClick={() => toast('Exportar el catálogo (en desarrollo).')}>
             Exportar
           </Button>
-          <Button icon={LuPlus} onClick={() => toast('Nuevo documento (próxima iteración).')}>
+          <Button icon={LuPlus} onClick={() => setNuevoAbierto(true)}>
             Nuevo documento
           </Button>
         </div>
@@ -138,11 +176,29 @@ export default function CatalogoDocumentos({ seccion }) {
         ) : lista}
       </div>
 
+      {nuevoAbierto && (
+        <NuevoDocumentoModal hoy={hoy} onClose={() => setNuevoAbierto(false)} onGuardar={handleGuardarNuevo} onAviso={toast} />
+      )}
+
       <DocumentoDetalleModal
         documento={detalleDoc}
-        onClose={() => setDetalleDoc(null)}
-        onAccion={(accion, d) => toast(ACCION_TOAST[accion](d))}
+        onClose={() => setDetalleNumero(null)}
+        onAccion={(accion, d) => (accion === 'agregarItems' ? setItemDocNumero(d.numero) : toast(ACCION_TOAST[accion](d)))}
       />
+
+      {itemDoc && (
+        <ItemDocumentoModal
+          documento={itemDoc}
+          onClose={() => setItemDocNumero(null)}
+          onGuardar={handleGuardarItem}
+          onAviso={toast}
+        />
+      )}
+
+      <div className={`dpp-toast${aviso ? ' show' : ''}`} role="status" aria-live="polite">
+        <span className="dpp-toast-dot" aria-hidden="true"></span>
+        <span>{aviso}</span>
+      </div>
     </>
   );
 }

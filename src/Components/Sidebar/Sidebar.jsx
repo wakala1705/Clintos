@@ -4,11 +4,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useActiveModule } from '@/hooks/Session/session';
 import './Sidebar.css';
+import { BASE_PATH as CE_BASE, TITULO as CE_TITULO, SECCIONES as CE_SECCIONES, hrefSeccion as ceHref } from '@/hooks/ComprobantesEgreso/secciones';
 import { BASE_PATH as DPP_BASE, SECCIONES as DPP_SECCIONES, hrefSeccion as dppHref } from '@/hooks/DocumentosPorPagar/secciones';
 import {
   LuActivity,
+  LuBadgeCheck,
   LuBed,
-  LuBoxes,
+  // LuBoxes,
   LuCalculator,
   LuCalendarClock,
   LuCalendarDays,
@@ -24,6 +26,7 @@ import {
   LuFileClock,
   LuSearch,
   LuFileInput,
+  LuFileWarning,
   LuFileText,
   LuFlaskConical,
   LuFolder,
@@ -38,6 +41,8 @@ import {
   LuMoon,
   LuPill,
   LuReceipt,
+  LuRepeat,
+  LuScanEye,
   LuScissors,
   LuSettings,
   LuShieldCheck,
@@ -96,7 +101,9 @@ export default function Sidebar() {
   const isInsumosFarmacia = isSolicitudesInsumosFarmacia || isEntradasInsumosFarmacia;
   const isGestionAutorizaciones = pathname === '/gestion-autorizaciones';
   const isDocumentosPorPagar = pathname.startsWith(DPP_BASE);
-  const isContabilidad = isDocumentosPorPagar;
+  const isComprobantesEgreso = pathname.startsWith(CE_BASE);
+  const CE_ICONS = { 'catalogo-pagos-terceros': LuUsersRound, 'pagos-cuentas-por-pagar': LuReceipt, 'cheques-postfechados': LuCalendarClock, buscar: LuSearch, 'cambio-de-estado': LuArrowLeftRight, 'cambio-tipo-registro': LuRepeat };
+  const isContabilidad = isDocumentosPorPagar || isComprobantesEgreso;
   const DPP_ICONS = { catalogo: LuClipboardList, nomina: LuUsersRound, buscar: LuSearch, 'cambio-de-estado': LuArrowLeftRight, 'doc-equivalente-factura': LuFileText };
   const isUtilitarios = pathname === '/utilitarios';
   const isConfiguracion = pathname === '/configuracion';
@@ -116,7 +123,7 @@ export default function Sidebar() {
 
   const asistencialSubGroups = (
     <>
-      <div className={`${asistSubGroupClass}${isConsultaExterna ? ' open has-active' : ''}`}>
+      <div data-accordion className={`${asistSubGroupClass}${isConsultaExterna ? ' open has-active' : ''}`}>
         <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
           <LuSquarePlus className="icon nav-icon" />
           <span className="label">Consulta Externa</span>
@@ -134,7 +141,7 @@ export default function Sidebar() {
         </div>
       </div>
 
-      <div className={`${asistSubGroupClass}${isHospitalizacion ? ' open has-active' : ''}`}>
+      <div data-accordion className={`${asistSubGroupClass}${isHospitalizacion ? ' open has-active' : ''}`}>
         <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
           <LuBed className="icon nav-icon" />
           <span className="label">Hospitalización</span>
@@ -149,7 +156,7 @@ export default function Sidebar() {
         </div>
       </div>
 
-      <div className={`${asistSubGroupClass}${isCirugia ? ' open has-active' : ''}`}>
+      <div data-accordion className={`${asistSubGroupClass}${isCirugia ? ' open has-active' : ''}`}>
         <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
           <LuScissors className="icon nav-icon" />
           <span className="label">Cirugía</span>
@@ -164,7 +171,7 @@ export default function Sidebar() {
         </div>
       </div>
 
-      <div className={asistSubGroupClass}>
+      <div data-accordion className={asistSubGroupClass}>
         <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
           <LuFlaskConical className="icon nav-icon" />
           <span className="label">Ayudas DX</span>
@@ -173,7 +180,7 @@ export default function Sidebar() {
         <div className="nav-body"></div>
       </div>
 
-      <div className={`${asistSubGroupClass}${isFinanzas ? ' open has-active' : ''}`}>
+      <div data-accordion className={`${asistSubGroupClass}${isFinanzas ? ' open has-active' : ''}`}>
         <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
           <LuLandmark className="icon nav-icon" />
           <span className="label">Finanzas</span>
@@ -218,22 +225,19 @@ export default function Sidebar() {
 
   const contableSubGroups = (
     <>
-      <div className={`${subGroupClass}${isInsumosFarmacia ? ' open has-active' : ''}`}>
+      <div className={subGroupClass}>
         <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
-          <LuPill className="icon nav-icon" />
-          <span className="label">Inventario</span>
+          <LuBadgeCheck className="icon nav-icon" />
+          <span className="label">Habilitación DIAN</span>
           <LuChevronDown className="icon chev" />
         </div>
-        <div className="nav-body">
-          <Link href="/insumos-farmacia/solicitudes" className={`nav-subitem${isSolicitudesInsumosFarmacia ? ' active' : ''}`} aria-current={isSolicitudesInsumosFarmacia ? 'page' : undefined}><LuFileText className="icon" />Salidas asistenciales</Link>
-          <Link href="/insumos-farmacia/entradas" className={`nav-subitem${isEntradasInsumosFarmacia ? ' active' : ''}`} aria-current={isEntradasInsumosFarmacia ? 'page' : undefined}><LuFileInput className="icon" />Entradas asistenciales</Link>
-        </div>
+        <div className="nav-body"></div>
       </div>
 
       <div className={subGroupClass}>
         <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
-          <LuBoxes className="icon nav-icon" />
-          <span className="label">Existencias</span>
+          <LuScanEye className="icon nav-icon" />
+          <span className="label">Facturación visor</span>
           <LuChevronDown className="icon chev" />
         </div>
         <div className="nav-body"></div>
@@ -246,7 +250,7 @@ export default function Sidebar() {
           <LuChevronDown className="icon chev" />
         </div>
         <div className="nav-body">
-          <div className={`nav-group sub${isDocumentosPorPagar ? ' open has-active' : ''}`}>
+          <div data-accordion className={`nav-group sub${isDocumentosPorPagar ? ' open has-active' : ''}`}>
             <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
               <LuFileClock className="icon nav-icon" />
               <span className="label">Documentos por pagar</span>
@@ -267,8 +271,88 @@ export default function Sidebar() {
               })}
             </div>
           </div>
+          <div data-accordion className={`nav-group sub${isComprobantesEgreso ? ' open has-active' : ''}`}>
+            <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
+              <LuReceipt className="icon nav-icon" />
+              <span className="label">{CE_TITULO}</span>
+              <LuChevronDown className="icon chev" />
+            </div>
+            <div className="nav-body">
+              {CE_SECCIONES.map((sec) => {
+                const Icon = CE_ICONS[sec.slug];
+                const active = pathname === ceHref(sec.slug);
+                if (!sec.enabled) {
+                  return (
+                    <div key={sec.slug} className="nav-subitem" role="link" aria-disabled="true" title="Próximamente"><Icon className="icon" />{sec.title}</div>
+                  );
+                }
+                return (
+                  <Link key={sec.slug} href={ceHref(sec.slug)} className={`nav-subitem${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}><Icon className="icon" />{sec.title}</Link>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
+
+      <div className={subGroupClass}>
+        <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
+          <LuFileWarning className="icon nav-icon" />
+          <span className="label">Glosas</span>
+          <LuChevronDown className="icon chev" />
+        </div>
+        <div className="nav-body"></div>
+      </div>
+
+      <div className={subGroupClass}>
+        <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
+          <LuShoppingCart className="icon nav-icon" />
+          <span className="label">Compras</span>
+          <LuChevronDown className="icon chev" />
+        </div>
+        <div className="nav-body"></div>
+      </div>
+
+      <div className={subGroupClass}>
+        <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
+          <LuWallet className="icon nav-icon" />
+          <span className="label">Cartera y/o recaudos</span>
+          <LuChevronDown className="icon chev" />
+        </div>
+        <div className="nav-body"></div>
+      </div>
+
+      <div className={subGroupClass}>
+        <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
+          <LuVault className="icon nav-icon" />
+          <span className="label">Tesorería</span>
+          <LuChevronDown className="icon chev" />
+        </div>
+        <div className="nav-body"></div>
+      </div>
+
+      <div className={`${subGroupClass}${isInsumosFarmacia ? ' open has-active' : ''}`}>
+        <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
+          <LuPill className="icon nav-icon" />
+          <span className="label">Inventario</span>
+          <LuChevronDown className="icon chev" />
+        </div>
+        <div className="nav-body">
+          <Link href="/insumos-farmacia/solicitudes" className={`nav-subitem${isSolicitudesInsumosFarmacia ? ' active' : ''}`} aria-current={isSolicitudesInsumosFarmacia ? 'page' : undefined}><LuFileText className="icon" />Salidas asistenciales</Link>
+          <Link href="/insumos-farmacia/entradas" className={`nav-subitem${isEntradasInsumosFarmacia ? ' active' : ''}`} aria-current={isEntradasInsumosFarmacia ? 'page' : undefined}><LuFileInput className="icon" />Entradas asistenciales</Link>
+        </div>
+      </div>
+
+      {/* Existencias: oculto por ahora (reactivar descomentando el bloque y el import de LuBoxes).
+      <div className={subGroupClass}>
+        <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
+          <LuBoxes className="icon nav-icon" />
+          <span className="label">Existencias</span>
+          <LuChevronDown className="icon chev" />
+        </div>
+        <div className="nav-body"></div>
+      </div>
+      */}
     </>
   );
 

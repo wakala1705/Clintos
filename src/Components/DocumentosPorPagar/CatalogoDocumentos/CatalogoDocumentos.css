@@ -6,3 +6,14 @@
   display:flex;flex-direction:column;
 }
 .dpp-card-lista{flex:1;min-height:0;overflow:hidden;}
+
+/* Aviso temporal (acciones en desarrollo y confirmaciones); por encima de los modales. */
+.dpp-toast{
+  position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);
+  display:flex;align-items:center;gap:8px;padding:12px 20px;border-radius:var(--radius);
+  background:var(--ink-900);color:#fff;font-size:var(--fs-base);font-weight:var(--fw-semibold);
+  opacity:0;pointer-events:none;z-index:calc(var(--z-modal) + 3);transition:opacity .15s,transform .15s;
+}
+.dpp-toast.show{opacity:1;transform:translate(-50%,0);}
+.dpp-toast-dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0;}
+html[data-theme="dark"] .dpp-toast{background:var(--surface-modal);border:1px solid var(--border);}

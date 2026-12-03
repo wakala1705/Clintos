@@ -67,6 +67,9 @@ const T = {
   mant: ['900334455', 'MANTENIMIENTO BIOMEDICO INTEGRAL S.A.S.'],
 };
 
+/** Terceros de ejemplo: [id, razón social]. Los usa el formulario de nuevo documento. */
+export const TERCEROS_CATALOGO = Object.values(T);
+
 export const DOCUMENTOS = [
   doc('0100075929', '2026-12-01', 'impreso', T.arroyo, 'Cuenta Cobro', '1111111111', '2026-12-01', 'Servicios Públicos', [
     item(1, '1053503', 'Servicios de Asistencia Técnica', 'prueba', 10000),

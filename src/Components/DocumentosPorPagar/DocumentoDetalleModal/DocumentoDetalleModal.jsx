@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { LuFileText, LuPencil, LuPrinter } from 'react-icons/lu';
+import { LuFileText, LuPrinter } from 'react-icons/lu';
 import './DocumentoDetalleModal.css';
 import Badge from '@/Components/Badge/Badge';
 import Button from '@/Components/Button/Button';
@@ -24,7 +24,7 @@ export default function DocumentoDetalleModal({ documento, onClose, onAccion }) 
 
   if (!documento) return null;
 
-  // En borrador la acción principal es imprimir y editar la secundaria.
+  // En borrador se puede imprimir (una vez que tenga detalle).
   const esBorrador = documento.estado === 'borrador';
 
   return (
@@ -42,15 +42,23 @@ export default function DocumentoDetalleModal({ documento, onClose, onAccion }) 
           autoFocusClose
         />
         <div className="dpp-detalle-modal-body">
-          <DocumentoDetalle documento={documento} itemsConPanel />
+          <DocumentoDetalle
+            documento={documento}
+            itemsConPanel
+            onAgregarItems={esBorrador ? () => onAccion?.('agregarItems', documento) : undefined}
+          />
         </div>
         <div className="modal-footer">
           <Button variant="secondary" onClick={onClose}>Cerrar</Button>
           {esBorrador && (
-            <>
-              <Button variant="secondary-accent" icon={LuPencil} onClick={() => onAccion?.('editar', documento)}>Editar</Button>
-              <Button icon={LuPrinter} onClick={() => onAccion?.('imprimir', documento)}>Imprimir</Button>
-            </>
+            <Button
+              icon={LuPrinter}
+              disabled={documento.items.length === 0}
+              title={documento.items.length === 0 ? 'Agrega al menos un detalle para imprimir' : undefined}
+              onClick={() => onAccion?.('imprimir', documento)}
+            >
+              Imprimir
+            </Button>
           )}
         </div>
       </div>

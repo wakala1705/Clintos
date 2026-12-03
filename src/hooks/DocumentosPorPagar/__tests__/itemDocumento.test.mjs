@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  aNumero, aplicarTerceroItem, calcularForm, construirItem, filtrarGastos, itemInicial, validarItem,
+} from '../itemDocumento.js';
+
+const valido = () => ({
+  ...aplicarTerceroItem(itemInicial({ cCosto: '01' }), '1067947228'),
+  codGasto: '1053801', valorNeto: '750000',
+});
+
+test('aNumero entiende coma, punto y vacío', () => {
+  assert.equal(aNumero('1250,5'), 1250.5);
+  assert.equal(aNumero(''), 0);
+  assert.equal(aNumero('abc'), 0);
+});
+
+test('un ítem completo es válido', () => assert.deepEqual(validarItem(valido()), {}));
+
+test('exige gasto, valor neto y tercero existente', () => {
+  const e = validarItem(itemInicial());
+  assert.ok(e.cCosto && e.codGasto && e.idTercero && e.valorNeto);
+  assert.ok(validarItem({ ...valido(), idTercero: '123' }).idTercero);
+});
+
+test('diferido y activo fijo exigen su código solo si están marcados', () => {
+  assert.ok(validarItem({ ...valido(), esDiferido: true }).codDiferido);
+  assert.ok(validarItem({ ...valido(), manejoActivoFijo: true }).noActivo);
+  assert.equal(validarItem({ ...valido(), esDiferido: true, codDiferido: 'DF-12' }).codDiferido, undefined);
+});
+
+test('el descuento no puede superar el valor neto', () => {
+  assert.ok(validarItem({ ...valido(), descuento: '800000' }).descuento);
+});
+
+test('calcula impuestos y total con los tipos elegidos', () => {
+  const { valores } = calcularForm({ ...valido(), tipoIva: '02', tipoRtfn: '01' });
+  assert.equal(valores.iva, 142500);
+  assert.equal(valores.retefuente, 18750);
+  assert.equal(valores.total, 873750);
+});
+
+test('un tercero autorretenedor no retiene en la fuente', () => {
+  const f = { ...aplicarTerceroItem(valido(), '800199436'), tipoRtfn: '01' };
+  assert.equal(calcularForm(f).valores.retefuente, 0);
+});
+
+test('filtra los gastos por id solo si está activado', () => {
+  assert.equal(filtrarGastos(false, '1053').length > 1, true);
+  assert.deepEqual(filtrarGastos(true, '1053801').map((g) => g.codGasto), ['1053801']);
+});
+
+test('construye el ítem con la forma del catálogo', () => {
+  const it = construirItem({ ...valido(), tipoIva: '02' }, 3);
+  assert.equal(it.item, 3);
+  assert.equal(it.gasto, 'Mantenimiento Construcciones y Edificaciones (compras)');
+  assert.equal(it.ivaPct, 19);
+  assert.equal(it.valorNeto, 750000);
+});

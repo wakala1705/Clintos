@@ -54,10 +54,17 @@ test('totales suman cada concepto de todos los ítems', () => {
     { ...base, valorNeto: 50000, retefuentePct: 4 },
   ]);
   assert.deepEqual(t, {
-    neto: 150000, iva: 19000, retefuente: 2000, reteica: 0, reteiva: 0, sobretasa: 0, descuento: 0, total: 167000,
+    neto: 150000, iva: 19000, retefuente: 2000, retecree: 0, reteica: 0, reteiva: 0, sobretasa: 0, descuento: 0, total: 167000,
   });
 });
 
 test('sin ítems todo es cero', () => {
   assert.equal(calcularTotales([]).total, 0);
+});
+
+test('retecree resta del total y es opcional', () => {
+  const c = calcularItem({ ...base, valorNeto: 100000, retecreePct: 0.4 });
+  assert.equal(c.retecree, 400);
+  assert.equal(c.total, 99600);
+  assert.equal(calcularItem({ ...base, valorNeto: 100000 }).retecree, 0);
 });
