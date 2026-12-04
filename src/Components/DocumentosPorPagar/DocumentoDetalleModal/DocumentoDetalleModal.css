@@ -2,7 +2,7 @@
 .modal-card.dpp-detalle-modal{width:1150px;}
 .dpp-detalle-modal-body{display:flex;flex-direction:column;min-height:0;overflow:hidden;}
 /* Fuera del modo dividido el panel no tiene un alto que heredar: se le da uno. */
-.dpp-detalle-modal-body .dpp-detalle-panel{flex:none;height:380px;padding:0 16px;}
+.dpp-detalle-modal-body .dpp-detalle-panel{flex:none;height:420px;padding:0 16px;}
 /* La tabla y la franja de totales forman un solo bloque con borde, alineado con la
    banda y las pestañas (mismo margen de 16px): la tabla no queda flotando. */
 .dpp-detalle-modal-body .dpp-table-wrap,

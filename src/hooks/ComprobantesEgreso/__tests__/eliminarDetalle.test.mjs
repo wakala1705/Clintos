@@ -45,3 +45,8 @@ test('una fila inexistente no cambia nada', () => {
   assert.equal(eliminarFilaDetalle(c133, 'facturas', { item: 99 }), c133);
   assert.equal(eliminarFilaDetalle(c133, 'pagosTerceros', { item: 1 }), c133);
 });
+
+test('un comprobante contabilizado no admite eliminar filas', () => {
+  const contabilizado = { ...c133, estado: 'contabilizado' };
+  assert.equal(eliminarFilaDetalle(contabilizado, 'facturas', { item: 1 }), contabilizado);
+});

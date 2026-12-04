@@ -10,6 +10,7 @@ import DetalleGrid from '../DetalleGrid/DetalleGrid';
 import ComprobanteTotalesStrip from '../ComprobanteTotalesStrip/ComprobanteTotalesStrip';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import { calcularTotales } from '@/hooks/ComprobantesEgreso/totales';
+import { admiteCambios, motivoSinCambios } from '@/hooks/ComprobantesEgreso/estados';
 
 // Liquidaciones (LQ) y documentos por pagar (DP) en una sola grilla; "Tipo" las distingue.
 const TIPO_DOC = {
@@ -137,13 +138,13 @@ export default function ComprobanteDetalle({
   }
 
   const liquidacionesYDocs = unirLiquidacionesYDocs(comprobante);
-  // Editar / eliminar por fila; un comprobante anulado no admite cambios.
-  const anulado = comprobante.estado === 'anulado';
+  // Editar / eliminar por fila; un comprobante anulado o contabilizado no admite cambios.
+  const sinCambios = !admiteCambios(comprobante);
   const acciones = (onEditarDetalle || onEliminarDetalle) ? {
     onEditar: (fila) => onEditarDetalle?.(comprobante, { tab, fila }),
     onEliminar: (fila) => onEliminarDetalle?.(comprobante, { tab, fila }),
-    disabled: anulado,
-    disabledTitle: 'Un comprobante anulado no admite cambios',
+    disabled: sinCambios,
+    disabledTitle: motivoSinCambios(comprobante),
   } : undefined;
   const tabs = [
     { value: 'liquidaciones', label: 'Liquidaciones / Doc. por pagar', count: liquidacionesYDocs.length },
@@ -182,11 +183,11 @@ export default function ComprobanteDetalle({
           <Button
             size="sm"
             icon={LuPlus}
-            disabled={comprobante.estado === 'anulado'}
-            title={comprobante.estado === 'anulado' ? 'Un comprobante anulado no admite detalle nuevo' : undefined}
+            disabled={sinCambios}
+            title={motivoSinCambios(comprobante)}
             onClick={() => onNuevoDetalle?.(comprobante)}
           >
-            Nuevo detalle
+            Nuevo registro
           </Button>
         )}
       />

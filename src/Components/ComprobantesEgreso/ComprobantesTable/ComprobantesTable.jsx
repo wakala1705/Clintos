@@ -5,6 +5,7 @@ import DropdownMenu from '@/Components/DropdownMenu/DropdownMenu';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import { ESTADO_LABEL, ESTADO_TONE } from '@/hooks/ComprobantesEgreso/mockComprobantes';
 import { calcularTotales } from '@/hooks/ComprobantesEgreso/totales';
+import { admiteCambios } from '@/hooks/ComprobantesEgreso/estados';
 
 // Lista maestra de comprobantes. Click / Enter en una fila la selecciona (el
 // detalle se muestra debajo). Estilos de tabla base (.ce-table, .ce-num…) en
@@ -47,13 +48,13 @@ export default function ComprobantesTable({
         <tbody>
           {comprobantes.map((c) => {
             const seleccionado = c.numero === seleccionadoId;
-            const anulado = c.estado === 'anulado';
+            const sinCambios = !admiteCambios(c);
             const items = [
               { id: 'ver', label: 'Ver detalle', icon: LuEye, onSelect: () => onSeleccionar(c.numero) },
               { id: 'imprimir', label: 'Imprimir', icon: LuPrinter, onSelect: () => onAccion('imprimir', c) },
-              { id: 'editar', label: 'Editar', icon: LuPencil, disabled: anulado, onSelect: () => onAccion('editar', c) },
+              { id: 'editar', label: 'Editar', icon: LuPencil, disabled: sinCambios, onSelect: () => onAccion('editar', c) },
               {
-                id: 'anular', label: 'Anular', icon: LuBan, tone: 'danger', dividerBefore: true, disabled: anulado, onSelect: () => onAccion('anular', c),
+                id: 'anular', label: 'Anular', icon: LuBan, tone: 'danger', dividerBefore: true, disabled: sinCambios, onSelect: () => onAccion('anular', c),
               },
             ];
             return (

@@ -59,6 +59,13 @@ test('comprobante anulado no cambia; documento conocido se encuentra', () => {
   assert.ok(buscarDocumento(dp.numero));
 });
 
+test('comprobante contabilizado no admite agregar ni reemplazar filas', () => {
+  const contabilizado = { ...c133, estado: 'contabilizado' };
+  const f = formularioDesdeDocumento(dp);
+  assert.equal(agregarFilaDocPagar(contabilizado, f), contabilizado);
+  assert.equal(reemplazarFilaDocPagar(contabilizado, 1, f), contabilizado);
+});
+
 test('aNumero entiende el formato de moneda y números planos', () => {
   assert.equal(aNumero('1.234,50'), 1234.5);
   assert.equal(aNumero('534000'), 534000);

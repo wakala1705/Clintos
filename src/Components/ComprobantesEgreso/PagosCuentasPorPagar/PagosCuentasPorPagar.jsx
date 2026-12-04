@@ -13,11 +13,14 @@ import ComprobanteDetalleModal from '../ComprobanteDetalleModal/ComprobanteDetal
 import NuevoComprobanteModal from '../NuevoComprobanteModal/NuevoComprobanteModal';
 import DetalleDocPagarModal from '../DetalleDocPagarModal/DetalleDocPagarModal';
 import ConfirmarEliminarDetalleModal from '../ConfirmarEliminarDetalleModal/ConfirmarEliminarDetalleModal';
+import ImpresionComprobantesModal from '../ImpresionComprobantesModal/ImpresionComprobantesModal';
 import { COMPROBANTES } from '@/hooks/ComprobantesEgreso/mockComprobantes';
 import {
   ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, filtrarComprobantes,
 } from '@/hooks/ComprobantesEgreso/filtros';
 import { eliminarFilaDetalle } from '@/hooks/ComprobantesEgreso/eliminarDetalle';
+import { admiteCambios, motivoSinCambios } from '@/hooks/ComprobantesEgreso/estados';
+import { contabilizar, soloDigitos } from '@/hooks/ComprobantesEgreso/impresion';
 import {
   FORMULARIO_VACIO, agregarFilaDocPagar, claveDoc, formularioDesdeFila, reemplazarFilaDocPagar,
 } from '@/hooks/ComprobantesEgreso/detalleDocPagar';
@@ -36,7 +39,6 @@ function clavesUsadas(c, { item, inicial }) {
 }
 
 const ACCION_TOAST = {
-  imprimir: (c) => `Imprimir el comprobante ${c.numero} (en desarrollo).`,
   editar: (c) => `Editar el comprobante ${c.numero} (en desarrollo).`,
   anular: (c) => `Anular el comprobante ${c.numero} (en desarrollo).`,
   editarDetalle: (c, d) => `Editar el ítem ${d.fila.item} del comprobante ${c.numero} (en desarrollo).`,
@@ -120,6 +122,9 @@ export default function PagosCuentasPorPagar({ seccion }) {
   const [eliminar, setEliminar] = useState(null); // { comprobante, fila } | null
   // Formulario de nuevo / editar documento por pagar del comprobante: { comprobante, item|null, inicial } | null
   const [formDetalle, setFormDetalle] = useState(null);
+  // Comprobante con el que se abrió la ventana "Impresión" (null = cerrada) y el último número impreso en la sesión.
+  const [imprimir, setImprimir] = useState(null);
+  const [ultimoImpreso, setUltimoImpreso] = useState('');
   // Guarda el detalle sobre la versión vigente del comprobante (los totales se recalculan solos).
   function guardarDetalle(form) {
     const { comprobante: c, item } = formDetalle;
@@ -131,7 +136,8 @@ export default function PagosCuentasPorPagar({ seccion }) {
   }
   // `detalle` = { tab, fila } en las acciones por fila del detalle.
   function handleAccion(accion, c, detalle) {
-    if (accion === 'eliminarDetalle') setEliminar({ comprobante: c, ...detalle });
+    if (accion === 'imprimir') setImprimir(c);
+    else if (accion === 'eliminarDetalle') setEliminar({ comprobante: c, ...detalle });
     else if (accion === 'nuevoDetalle') setFormDetalle({ comprobante: c, item: null, inicial: FORMULARIO_VACIO });
     else if (accion === 'editarDetalle' && detalle.fila.origen) {
       // Solo las filas DP / LQ tienen formulario; el resto de pestañas aún avisa.
@@ -146,6 +152,18 @@ export default function PagosCuentasPorPagar({ seccion }) {
     setEditados((e) => ({ ...e, [c.numero]: eliminarFilaDetalle(e[c.numero] ?? c, tab, fila) }));
     setEliminar(null);
     toast(ACCION_TOAST.eliminarDetalle(c, { fila }));
+  }
+
+  // Se cerró el diálogo de impresión del sistema: los activos pasan a contabilizado, se recuerda
+  // el último número y se avisa.
+  function handleImpreso(hojas, porEmail) {
+    setEditados((e) => Object.fromEntries([
+      ...Object.entries(e),
+      ...hojas.map((h) => [h.numero, contabilizar(e[h.numero] ?? h)]),
+    ]));
+    setUltimoImpreso(soloDigitos(hojas[hojas.length - 1].numero));
+    setImprimir(null);
+    toast(`${hojas.length === 1 ? `Comprobante ${hojas[0].numero} enviado` : `${hojas.length} comprobantes enviados`} a impresión y contabilizado${hojas.length === 1 ? '' : 's'}.${porEmail ? ' El envío por email está en desarrollo.' : ''}`);
   }
 
   function abrirNuevo() {
@@ -192,10 +210,10 @@ export default function PagosCuentasPorPagar({ seccion }) {
           <p>{seccion.description}</p>
         </div>
         <div className="ce-page-head-actions">
-          <Button variant="secondary" icon={LuPrinter} disabled={!activo} title={activo ? undefined : 'Selecciona un comprobante en la vista dividida'} onClick={() => toast(ACCION_TOAST.imprimir(activo))}>
+          <Button variant="secondary" icon={LuPrinter} disabled={!activo} title={activo ? undefined : 'Selecciona un comprobante en la vista dividida'} onClick={() => handleAccion('imprimir', activo)}>
             Imprimir
           </Button>
-          <Button variant="secondary" icon={LuPencil} disabled={!activo || activo.estado === 'anulado'} title={activo ? undefined : 'Selecciona un comprobante en la vista dividida'} onClick={() => toast(ACCION_TOAST.editar(activo))}>
+          <Button variant="secondary" icon={LuPencil} disabled={!activo || !admiteCambios(activo)} title={activo ? motivoSinCambios(activo) : 'Selecciona un comprobante en la vista dividida'} onClick={() => toast(ACCION_TOAST.editar(activo))}>
             Editar
           </Button>
           <Button icon={LuPlus} onClick={abrirNuevo}>
@@ -251,6 +269,16 @@ export default function PagosCuentasPorPagar({ seccion }) {
         onConfirm={confirmarEliminar}
         onClose={() => setEliminar(null)}
       />
+
+      {imprimir && (
+        <ImpresionComprobantesModal
+          comprobante={imprimir}
+          comprobantes={todos}
+          ultimoImpreso={ultimoImpreso}
+          onImpreso={handleImpreso}
+          onClose={() => setImprimir(null)}
+        />
+      )}
 
       {nuevoAbierto && (
         <NuevoComprobanteModal

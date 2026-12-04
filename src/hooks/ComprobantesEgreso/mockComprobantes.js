@@ -2,8 +2,9 @@
 // Cada comprobante trae sus 4 detalles: liquidaciones, documentos por pagar, facturas y
 // pagos a terceros. El total del comprobante no se guarda: sale de totales.js.
 
-export const ESTADO_LABEL = { activo: 'Activo', anulado: 'Anulado' };
-export const ESTADO_TONE = { activo: 'success', anulado: 'danger' };
+// Un comprobante activo pasa a "contabilizado" cuando se imprime (ver impresion.js).
+export const ESTADO_LABEL = { activo: 'Activo', contabilizado: 'Contabilizado', anulado: 'Anulado' };
+export const ESTADO_TONE = { activo: 'success', contabilizado: 'info', anulado: 'danger' };
 
 const T = {
   arroyo: ['1067947228', 'ARROYO BAQUERO DANYS LUCIA'],

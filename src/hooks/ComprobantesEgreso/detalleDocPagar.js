@@ -4,6 +4,7 @@
 // concepto, fecha y valores. Nunca muta: devuelve comprobantes/formularios nuevos.
 import { DOCUMENTOS } from '../DocumentosPorPagar/mockCatalogo.js';
 import { calcularTotales, redondear } from '../DocumentosPorPagar/calculos.js';
+import { admiteCambios } from './estados.js';
 
 export const PREFIJO_DP = 'DP';
 // DP se elige del catálogo de Documentos por pagar; LQ (liquidación) aún no tiene catálogo: se digita.
@@ -156,18 +157,18 @@ export function construirFilaLiquidacion(form, item) {
 const listaDe = (form) => (form.prefijo === 'LQ' ? 'liquidaciones' : 'docsPorPagar');
 const construirFila = (form, item) => (form.prefijo === 'LQ' ? construirFilaLiquidacion(form, item) : construirFilaDocPagar(form, item));
 
-/** Agrega una fila al final de la lista del prefijo (DP o LQ; item = siguiente). Anulado → igual. */
+/** Agrega una fila al final de la lista del prefijo (DP o LQ; item = siguiente). Anulado o contabilizado → igual. */
 export function agregarFilaDocPagar(comprobante, form) {
-  if (comprobante.estado === 'anulado') return comprobante;
+  if (!admiteCambios(comprobante)) return comprobante;
   const lista = listaDe(form);
   const fila = construirFila(form, comprobante[lista].length + 1);
   return { ...comprobante, [lista]: [...comprobante[lista], fila] };
 }
 
-/** Reemplaza la fila `item` de la lista del prefijo. Anulado o item inexistente → igual. */
+/** Reemplaza la fila `item` de la lista del prefijo. Anulado, contabilizado o item inexistente → igual. */
 export function reemplazarFilaDocPagar(comprobante, item, form) {
   const lista = listaDe(form);
-  if (comprobante.estado === 'anulado' || !comprobante[lista].some((f) => f.item === item)) return comprobante;
+  if (!admiteCambios(comprobante) || !comprobante[lista].some((f) => f.item === item)) return comprobante;
   return {
     ...comprobante,
     [lista]: comprobante[lista].map((f) => (f.item === item ? construirFila(form, item) : f)),

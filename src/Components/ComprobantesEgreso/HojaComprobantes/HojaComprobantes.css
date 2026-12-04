@@ -1,0 +1,32 @@
+/* Hoja imprimible: oculta en pantalla; al imprimir es lo único visible (colores fijos, papel blanco). */
+.ce-print-root{display:none;}
+
+@media print{
+  @page{margin:14mm;}
+  body > *:not(.ce-print-root){display:none !important;}
+  .ce-print-root{display:block;color:#000;background:#fff;}
+
+  .ce-hoja{break-after:page;page-break-after:always;}
+  .ce-hoja:last-child{break-after:auto;page-break-after:auto;}
+
+  .ce-hoja-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:12px;}
+  .ce-hoja-head h1{margin:0;font-size:var(--fs-xl);font-weight:var(--fw-semibold);}
+  .ce-hoja-estado{font-size:var(--fs-sm);font-weight:var(--fw-semibold);text-transform:uppercase;}
+
+  .ce-hoja-datos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 16px;margin:0 0 16px;}
+  .ce-hoja-datos div{display:flex;flex-direction:column;gap:2px;min-width:0;}
+  .ce-hoja-datos .ce-hoja-ancho{grid-column:1 / -1;}
+  .ce-hoja-datos dt,.ce-hoja-totales dt{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:#444;}
+  .ce-hoja-datos dd,.ce-hoja-totales dd{margin:0;font-size:var(--fs-base);font-weight:var(--fw-medium);}
+
+  .ce-hoja-seccion{margin-bottom:14px;break-inside:avoid;}
+  .ce-hoja-seccion h2{margin:0 0 4px;font-size:var(--fs-base);font-weight:var(--fw-semibold);}
+  .ce-hoja table{width:100%;border-collapse:collapse;font-size:var(--fs-sm);}
+  .ce-hoja th{text-align:left;font-weight:var(--fw-semibold);border-bottom:1px solid #000;padding:4px 6px;}
+  .ce-hoja td{border-bottom:1px solid #ccc;padding:4px 6px;}
+  .ce-hoja .ce-hoja-num{text-align:right;font-variant-numeric:tabular-nums;}
+
+  .ce-hoja-totales{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 16px;margin:16px 0 0;padding-top:8px;border-top:2px solid #000;}
+  .ce-hoja-totales div{display:flex;flex-direction:column;gap:2px;}
+  .ce-hoja-totales .ce-hoja-total dd{font-weight:var(--fw-bold);}
+}
