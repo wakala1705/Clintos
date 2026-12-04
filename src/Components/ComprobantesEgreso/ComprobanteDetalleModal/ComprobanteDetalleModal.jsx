@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect } from 'react';
-import { LuFileText, LuPrinter } from 'react-icons/lu';
+import { LuFileText, LuPencil, LuPlus, LuPrinter } from 'react-icons/lu';
 import './ComprobanteDetalleModal.css';
 import Badge from '@/Components/Badge/Badge';
 import Button from '@/Components/Button/Button';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import ComprobanteDetalle from '../ComprobanteDetalle/ComprobanteDetalle';
+import { admiteCambios, motivoSinCambios } from '@/hooks/ComprobantesEgreso/estados';
 import { ESTADO_LABEL, ESTADO_TONE } from '@/hooks/ComprobantesEgreso/mockComprobantes';
 
 // Modal de "Ver detalle" del modo Lista (en el modo Dividida el mismo contenido
@@ -23,6 +24,8 @@ export default function ComprobanteDetalleModal({ comprobante, onClose, onAccion
 
   if (!comprobante) return null;
 
+  const sinCambios = !admiteCambios(comprobante);
+
   return (
     <div className="modal-overlay" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal-card ce-detalle-modal" role="dialog" aria-modal="true" aria-labelledby="ce-detalle-modal-title">
@@ -31,7 +34,7 @@ export default function ComprobanteDetalleModal({ comprobante, onClose, onAccion
           tone="primary"
           title={`Comprobante ${comprobante.numero}`}
           titleId="ce-detalle-modal-title"
-          trailing={<Badge tone={ESTADO_TONE[comprobante.estado]}>{ESTADO_LABEL[comprobante.estado]}</Badge>}
+          titleAdornment={<Badge tone={ESTADO_TONE[comprobante.estado]}>{ESTADO_LABEL[comprobante.estado]}</Badge>}
           onClose={onClose}
           closeLabel="Cerrar detalle"
           autoFocusClose
@@ -39,12 +42,13 @@ export default function ComprobanteDetalleModal({ comprobante, onClose, onAccion
         <div className="ce-detalle-modal-body">
           <ComprobanteDetalle
             comprobante={comprobante}
-            onNuevoDetalle={(c) => onAccion?.('nuevoDetalle', c)}
             onEditarDetalle={(c, detalle) => onAccion?.('editarDetalle', c, detalle)}
             onEliminarDetalle={(c, detalle) => onAccion?.('eliminarDetalle', c, detalle)}
           />
         </div>
         <div className="modal-footer">
+          <Button variant="secondary-accent" icon={LuPlus} disabled={sinCambios} title={motivoSinCambios(comprobante)} onClick={() => onAccion?.('nuevoDetalle', comprobante)}>Nuevo registro</Button>
+          <Button variant="secondary-accent" icon={LuPencil} disabled={sinCambios} title={motivoSinCambios(comprobante)} onClick={() => onAccion?.('editar', comprobante)}>Editar</Button>
           <Button variant="secondary-accent" icon={LuPrinter} onClick={() => onAccion?.('imprimir', comprobante)}>Imprimir</Button>
         </div>
       </div>

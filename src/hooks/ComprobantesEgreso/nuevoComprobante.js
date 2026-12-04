@@ -63,6 +63,49 @@ export function formularioInicial(hoy, hora = '') {
 }
 
 /**
+ * Formulario precargado con los datos de un comprobante existente (modo edición).
+ * Lo que el comprobante no trae (p. ej. los de ejemplo) queda con su valor por defecto.
+ * @param {string} hoy  'YYYY-MM-DD' (respaldo si el comprobante no trae fecha)
+ */
+export function formularioDesdeComprobante(c, hoy, hora = '') {
+  const base = formularioInicial(c.fecha || hoy, c.hora || hora);
+  const postfechado = c.chePostf === 1;
+  return {
+    ...base,
+    idSede: c.sede ?? base.idSede,
+    dependencia: c.dependencia || base.dependencia,
+    cia: c.cia ?? base.cia,
+    cCosto: c.cCosto ?? '',
+    referencia: c.referencia ?? '',
+    ctaDesembolso: String(c.ctaDesembolso ?? ''),
+    proChq: c.proChq ?? '',
+    pagoElectronico: c.pagoElectronico ? 'Sí' : 'No',
+    noCheque: String(c.noCheque ?? 0),
+    tipoOperacion: c.tipoOperacion ?? '',
+    cntDestino: c.cntDestino ?? '',
+    idTercero: String(c.idTercero ?? ''),
+    razonSocial: c.razonSocial ?? '',
+    idTerceroContable: String(c.idTerceroContable || c.idTercero || ''),
+    razonSocialContable: c.razonSocialContable || c.razonSocial || '',
+    concepto: c.concepto ?? '',
+    chequePostfechado: postfechado,
+    fechaPago: postfechado ? (c.fechaPago ?? '') : '',
+    prefijoTrans: c.prefijoTrans ?? '',
+    idTrans: c.idTrans ?? '',
+    observaciones: c.observaciones ?? '',
+  };
+}
+
+/** Comprobante existente con los campos del formulario ya validado; conserva número, estado y detalle. */
+export function actualizarComprobante(c, f) {
+  const { numero, estado, liquidaciones, docsPorPagar, facturas, detalleDocs, pagosTerceros, apertura, controlCP } = c;
+  return {
+    ...construirComprobante(f, numero),
+    estado, liquidaciones, docsPorPagar, facturas, detalleDocs, pagosTerceros, apertura, controlCP,
+  };
+}
+
+/**
  * Aplica el id de tercero digitado: trae su razón social y deja el tercero contable
  * igualado mientras el usuario no lo haya cambiado a mano.
  */
@@ -157,6 +200,8 @@ export function construirComprobante(f, numero) {
     idTerceroContable: f.idTerceroContable.trim(),
     razonSocialContable: f.razonSocialContable.trim(),
     hora: f.hora,
+    prefijoTrans: f.prefijoTrans.trim(),
+    idTrans: f.idTrans.trim(),
     observaciones: f.observaciones.trim(),
   };
 }

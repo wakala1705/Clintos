@@ -25,7 +25,7 @@ import {
   FORMULARIO_VACIO, agregarFilaDocPagar, claveDoc, formularioDesdeFila, reemplazarFilaDocPagar,
 } from '@/hooks/ComprobantesEgreso/detalleDocPagar';
 import { hoyISO } from '@/hooks/DocumentosPorPagar/formato';
-import { construirComprobante, siguienteNumero } from '@/hooks/ComprobantesEgreso/nuevoComprobante';
+import { actualizarComprobante, construirComprobante, siguienteNumero } from '@/hooks/ComprobantesEgreso/nuevoComprobante';
 import {
   SPLIT_RATIO_DEFAULT, setSplitRatio, setVistaModo, useSplitRatio, useVistaModo,
 } from '@/hooks/ComprobantesEgreso/vistaPrefs';
@@ -39,7 +39,7 @@ function clavesUsadas(c, { item, inicial }) {
 }
 
 const ACCION_TOAST = {
-  editar: (c) => `Editar el comprobante ${c.numero} (en desarrollo).`,
+  editado: (c) => `Comprobante ${c.numero} actualizado.`,
   anular: (c) => `Anular el comprobante ${c.numero} (en desarrollo).`,
   editarDetalle: (c, d) => `Editar el ítem ${d.fila.item} del comprobante ${c.numero} (en desarrollo).`,
   detalleGuardado: (c, item) => `Ítem ${item} guardado en el comprobante ${c.numero}.`,
@@ -70,6 +70,8 @@ export default function PagosCuentasPorPagar({ seccion }) {
   const [nuevoAbierto, setNuevoAbierto] = useState(false);
   // Hora de apertura del formulario (se fija al abrirlo, para el campo "Hora").
   const [horaNuevo, setHoraNuevo] = useState('');
+  // Comprobante abierto en el formulario en modo edición (null = ninguno).
+  const [editando, setEditando] = useState(null);
   // Comprobantes con filas del detalle eliminadas (numero → comprobante nuevo). Los datos
   // de ejemplo son constantes de módulo: el cambio se superpone en memoria, no los muta.
   const [editados, setEditados] = useState({});
@@ -137,6 +139,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
   // `detalle` = { tab, fila } en las acciones por fila del detalle.
   function handleAccion(accion, c, detalle) {
     if (accion === 'imprimir') setImprimir(c);
+    else if (accion === 'editar') setEditando(c);
     else if (accion === 'eliminarDetalle') setEliminar({ comprobante: c, ...detalle });
     else if (accion === 'nuevoDetalle') setFormDetalle({ comprobante: c, item: null, inicial: FORMULARIO_VACIO });
     else if (accion === 'editarDetalle' && detalle.fila.origen) {
@@ -182,6 +185,13 @@ export default function PagosCuentasPorPagar({ seccion }) {
     toast(`Comprobante ${nuevo.numero} guardado.`);
   }
 
+  function handleGuardarEdicion(form) {
+    const c = editando;
+    setEditados((e) => ({ ...e, [c.numero]: actualizarComprobante(e[c.numero] ?? c, form) }));
+    setEditando(null);
+    toast(ACCION_TOAST.editado(c));
+  }
+
   const lista = (
     <>
       <ComprobantesTable
@@ -213,7 +223,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
           <Button variant="secondary" icon={LuPrinter} disabled={!activo} title={activo ? undefined : 'Selecciona un comprobante en la vista dividida'} onClick={() => handleAccion('imprimir', activo)}>
             Imprimir
           </Button>
-          <Button variant="secondary" icon={LuPencil} disabled={!activo || !admiteCambios(activo)} title={activo ? motivoSinCambios(activo) : 'Selecciona un comprobante en la vista dividida'} onClick={() => toast(ACCION_TOAST.editar(activo))}>
+          <Button variant="secondary" icon={LuPencil} disabled={!activo || !admiteCambios(activo)} title={activo ? motivoSinCambios(activo) : 'Selecciona un comprobante en la vista dividida'} onClick={() => handleAccion('editar', activo)}>
             Editar
           </Button>
           <Button icon={LuPlus} onClick={abrirNuevo}>
@@ -287,6 +297,19 @@ export default function PagosCuentasPorPagar({ seccion }) {
           numero={siguienteNumero(todos)}
           onClose={() => setNuevoAbierto(false)}
           onGuardar={handleGuardarNuevo}
+          onAviso={toast}
+        />
+      )}
+
+      {editando && (
+        <NuevoComprobanteModal
+          key={editando.numero}
+          comprobante={editando}
+          hoy={hoy}
+          hora={horaNuevo}
+          numero={editando.numero}
+          onClose={() => setEditando(null)}
+          onGuardar={handleGuardarEdicion}
           onAviso={toast}
         />
       )}

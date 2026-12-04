@@ -179,7 +179,7 @@ export default function ComprobanteDetalle({
         value={tab}
         onChange={setTab}
         ariaLabel="Detalle del comprobante"
-        trailing={(
+        trailing={onNuevoDetalle && (
           <Button
             size="sm"
             icon={LuPlus}

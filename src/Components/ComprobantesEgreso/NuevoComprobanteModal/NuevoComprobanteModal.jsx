@@ -13,8 +13,9 @@ import DescartarDocumentoModal from '@/Components/DocumentosPorPagar/DescartarDo
 import {
   CONCEPTO_OPTIONS, CUENTA_OPTIONS, DEPENDENCIA_OPTIONS, PAGO_ELECTRONICO_OPTIONS, SEDE_FORM_OPTIONS,
   TIPO_OPERACION_OPTIONS, aplicarPostfechado, aplicarTercero, aplicarTerceroContable, datosCuenta,
-  formularioInicial, validarFormulario,
+  formularioDesdeComprobante, formularioInicial, validarFormulario,
 } from '@/hooks/ComprobantesEgreso/nuevoComprobante';
+import { ESTADO_LABEL } from '@/hooks/ComprobantesEgreso/mockComprobantes';
 
 const PASOS = [
   { value: 'general', label: 'General', sub: 'Sede, dependencia, centro de costo y concepto', campos: ['idSede', 'dependencia', 'cCosto', 'fecha', 'concepto'] },
@@ -48,11 +49,13 @@ function BotonBuscar({ label, onClick }) {
 // Observaciones) con riel lateral, como el de Nuevo documento por pagar. Reproduce los campos
 // del formulario legacy "Agregando CE". El padre lo monta solo mientras está abierto, así cada
 // apertura arranca limpia. `onGuardar` recibe el formulario ya validado.
-export default function NuevoComprobanteModal({ hoy, hora, numero, onClose, onGuardar, onAviso }) {
+// Con `comprobante` el mismo formulario abre en modo edición, precargado.
+export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, onClose, onGuardar, onAviso }) {
+  const edicion = !!comprobante;
   // Lo que aún no tiene catálogo propio: la lupa avisa en vez de no hacer nada.
   const buscador = (nombre) => () => onAviso?.(`Buscador de ${nombre} (próxima iteración).`);
 
-  const [inicial] = useState(() => formularioInicial(hoy, hora));
+  const [inicial] = useState(() => (comprobante ? formularioDesdeComprobante(comprobante, hoy, hora) : formularioInicial(hoy, hora)));
   const [form, setForm] = useState(inicial);
   const [tab, setTab] = useState('general');
   const [intentado, setIntentado] = useState(false);
@@ -335,7 +338,7 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, onClose, onGu
         </Campo>
 
         <Campo id="cf-estado" label="Estado" span={4}>
-          <input id="cf-estado" className="cf-input" value="Activo" readOnly />
+          <input id="cf-estado" className="cf-input" value={ESTADO_LABEL[comprobante?.estado ?? 'activo']} readOnly />
         </Campo>
       </div>
     </section>
@@ -374,7 +377,7 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, onClose, onGu
       <div className="modal-card cf-modal" role="dialog" aria-modal="true" aria-labelledby="cf-modal-title">
         <nav className="cf-rail" aria-label="Pasos del comprobante">
           <div className="cf-rail-header">
-            <div className="cf-eyebrow">Nuevo comprobante</div>
+            <div className="cf-eyebrow">{edicion ? 'Editar comprobante' : 'Nuevo comprobante'}</div>
             <h3 className="cf-rail-title" id="cf-modal-title">Comprobante de egreso</h3>
             <div className="cf-rail-sub">
               <LuFileText className="icon" aria-hidden="true" />
@@ -438,7 +441,7 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, onClose, onGu
               ? <Button variant="secondary" onClick={pedirCerrar}>Cancelar</Button>
               : <Button variant="secondary" icon={LuChevronLeft} onClick={() => ir(paso - 1)}>Atrás</Button>}
             {ultimo
-              ? <Button type="submit">Guardar comprobante</Button>
+              ? <Button type="submit">{edicion ? 'Guardar cambios' : 'Guardar comprobante'}</Button>
               : <Button type="submit">Continuar<LuArrowRight className="icon" aria-hidden="true" /></Button>}
           </div>
         </form>
@@ -452,7 +455,7 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, onClose, onGu
 
         {saliendo && (
           <DescartarDocumentoModal
-            titulo="¿Descartar este comprobante?"
+            titulo={edicion ? '¿Descartar los cambios?' : '¿Descartar este comprobante?'}
             onSeguir={() => setSaliendo(false)}
             onDescartar={onClose}
           />
