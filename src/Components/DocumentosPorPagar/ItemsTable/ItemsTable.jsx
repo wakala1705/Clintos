@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { LuInbox, LuPlus } from 'react-icons/lu';
+import { LuInbox, LuPencil, LuTrash2 } from 'react-icons/lu';
 import './ItemsTable.css';
-import Button from '@/Components/Button/Button';
 import { calcularItem } from '@/hooks/DocumentosPorPagar/calculos';
 import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 
@@ -18,12 +17,11 @@ function Fila({ label, value }) {
   );
 }
 
-function SinItems({ onAgregar }) {
+function SinItems() {
   return (
     <div className="dpp-empty" role="status">
       <LuInbox className="icon" aria-hidden="true" />
       <p>Este documento no tiene detalles asociados</p>
-      {onAgregar && <Button variant="outline" size="sm" icon={LuPlus} onClick={onAgregar}>Agregar detalle</Button>}
     </div>
   );
 }
@@ -32,10 +30,13 @@ function SinItems({ onAgregar }) {
 // - sin `conPanel` (modo Dividida, donde hay poco alto): una sola tabla ancha con
 //   todos los valores de cada ítem en una fila (scroll lateral si hace falta).
 // - con `conPanel` (modal de detalle): tabla compacta + panel "Ítem seleccionado".
-// `onAgregar` (solo borradores): muestra "Agregar ítems" en el estado vacío.
-export default function ItemsTable({ items, conPanel = false, onAgregar }) {
-  if (items.length === 0) return <SinItems onAgregar={onAgregar} />;
-  return conPanel ? <ItemsConPanel items={items} /> : <ItemsTablaAncha items={items} />;
+// `onEditar(item)` / `onEliminar(item)` (solo borradores, solo con panel): agregan la
+// columna "Acciones" con un botón de cada uno por fila.
+export default function ItemsTable({ items, conPanel = false, onEditar, onEliminar }) {
+  if (items.length === 0) return <SinItems />;
+  return conPanel
+    ? <ItemsConPanel items={items} onEditar={onEditar} onEliminar={onEliminar} />
+    : <ItemsTablaAncha items={items} />;
 }
 
 function ItemsTablaAncha({ items }) {
@@ -104,13 +105,16 @@ function ItemsTablaAncha({ items }) {
 // descuento, retenciones, sobretasa) y los datos contables. Clic o Enter/Espacio
 // en una fila la elige; por defecto, el primer ítem. Misma idea que el detalle de
 // Facturas.
-function ItemsConPanel({ items }) {
+function ItemsConPanel({ items, onEditar, onEliminar }) {
+  const conAcciones = Boolean(onEditar || onEliminar);
   const [seleccionadoId, setSeleccionadoId] = useState(null);
 
   const seleccionado = items.find((it) => it.item === seleccionadoId) ?? items[0];
   const c = calcularItem(seleccionado);
 
   function onKeyDown(e, id) {
+    // Enter/Espacio sobre un botón de la fila lo activa a él, no selecciona la fila.
+    if (e.target !== e.currentTarget) return;
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       setSeleccionadoId(id);
@@ -128,6 +132,7 @@ function ItemsConPanel({ items }) {
               <th>Detalle</th>
               <th className="dpp-num">Valor neto</th>
               <th className="dpp-num">Total neto</th>
+              {conAcciones && <th className="dpp-acciones-th">Acciones</th>}
             </tr>
           </thead>
           <tbody>
@@ -153,6 +158,22 @@ function ItemsConPanel({ items }) {
                   <td><span className="dpp-ellipsis" title={it.detalle}>{it.detalle}</span></td>
                   <td className="dpp-num">{formatMoneda(calc.neto)}</td>
                   <td className="dpp-num dpp-strong">{formatMoneda(calc.total)}</td>
+                  {conAcciones && (
+                    <td className="dpp-acciones-td">
+                      <div className="dpp-acciones">
+                        {onEditar && (
+                          <button type="button" className="dpp-acc-btn" aria-label={`Editar ítem ${it.item}`} title="Editar" onClick={(e) => { e.stopPropagation(); onEditar(it); }}>
+                            <LuPencil className="icon" aria-hidden="true" />
+                          </button>
+                        )}
+                        {onEliminar && (
+                          <button type="button" className="dpp-acc-btn dpp-acc-btn-danger" aria-label={`Eliminar ítem ${it.item}`} title="Eliminar" onClick={(e) => { e.stopPropagation(); onEliminar(it); }}>
+                            <LuTrash2 className="icon" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  )}
                 </tr>
               );
             })}

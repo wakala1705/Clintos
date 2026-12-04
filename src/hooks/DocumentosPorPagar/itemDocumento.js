@@ -158,3 +158,39 @@ export function construirItem(form, numeroItem) {
     idImportacion: form.idImportacion,
   };
 }
+
+/** Código de un tipo de impuesto a partir de su porcentaje ('00' si no coincide). */
+const codigoDePct = (tipos, pct) => Object.keys(tipos).find((k) => tipos[k] === pct) ?? '00';
+
+/** Formulario precargado con un ítem existente (inverso de construirItem). */
+export function formDesdeItem(item, doc = {}) {
+  const idTercero = item.idTercero ?? doc.idTercero ?? '';
+  return {
+    ...itemInicial(doc),
+    idSede: doc.sede ?? '01',
+    cia: item.cia ?? '01',
+    cCosto: item.cCosto ?? '',
+    codGasto: item.codGasto ?? '',
+    esDiferido: Boolean(item.diferido),
+    codDiferido: item.codDiferido ?? '',
+    manejoActivoFijo: Boolean(item.noActivo),
+    noActivo: item.noActivo ?? '',
+    noAdicion: item.noAdicion ?? '',
+    idTercero,
+    ...datosTercero(idTercero),
+    idImportacion: item.idImportacion ?? 'NA',
+    valorNeto: item.valorNeto ? String(item.valorNeto) : '',
+    tipoIva: codigoDePct(TIPOS_IVA, item.ivaPct ?? 0),
+    tipoRtfn: codigoDePct(TIPOS_RETEFUENTE, item.retefuentePct ?? 0),
+    tipoRtcree: codigoDePct(TIPOS_RETECREE, item.retecreePct ?? 0),
+    descuento: item.descuento ? String(item.descuento) : '',
+  };
+}
+
+/** Lista nueva con el ítem de ese número reemplazado (conserva los campos que el formulario no toca). */
+export const reemplazarItem = (items, nuevo) => items.map((it) => (it.item === nuevo.item ? { ...it, ...nuevo } : it));
+
+/** Lista nueva sin ese ítem y con los restantes renumerados desde 1. */
+export const quitarItem = (items, numero) => items
+  .filter((it) => it.item !== numero)
+  .map((it, i) => ({ ...it, item: i + 1 }));

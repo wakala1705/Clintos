@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  aNumero, aplicarTerceroItem, calcularForm, construirItem, filtrarGastos, itemInicial, validarItem,
+  aNumero, aplicarTerceroItem, calcularForm, construirItem, filtrarGastos, formDesdeItem, itemInicial,
+  quitarItem, reemplazarItem, validarItem,
 } from '../itemDocumento.js';
 
 const valido = () => ({
@@ -56,4 +57,24 @@ test('construye el ítem con la forma del catálogo', () => {
   assert.equal(it.gasto, 'Mantenimiento Construcciones y Edificaciones (compras)');
   assert.equal(it.ivaPct, 19);
   assert.equal(it.valorNeto, 750000);
+});
+
+test('formDesdeItem es el inverso de construirItem', () => {
+  const item = construirItem(valido(), 3);
+  const form = formDesdeItem(item, { cCosto: '01' });
+  assert.deepEqual(validarItem(form), {});
+  assert.deepEqual(construirItem(form, 3), item);
+});
+
+test('reemplazarItem cambia solo ese número y conserva campos extra', () => {
+  const lista = [{ item: 1, a: 1, extra: 'x' }, { item: 2, a: 2 }];
+  const r = reemplazarItem(lista, { item: 1, a: 9 });
+  assert.deepEqual(r, [{ item: 1, a: 9, extra: 'x' }, { item: 2, a: 2 }]);
+  assert.equal(lista[0].a, 1);
+});
+
+test('quitarItem renumera desde 1 sin mutar', () => {
+  const lista = [{ item: 1 }, { item: 2 }, { item: 3 }];
+  assert.deepEqual(quitarItem(lista, 2), [{ item: 1 }, { item: 2 }]);
+  assert.equal(lista.length, 3);
 });

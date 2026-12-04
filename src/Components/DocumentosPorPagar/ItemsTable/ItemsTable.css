@@ -32,3 +32,18 @@
 .dpp-item-total strong{font-size:var(--fs-lg);font-weight:var(--fw-bold);color:var(--primary);font-variant-numeric:tabular-nums;}
 
 .dpp-item-panel-section{font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-900);margin-bottom:6px;}
+
+/* Columna de acciones (editar / eliminar) al final de cada fila. */
+.dpp-acciones-th{text-align:center;width:1%;white-space:nowrap;}
+.dpp-acciones-td{width:1%;white-space:nowrap;}
+.dpp-acciones{display:flex;align-items:center;justify-content:center;gap:4px;}
+.dpp-acc-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:var(--dropdown-trigger-size);height:var(--dropdown-trigger-size);padding:0;
+  background:transparent;border:0;border-radius:var(--dropdown-trigger-radius);
+  color:var(--ink-500);cursor:pointer;transition:background .15s,color .15s;
+}
+.dpp-acc-btn .icon{width:var(--dropdown-icon-size);height:var(--dropdown-icon-size);}
+.dpp-acc-btn:hover{background:var(--gray-bg);color:var(--ink-900);}
+.dpp-acc-btn-danger:hover{background:var(--red-bg);color:var(--red);}
+.dpp-acc-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}

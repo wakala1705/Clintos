@@ -10,8 +10,8 @@ import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import {
   ACTIVOS, ADICIONES, CODIGOS_DIFERIDO, IMPORTACIONES, IVA_OPTIONS, RETECREE_OPTIONS, RETEFUENTE_OPTIONS,
-  SEDE_ITEM_OPTIONS, aNumero, aplicarTerceroItem, calcularForm, construirItem, filtrarGastos, gastoPorCodigo,
-  itemInicial, validarItem,
+  SEDE_ITEM_OPTIONS, aNumero, aplicarTerceroItem, calcularForm, construirItem, filtrarGastos, formDesdeItem,
+  gastoPorCodigo, itemInicial, validarItem,
 } from '@/hooks/DocumentosPorPagar/itemDocumento';
 
 // Campo: etiqueta arriba, control y mensaje de error. `span` = columnas de 12.
@@ -74,9 +74,10 @@ function InputMoneda({ id, value, onChange, invalid }) {
 // gasta y a quién (los datos de catálogo, en franjas de solo lectura); a la derecha, fijo,
 // los valores con su Total neto. El padre lo monta solo mientras está abierto;
 // `onGuardar` recibe el ítem ya construido (con su número).
-export default function ItemDocumentoModal({ documento, onClose, onGuardar, onAviso }) {
-  const numeroItem = documento.items.length + 1;
-  const [form, setForm] = useState(() => itemInicial(documento));
+// `item` (opcional): ítem existente que se edita; sin él, se agrega uno nuevo al final.
+export default function ItemDocumentoModal({ documento, item, onClose, onGuardar, onAviso }) {
+  const numeroItem = item ? item.item : documento.items.length + 1;
+  const [form, setForm] = useState(() => (item ? formDesdeItem(item, documento) : itemInicial(documento)));
   const [intentado, setIntentado] = useState(false);
   const [buscandoTercero, setBuscandoTercero] = useState(false);
   const bodyRef = useRef(null);
@@ -308,7 +309,7 @@ export default function ItemDocumentoModal({ documento, onClose, onGuardar, onAv
 
         <div className="modal-footer">
           <Button variant="secondary" onClick={onClose}>Cancelar</Button>
-          <Button type="submit">Agregar ítem</Button>
+          <Button type="submit">Confirmar</Button>
         </div>
 
         {buscandoTercero && (

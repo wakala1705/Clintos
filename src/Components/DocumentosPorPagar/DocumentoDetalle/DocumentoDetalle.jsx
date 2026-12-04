@@ -1,14 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { LuFileSearch } from 'react-icons/lu';
+import { LuFileSearch, LuPlus } from 'react-icons/lu';
 import './DocumentoDetalle.css';
 import Badge from '@/Components/Badge/Badge';
-import ChipFilter from '@/Components/ChipFilter/ChipFilter';
+import Button from '@/Components/Button/Button';
+import Tabs from '@/Components/Tabs/Tabs';
 import ItemsTable from '../ItemsTable/ItemsTable';
 import PagosTable from '../PagosTable/PagosTable';
 import TotalesStrip from '../TotalesStrip/TotalesStrip';
 import { calcularTotales } from '@/hooks/DocumentosPorPagar/calculos';
+import { formatFecha } from '@/hooks/DocumentosPorPagar/formato';
 
 // Detalle del documento seleccionado: banda con tercero y concepto, pestañas
 // (ítems / comprobantes de egreso / egreso de caja menor) y franja de totales.
@@ -16,7 +18,10 @@ import { calcularTotales } from '@/hooks/DocumentosPorPagar/calculos';
 // "Ítems" al cambiar de documento.
 // `itemsConPanel`: los ítems se muestran con el panel de desglose a la derecha
 // (modal); sin él, en una tabla ancha de una fila por ítem (modo Dividida).
-export default function DocumentoDetalle({ documento, itemsConPanel = false, onAgregarItems }) {
+// `conDatosDocumento`: agrega a la banda el tipo, número y fecha del documento
+// (el modal los muestra ahí en vez de como subtítulo del encabezado).
+// `onAgregarItems` (solo borradores): botón "Agregar detalle" a la derecha de las pestañas.
+export default function DocumentoDetalle({ documento, itemsConPanel = false, conDatosDocumento = false, onAgregarItems, onEditarItem, onEliminarItem }) {
   const [tab, setTab] = useState('items');
 
   if (!documento) {
@@ -37,6 +42,14 @@ export default function DocumentoDetalle({ documento, itemsConPanel = false, onA
   return (
     <>
       <div className="dpp-detalle-banda">
+        {conDatosDocumento && (
+          <div className="dpp-detalle-dato">
+            <span className="dpp-detalle-label">Documento</span>
+            <span className="dpp-detalle-valor">
+              {`${documento.tipoDoc} N° ${documento.noDocumento} · ${formatFecha(documento.fecha)}`}
+            </span>
+          </div>
+        )}
         <div className="dpp-detalle-dato">
           <span className="dpp-detalle-label">Razón social</span>
           <span className="dpp-detalle-valor">{documento.razonSocial}</span>
@@ -50,23 +63,14 @@ export default function DocumentoDetalle({ documento, itemsConPanel = false, onA
         )}
       </div>
 
-      <div className="chip-group dpp-detalle-tabs" role="tablist" aria-label="Detalle del documento">
-        {tabs.map((t) => (
-          <ChipFilter
-            key={t.value}
-            role="tab"
-            aria-selected={tab === t.value}
-            active={tab === t.value}
-            count={t.count}
-            onClick={() => setTab(t.value)}
-          >
-            {t.label}
-          </ChipFilter>
-        ))}
-      </div>
+      <Tabs tabs={tabs} value={tab} onChange={setTab} ariaLabel="Detalle del documento"
+        trailing={onAgregarItems && (
+          <Button variant="secondary-accent" size="sm" icon={LuPlus} onClick={onAgregarItems}>Agregar detalle</Button>
+        )}
+      />
 
       <div className="dpp-detalle-panel" role="tabpanel">
-        {tab === 'items' && <ItemsTable items={documento.items} conPanel={itemsConPanel} onAgregar={onAgregarItems} />}
+        {tab === 'items' && <ItemsTable items={documento.items} conPanel={itemsConPanel} onEditar={onEditarItem} onEliminar={onEliminarItem} />}
         {tab === 'comprobantes' && <PagosTable variante="comprobantes" filas={documento.comprobantes} />}
         {tab === 'cajaMenor' && <PagosTable variante="cajaMenor" filas={documento.cajaMenor} />}
       </div>

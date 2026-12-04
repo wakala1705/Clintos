@@ -7,7 +7,6 @@ import Badge from '@/Components/Badge/Badge';
 import Button from '@/Components/Button/Button';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import DocumentoDetalle from '../DocumentoDetalle/DocumentoDetalle';
-import { formatFecha } from '@/hooks/DocumentosPorPagar/formato';
 import { ESTADO_LABEL, ESTADO_TONE } from '@/hooks/DocumentosPorPagar/mockCatalogo';
 
 // Modal de "Ver detalle" del modo Lista (en el modo Dividida el mismo contenido
@@ -35,7 +34,6 @@ export default function DocumentoDetalleModal({ documento, onClose, onAccion }) 
           tone="primary"
           title={`Documento ${documento.numero}`}
           titleId="dpp-detalle-modal-title"
-          subtitle={`${documento.tipoDoc} N° ${documento.noDocumento} · ${formatFecha(documento.fecha)}`}
           trailing={<Badge tone={ESTADO_TONE[documento.estado]}>{ESTADO_LABEL[documento.estado]}</Badge>}
           onClose={onClose}
           closeLabel="Cerrar detalle"
@@ -45,13 +43,16 @@ export default function DocumentoDetalleModal({ documento, onClose, onAccion }) 
           <DocumentoDetalle
             documento={documento}
             itemsConPanel
+            conDatosDocumento
             onAgregarItems={esBorrador ? () => onAccion?.('agregarItems', documento) : undefined}
+            onEditarItem={esBorrador ? (it) => onAccion?.('editarItem', documento, it) : undefined}
+            onEliminarItem={esBorrador ? (it) => onAccion?.('eliminarItem', documento, it) : undefined}
           />
         </div>
-        <div className="modal-footer">
-          <Button variant="secondary" onClick={onClose}>Cerrar</Button>
-          {esBorrador && (
+        {esBorrador && (
+          <div className="modal-footer">
             <Button
+              variant="secondary-accent"
               icon={LuPrinter}
               disabled={documento.items.length === 0}
               title={documento.items.length === 0 ? 'Agrega al menos un detalle para imprimir' : undefined}
@@ -59,8 +60,11 @@ export default function DocumentoDetalleModal({ documento, onClose, onAccion }) 
             >
               Imprimir
             </Button>
-          )}
-        </div>
+            <Button onClick={() => { onAccion?.('confirmar', documento); onClose(); }}>
+              Confirmar
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,0 +1,34 @@
+/* Pestañas planas estilo panel de VS Code. Solo consume tokens de la feature. */
+.ui-tabs{
+  display:flex;align-items:flex-end;gap:8px;flex-shrink:0;
+  padding:8px 16px 0;background:var(--bg);border-bottom:1px solid var(--border);
+  /* Espacio entre la fila de pestañas y el contenido (panel). */
+  margin-bottom:var(--space-3,12px);
+}
+.ui-tabs-list{display:flex;align-items:flex-end;gap:2px;min-width:0;}
+.ui-tab{
+  position:relative;display:inline-flex;align-items:center;gap:6px;
+  padding:8px 14px;margin-bottom:-1px;
+  background:transparent;border:1px solid transparent;border-bottom:0;
+  border-radius:8px 8px 0 0;cursor:pointer;white-space:nowrap;
+  font:inherit;font-size:var(--fs-base);font-weight:var(--fw-medium);color:var(--ink-500);
+  transition:background .15s,color .15s;
+}
+.ui-tab:hover{background:var(--gray-bg);color:var(--ink-900);}
+.ui-tab:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
+.ui-tab[aria-selected="true"]{
+  background:var(--surface);color:var(--primary-dark);
+  border-color:var(--border);
+}
+.ui-tab-count{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--ink-500);}
+.ui-tab[aria-selected="true"] .ui-tab-count{color:inherit;}
+/* Divisor entre pestañas; se oculta junto a la activa y tras la última. */
+.ui-tab::after{
+  content:"";position:absolute;right:-2px;top:50%;height:16px;width:1px;
+  margin-top:-8px;background:var(--border);
+}
+.ui-tab[aria-selected="true"]::after,
+.ui-tab:has(+ .ui-tab[aria-selected="true"])::after,
+.ui-tab:last-child::after{display:none;}
+/* Acción a la derecha de la fila, centrada respecto a las pestañas. */
+.ui-tabs-trailing{margin-left:auto;margin-bottom:6px;display:flex;align-items:center;}

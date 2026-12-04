@@ -12,6 +12,8 @@ import DocumentoDetalle from '../DocumentoDetalle/DocumentoDetalle';
 import DocumentoDetalleModal from '../DocumentoDetalleModal/DocumentoDetalleModal';
 import NuevoDocumentoModal from '../NuevoDocumentoModal/NuevoDocumentoModal';
 import ItemDocumentoModal from '../ItemDocumentoModal/ItemDocumentoModal';
+import ConfirmarEliminarItemModal from '../ConfirmarEliminarItemModal/ConfirmarEliminarItemModal';
+import { quitarItem, reemplazarItem } from '@/hooks/DocumentosPorPagar/itemDocumento';
 import { DOCUMENTOS } from '@/hooks/DocumentosPorPagar/mockCatalogo';
 import {
   ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, filtrarDocumentos,
@@ -24,6 +26,7 @@ import {
 
 const ACCION_TOAST = {
   imprimir: (d) => `Imprimir el documento ${d.numero} (en desarrollo).`,
+  confirmar: (d) => `Confirmar el documento ${d.numero} (en desarrollo).`,
   anular: (d) => `Anular el documento ${d.numero} (en desarrollo).`,
 };
 
@@ -40,9 +43,14 @@ export default function CatalogoDocumentos({ seccion }) {
   const avisoTimer = useRef(null);
   const [seleccionadoId, setSeleccionadoId] = useState(null);
   const [detalleNumero, setDetalleNumero] = useState(null);
-  // Ítems agregados en esta sesión a borradores (por número de documento); sin backend, en memoria.
-  const [itemsExtra, setItemsExtra] = useState({});
+  // Lista de ítems de los borradores que se modificaron en esta sesión (agregar, editar o
+  // eliminar), por número de documento; sin backend, en memoria. Reemplaza la del mock.
+  const [itemsPorDoc, setItemsPorDoc] = useState({});
   const [itemDocNumero, setItemDocNumero] = useState(null);
+  // Ítem que se edita en ItemDocumentoModal (null = agregar uno nuevo).
+  const [itemEditando, setItemEditando] = useState(null);
+  // Ítem pendiente de confirmar su eliminación: { numero, item }.
+  const [eliminar, setEliminar] = useState(null);
   // Borradores creados en esta sesión (sin backend: viven solo en memoria).
   const [creados, setCreados] = useState([]);
   const [nuevoAbierto, setNuevoAbierto] = useState(false);
@@ -53,11 +61,12 @@ export default function CatalogoDocumentos({ seccion }) {
   const [hoy] = useState(hoyISO);
 
   const todos = useMemo(
-    () => [...creados, ...DOCUMENTOS].map((d) => (itemsExtra[d.numero] ? { ...d, items: [...d.items, ...itemsExtra[d.numero]] } : d)),
-    [creados, itemsExtra],
+    () => [...creados, ...DOCUMENTOS].map((d) => (itemsPorDoc[d.numero] ? { ...d, items: itemsPorDoc[d.numero] } : d)),
+    [creados, itemsPorDoc],
   );
   const detalleDoc = todos.find((d) => d.numero === detalleNumero) ?? null;
   const itemDoc = todos.find((d) => d.numero === itemDocNumero) ?? null;
+  const eliminarDoc = todos.find((d) => d.numero === eliminar?.numero) ?? null;
 
   // Conteos de los chips de estado: respetan el resto de filtros activos.
   const counts = useMemo(() => {
@@ -106,10 +115,41 @@ export default function CatalogoDocumentos({ seccion }) {
     toast(`Documento ${nuevo.numero} guardado como borrador.`);
   }
 
-  function handleGuardarItem(item) {
-    setItemsExtra((m) => ({ ...m, [itemDocNumero]: [...(m[itemDocNumero] ?? []), item] }));
+  function cerrarItemModal() {
     setItemDocNumero(null);
-    toast(`Ítem ${item.item} agregado al documento ${itemDocNumero}.`);
+    setItemEditando(null);
+  }
+
+  // Agrega el ítem nuevo al final, o reemplaza el que se estaba editando.
+  function handleGuardarItem(item) {
+    const editando = Boolean(itemEditando);
+    setItemsPorDoc((m) => ({
+      ...m,
+      [itemDocNumero]: editando ? reemplazarItem(itemDoc.items, item) : [...itemDoc.items, item],
+    }));
+    cerrarItemModal();
+    toast(`Ítem ${item.item} ${editando ? 'actualizado en' : 'agregado al'} documento ${itemDocNumero}.`);
+  }
+
+  function handleEliminarItem(documento, item) {
+    setItemsPorDoc((m) => ({ ...m, [documento.numero]: quitarItem(documento.items, item.item) }));
+    setEliminar(null);
+    toast(`Ítem ${item.item} eliminado del documento ${documento.numero}.`);
+  }
+
+  // Acciones del modal de detalle que abren otro diálogo; el resto son avisos "en desarrollo".
+  function handleAccionDetalle(accion, d, item) {
+    if (accion === 'agregarItems') {
+      setItemEditando(null);
+      setItemDocNumero(d.numero);
+    } else if (accion === 'editarItem') {
+      setItemEditando(item);
+      setItemDocNumero(d.numero);
+    } else if (accion === 'eliminarItem') {
+      setEliminar({ numero: d.numero, item });
+    } else {
+      toast(ACCION_TOAST[accion](d));
+    }
   }
 
   const lista = (
@@ -183,17 +223,25 @@ export default function CatalogoDocumentos({ seccion }) {
       <DocumentoDetalleModal
         documento={detalleDoc}
         onClose={() => setDetalleNumero(null)}
-        onAccion={(accion, d) => (accion === 'agregarItems' ? setItemDocNumero(d.numero) : toast(ACCION_TOAST[accion](d)))}
+        onAccion={handleAccionDetalle}
       />
 
       {itemDoc && (
         <ItemDocumentoModal
           documento={itemDoc}
-          onClose={() => setItemDocNumero(null)}
+          item={itemEditando}
+          onClose={cerrarItemModal}
           onGuardar={handleGuardarItem}
           onAviso={toast}
         />
       )}
+
+      <ConfirmarEliminarItemModal
+        documento={eliminarDoc}
+        item={eliminar?.item ?? null}
+        onConfirm={handleEliminarItem}
+        onClose={() => setEliminar(null)}
+      />
 
       <div className={`dpp-toast${aviso ? ' show' : ''}`} role="status" aria-live="polite">
         <span className="dpp-toast-dot" aria-hidden="true"></span>
