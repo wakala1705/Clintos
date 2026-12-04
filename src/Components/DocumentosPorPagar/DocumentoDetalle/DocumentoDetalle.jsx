@@ -1,10 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { LuFileSearch, LuPlus } from 'react-icons/lu';
+import { LuFileSearch } from 'react-icons/lu';
 import './DocumentoDetalle.css';
 import Badge from '@/Components/Badge/Badge';
-import Button from '@/Components/Button/Button';
 import Tabs from '@/Components/Tabs/Tabs';
 import ItemsTable from '../ItemsTable/ItemsTable';
 import PagosTable from '../PagosTable/PagosTable';
@@ -20,8 +19,7 @@ import { formatFecha } from '@/hooks/DocumentosPorPagar/formato';
 // (modal); sin él, en una tabla ancha de una fila por ítem (modo Dividida).
 // `conDatosDocumento`: agrega a la banda el tipo, número y fecha del documento
 // (el modal los muestra ahí en vez de como subtítulo del encabezado).
-// `onAgregarItems` (solo borradores): botón "Agregar detalle" a la derecha de las pestañas.
-export default function DocumentoDetalle({ documento, itemsConPanel = false, conDatosDocumento = false, onAgregarItems, onEditarItem, onEliminarItem }) {
+export default function DocumentoDetalle({ documento, itemsConPanel = false, conDatosDocumento = false, onEditarItem, onEliminarItem }) {
   const [tab, setTab] = useState('items');
 
   if (!documento) {
@@ -63,11 +61,7 @@ export default function DocumentoDetalle({ documento, itemsConPanel = false, con
         )}
       </div>
 
-      <Tabs tabs={tabs} value={tab} onChange={setTab} ariaLabel="Detalle del documento"
-        trailing={onAgregarItems && (
-          <Button variant="secondary-accent" size="sm" icon={LuPlus} onClick={onAgregarItems}>Agregar detalle</Button>
-        )}
-      />
+      <Tabs tabs={tabs} value={tab} onChange={setTab} ariaLabel="Detalle del documento" />
 
       <div className="dpp-detalle-panel" role="tabpanel">
         {tab === 'items' && <ItemsTable items={documento.items} conPanel={itemsConPanel} onEditar={onEditarItem} onEliminar={onEliminarItem} />}

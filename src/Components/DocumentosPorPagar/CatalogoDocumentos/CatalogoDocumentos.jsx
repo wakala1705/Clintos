@@ -19,7 +19,7 @@ import {
   ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, filtrarDocumentos,
 } from '@/hooks/DocumentosPorPagar/filtros';
 import { hoyISO } from '@/hooks/DocumentosPorPagar/formato';
-import { construirDocumento, siguienteNumero } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
+import { actualizarDocumento, construirDocumento, siguienteNumero } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
 import {
   SPLIT_RATIO_DEFAULT, setSplitRatio, setVistaModo, useSplitRatio, useVistaModo,
 } from '@/hooks/DocumentosPorPagar/vistaPrefs';
@@ -54,6 +54,9 @@ export default function CatalogoDocumentos({ seccion }) {
   // Borradores creados en esta sesión (sin backend: viven solo en memoria).
   const [creados, setCreados] = useState([]);
   const [nuevoAbierto, setNuevoAbierto] = useState(false);
+  // Borradores editados en esta sesión, por número (reemplazan al original).
+  const [editados, setEditados] = useState({});
+  const [editarNumero, setEditarNumero] = useState(null);
   const modo = useVistaModo();
   const splitRatio = useSplitRatio();
   const dividida = modo === 'dividida';
@@ -61,9 +64,12 @@ export default function CatalogoDocumentos({ seccion }) {
   const [hoy] = useState(hoyISO);
 
   const todos = useMemo(
-    () => [...creados, ...DOCUMENTOS].map((d) => (itemsPorDoc[d.numero] ? { ...d, items: itemsPorDoc[d.numero] } : d)),
-    [creados, itemsPorDoc],
+    () => [...creados, ...DOCUMENTOS]
+      .map((d) => editados[d.numero] ?? d)
+      .map((d) => (itemsPorDoc[d.numero] ? { ...d, items: itemsPorDoc[d.numero] } : d)),
+    [creados, editados, itemsPorDoc],
   );
+  const editarDoc = todos.find((d) => d.numero === editarNumero) ?? null;
   const detalleDoc = todos.find((d) => d.numero === detalleNumero) ?? null;
   const itemDoc = todos.find((d) => d.numero === itemDocNumero) ?? null;
   const eliminarDoc = todos.find((d) => d.numero === eliminar?.numero) ?? null;
@@ -115,6 +121,12 @@ export default function CatalogoDocumentos({ seccion }) {
     toast(`Documento ${nuevo.numero} guardado como borrador.`);
   }
 
+  function handleGuardarEdicion(form) {
+    setEditados((m) => ({ ...m, [editarDoc.numero]: actualizarDocumento(editarDoc, form) }));
+    setEditarNumero(null);
+    toast(`Documento ${editarDoc.numero} actualizado.`);
+  }
+
   function cerrarItemModal() {
     setItemDocNumero(null);
     setItemEditando(null);
@@ -142,6 +154,8 @@ export default function CatalogoDocumentos({ seccion }) {
     if (accion === 'agregarItems') {
       setItemEditando(null);
       setItemDocNumero(d.numero);
+    } else if (accion === 'editar') {
+      setEditarNumero(d.numero);
     } else if (accion === 'editarItem') {
       setItemEditando(item);
       setItemDocNumero(d.numero);
@@ -225,6 +239,16 @@ export default function CatalogoDocumentos({ seccion }) {
         onClose={() => setDetalleNumero(null)}
         onAccion={handleAccionDetalle}
       />
+
+      {editarDoc && (
+        <NuevoDocumentoModal
+          hoy={hoy}
+          documento={editarDoc}
+          onClose={() => setEditarNumero(null)}
+          onGuardar={handleGuardarEdicion}
+          onAviso={toast}
+        />
+      )}
 
       {itemDoc && (
         <ItemDocumentoModal

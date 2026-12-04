@@ -92,3 +92,17 @@ test('construye un borrador sin ítems con los datos del formulario', () => {
   assert.equal(d.noDocumento, '1253');
   assert.ok(buscarTercero(d.idTercero));
 });
+
+test('editar: el formulario sale del documento y al guardar conserva número, estado e ítems', async () => {
+  const { formularioDesdeDocumento, actualizarDocumento } = await import('../nuevoDocumento.js');
+  const original = { ...construirDocumento(valido(), '0100075999'), items: [{ item: 1 }] };
+  const f = formularioDesdeDocumento(original, HOY);
+  assert.equal(f.noDocumento, '1253');
+  assert.equal(f.idTercero, '1067947228');
+  assert.deepEqual(validarFormulario(f), {});
+  const nuevo = actualizarDocumento(original, { ...f, noDocumento: '9999' });
+  assert.equal(nuevo.noDocumento, '9999');
+  assert.equal(nuevo.numero, '0100075999');
+  assert.equal(nuevo.estado, 'borrador');
+  assert.deepEqual(nuevo.items, [{ item: 1 }]);
+});

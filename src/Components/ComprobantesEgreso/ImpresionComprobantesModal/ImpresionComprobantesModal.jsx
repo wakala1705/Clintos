@@ -146,8 +146,8 @@ export default function ImpresionComprobantesModal({
         </div>
 
         <div className="modal-footer ip-footer">
-          <Button type="submit" icon={LuPrinter} disabled={imprimiendo}>Imprimir</Button>
           <Button variant="secondary" icon={LuLogOut} disabled={imprimiendo} onClick={onClose}>Salir</Button>
+          <Button type="submit" icon={LuPrinter} disabled={imprimiendo}>Imprimir</Button>
         </div>
       </form>
 

@@ -166,6 +166,8 @@ export default function PagosCuentasPorPagar({ seccion }) {
     ]));
     setUltimoImpreso(soloDigitos(hojas[hojas.length - 1].numero));
     setImprimir(null);
+    // Si se imprimió desde el modal de detalle, ese modal también se cierra.
+    setDetalleNumero(null);
     toast(`${hojas.length === 1 ? `Comprobante ${hojas[0].numero} enviado` : `${hojas.length} comprobantes enviados`} a impresión y contabilizado${hojas.length === 1 ? '' : 's'}.${porEmail ? ' El envío por email está en desarrollo.' : ''}`);
   }
 

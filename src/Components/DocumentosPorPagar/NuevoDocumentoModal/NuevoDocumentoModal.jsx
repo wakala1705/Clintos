@@ -12,7 +12,7 @@ import DatePicker from '@/Components/DatePicker/DatePicker';
 import FormSelect from '@/Components/FormSelect/FormSelect';
 import {
   CONCEPTO_OPTIONS, CUENTA_OPTIONS, SEDE_FORM_OPTIONS, TIPO_DOC_OPTIONS,
-  aplicarTercero, aplicarTerceroRtn, datosCuenta, formularioInicial, validarFormulario,
+  aplicarTercero, aplicarTerceroRtn, datosCuenta, formularioDesdeDocumento, formularioInicial, validarFormulario,
 } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
 
 // Campos del paso 1; el resto de los obligatorios son del paso 2. Observaciones no exige nada.
@@ -48,12 +48,14 @@ function BotonBuscar({ label, onClick, icon: Icon = LuSearch }) {
 // Modal "Nuevo documento": wizard de 3 pasos (Documento, Emisor, Observaciones) con riel
 // lateral y stepper, como el de nueva cita. Guarda un borrador sin ítems. El padre lo monta solo mientras está abierto,
 // así cada apertura arranca con un formulario limpio. `onGuardar` recibe el formulario
-// ya validado.
-export default function NuevoDocumentoModal({ hoy, onClose, onGuardar, onAviso }) {
+// ya validado. Con `documento` (un borrador existente) es el mismo formulario en modo
+// edición: precargado y con otros textos; `onGuardar` recibe el formulario para actualizarlo.
+export default function NuevoDocumentoModal({ hoy, documento = null, onClose, onGuardar, onAviso }) {
+  const edicion = Boolean(documento);
   // Cuando algo no tiene catálogo propio todavía, el botón de lupa avisa en vez de no hacer nada.
   const buscador = (nombre) => () => onAviso?.(`Buscador de ${nombre} (próxima iteración).`);
 
-  const [inicial] = useState(() => formularioInicial(hoy));
+  const [inicial] = useState(() => (documento ? formularioDesdeDocumento(documento, hoy) : formularioInicial(hoy)));
   const [form, setForm] = useState(inicial);
   const [tab, setTab] = useState('documento');
   const [intentado, setIntentado] = useState(false);
@@ -92,11 +94,13 @@ export default function NuevoDocumentoModal({ hoy, onClose, onGuardar, onAviso }
       if (e.key !== 'Escape' || saliendo) return;
       // Si hay un dropdown/calendario abierto, Escape es suyo.
       if (document.querySelector('.form-select-dropdown, .dp-panel, .cam-overlay')) return;
+      // Escape cierra solo este modal (capture: que no llegue al de detalle que está debajo).
+      e.stopPropagation();
       if (sucio) setSaliendo(true);
       else onClose();
     }
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown, true);
+    return () => document.removeEventListener('keydown', handleKeyDown, true);
   }, [sucio, saliendo, onClose]);
 
   // Espera al render con los mensajes, lleva la vista al primer error y le da el foco.
@@ -363,11 +367,11 @@ export default function NuevoDocumentoModal({ hoy, onClose, onGuardar, onAviso }
       <div className="modal-card nd-modal" role="dialog" aria-modal="true" aria-labelledby="nd-modal-title">
         <nav className="nd-rail" aria-label="Pasos del documento">
           <div className="nd-rail-header">
-            <div className="nd-eyebrow">Nuevo documento</div>
+            <div className="nd-eyebrow">{edicion ? 'Editar documento' : 'Nuevo documento'}</div>
             <h3 className="nd-rail-title" id="nd-modal-title">Documento por pagar</h3>
             <div className="nd-rail-sub">
               <LuFileText className="icon" aria-hidden="true" />
-              <span>Se guarda como borrador</span>
+              <span>{edicion ? `Documento ${documento.numero}` : 'Se guarda como borrador'}</span>
             </div>
           </div>
           <ol className="nd-rail-nav">
@@ -438,7 +442,7 @@ export default function NuevoDocumentoModal({ hoy, onClose, onGuardar, onAviso }
               ? <Button variant="secondary" onClick={pedirCerrar}>Cancelar</Button>
               : <Button variant="secondary" icon={LuChevronLeft} onClick={() => ir(paso - 1)}>Atrás</Button>}
             {ultimo
-              ? <Button type="submit">Guardar borrador</Button>
+              ? <Button type="submit">{edicion ? 'Guardar cambios' : 'Guardar borrador'}</Button>
               : <Button type="submit">Continuar<LuArrowRight className="icon" aria-hidden="true" /></Button>}
           </div>
         </form>

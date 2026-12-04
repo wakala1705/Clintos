@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { LuFileText, LuPrinter } from 'react-icons/lu';
+import { LuFileText, LuPencil, LuPlus, LuPrinter } from 'react-icons/lu';
 import './DocumentoDetalleModal.css';
 import Badge from '@/Components/Badge/Badge';
 import Button from '@/Components/Button/Button';
@@ -34,7 +34,7 @@ export default function DocumentoDetalleModal({ documento, onClose, onAccion }) 
           tone="primary"
           title={`Documento ${documento.numero}`}
           titleId="dpp-detalle-modal-title"
-          trailing={<Badge tone={ESTADO_TONE[documento.estado]}>{ESTADO_LABEL[documento.estado]}</Badge>}
+          titleAdornment={<Badge tone={ESTADO_TONE[documento.estado]}>{ESTADO_LABEL[documento.estado]}</Badge>}
           onClose={onClose}
           closeLabel="Cerrar detalle"
           autoFocusClose
@@ -44,13 +44,18 @@ export default function DocumentoDetalleModal({ documento, onClose, onAccion }) 
             documento={documento}
             itemsConPanel
             conDatosDocumento
-            onAgregarItems={esBorrador ? () => onAccion?.('agregarItems', documento) : undefined}
             onEditarItem={esBorrador ? (it) => onAccion?.('editarItem', documento, it) : undefined}
             onEliminarItem={esBorrador ? (it) => onAccion?.('eliminarItem', documento, it) : undefined}
           />
         </div>
         {esBorrador && (
           <div className="modal-footer">
+            <Button variant="secondary-accent" icon={LuPlus} onClick={() => onAccion?.('agregarItems', documento)}>
+              Nuevo registro
+            </Button>
+            <Button variant="secondary-accent" icon={LuPencil} onClick={() => onAccion?.('editar', documento)}>
+              Editar
+            </Button>
             <Button
               variant="secondary-accent"
               icon={LuPrinter}
@@ -59,9 +64,6 @@ export default function DocumentoDetalleModal({ documento, onClose, onAccion }) 
               onClick={() => onAccion?.('imprimir', documento)}
             >
               Imprimir
-            </Button>
-            <Button onClick={() => { onAccion?.('confirmar', documento); onClose(); }}>
-              Confirmar
             </Button>
           </div>
         )}

@@ -1,5 +1,5 @@
 /* .modal-overlay / .modal-card / .modal-footer vienen de ../shared/shared.css. */
-.modal-card.dpp-detalle-modal{width:1150px;}
+.modal-card.dpp-detalle-modal{width: 1280px;}
 .dpp-detalle-modal-body{display:flex;flex-direction:column;min-height:0;overflow:hidden;}
 /* Fuera del modo dividido el panel no tiene un alto que heredar: se le da uno. */
 .dpp-detalle-modal-body .dpp-detalle-panel{flex:none;height:420px;padding:0 16px;}

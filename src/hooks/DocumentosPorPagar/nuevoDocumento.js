@@ -165,6 +165,8 @@ export function construirDocumento(f, numero) {
     razonSocial: f.razonSocial,
     tipoDoc: f.tipoDoc,
     noDocumento: f.noDocumento.trim(),
+    fechaDoc: f.fechaDoc,
+    retecree: f.retecree,
     vence: f.vence,
     concepto: f.concepto,
     estado: 'borrador',
@@ -179,5 +181,48 @@ export function construirDocumento(f, numero) {
     idTerceroRtn: f.idTerceroRtn.trim(),
     razonSocialRtn: f.razonSocialRtn.trim(),
     observaciones: f.observaciones.trim(),
+  };
+}
+
+/**
+ * Formulario precargado con un documento existente (modo edición). Los datos
+ * tributarios se re-derivan del tercero; lo que el documento no guarda toma el
+ * valor inicial.
+ */
+export function formularioDesdeDocumento(d, hoy) {
+  const base = formularioInicial(hoy);
+  const f = aplicarTercero({
+    ...base,
+    idSede: d.sede ?? base.idSede,
+    cia: d.cia ?? base.cia,
+    cCosto: d.cCosto ?? '',
+    fecha: d.fecha ?? base.fecha,
+    inicioDepreciacion: d.inicioDepreciacion ?? '',
+    concepto: d.concepto ?? '',
+    referencia: d.referencia ?? '',
+    cuenta: d.cuenta ?? '',
+    retecree: d.retecree ?? base.retecree,
+    tipoDoc: d.tipoDoc ?? '',
+    noDocumento: d.noDocumento ?? '',
+    fechaDoc: d.fechaDoc ?? d.fecha ?? base.fechaDoc,
+    vence: d.vence ?? '',
+    pagoElectronico: Boolean(d.pagoElectronico),
+    observaciones: d.observaciones ?? '',
+  }, d.idTercero ?? '');
+  if (d.idTerceroRtn !== undefined) f.idTerceroRtn = d.idTerceroRtn;
+  if (d.razonSocialRtn !== undefined) f.razonSocialRtn = d.razonSocialRtn;
+  return f;
+}
+
+/** Documento existente con los datos del formulario; conserva número, estado y listas. */
+export function actualizarDocumento(d, f) {
+  return {
+    ...d,
+    ...construirDocumento(f, d.numero),
+    estado: d.estado,
+    conDocEquivalente: d.conDocEquivalente,
+    items: d.items,
+    comprobantes: d.comprobantes,
+    cajaMenor: d.cajaMenor,
   };
 }
