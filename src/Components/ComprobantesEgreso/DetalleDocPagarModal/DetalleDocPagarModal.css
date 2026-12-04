@@ -1,0 +1,33 @@
+/* Estructura y campos: .ai-* de ../../DocumentosPorPagar/ItemDocumentoModal. Aquí solo lo propio. */
+.dpd-pick{cursor:pointer;}
+.dpd-select{flex:1 1 0;}
+.dpd-fuerte{font-weight:var(--fw-semibold);}
+.dpd-bolt{
+  flex:0 0 var(--input-md);display:inline-flex;align-items:center;justify-content:center;
+  height:var(--input-md);padding:0;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);
+  color:var(--ink-500);cursor:pointer;transition:background .15s,color .15s;
+}
+.dpd-bolt .icon{width:16px;height:16px;}
+.dpd-bolt:hover{background:var(--gray-bg);color:var(--ink-900);}
+.dpd-bolt:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+
+/* 1. Editable vs solo lectura: el campo que abre el buscador se ve como campo (blanco, clicable);
+   los datos que vienen del documento quedan en gris, sin cursor de edición. */
+.ai-input.dpd-pick[readonly]{background:var(--surface);color:var(--ink-900);cursor:pointer;}
+.ai-input.dpd-pick[readonly]:focus{outline:2px solid var(--primary);outline-offset:1px;}
+.dpd-modal .ai-input[readonly]:not(.dpd-pick){border-color:transparent;}
+
+/* 3. Franja de datos: misma tipografía en los tres valores (sin cifras tabulares). */
+.dpd-modal .ai-resumen dd{font-variant-numeric:normal;}
+
+/* 4. Saldos: son cifras de decisión, no una nota al pie. */
+.dpd-modal .ai-lineas > div{font-size:var(--fs-base);}
+.dpd-modal .ai-lineas dt{color:var(--ink-700);}
+.dpd-modal .ai-lineas dd{font-weight:var(--fw-semibold);color:var(--ink-900);}
+
+/* 5. Leyenda de obligatorios, a la izquierda del pie. */
+.dpd-leyenda{margin:0 auto 0 0;font-size:var(--fs-sm);color:var(--ink-500);}
+.dpd-leyenda span{color:var(--red);}
+
+/* Selector DP / LQ del número de documento. */
+.dpd-prefijo{flex:0 0 88px;}

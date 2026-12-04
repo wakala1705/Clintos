@@ -1,0 +1,33 @@
+// Eliminar una fila del detalle de un comprobante — lógica pura (sin React), probada en
+// __tests__/eliminarDetalle.test.mjs. Nunca muta: devuelve un comprobante nuevo.
+// Los totales no se guardan (salen de totales.js), así que se actualizan solos.
+
+/**
+ * Lista del comprobante a la que pertenece una fila de la grilla de `tab` y su ítem
+ * dentro de esa lista. La pestaña "liquidaciones" mezcla LQ y DP: la fila trae
+ * `origen`/`itemOrigen` porque su `item` visible está renumerado.
+ * @param {string} tab
+ * @param {{ item: number, origen?: string, itemOrigen?: number }} fila
+ */
+export function fuenteDeFila(tab, fila) {
+  if (tab === 'liquidaciones') return { lista: fila.origen, item: fila.itemOrigen };
+  return { lista: tab, item: fila.item };
+}
+
+/**
+ * @param {Record<string, any>} comprobante
+ * @param {string} tab 'liquidaciones' | 'facturas' | 'detalleDocs' | 'pagosTerceros'
+ * @param {{ item: number, origen?: string, itemOrigen?: number }} fila
+ * @returns el mismo comprobante si está anulado o la fila no existe; si no, uno nuevo
+ *          sin esa fila y con los ítems de esa lista renumerados desde 1.
+ */
+export function eliminarFilaDetalle(comprobante, tab, fila) {
+  if (comprobante.estado === 'anulado') return comprobante;
+  const { lista, item } = fuenteDeFila(tab, fila);
+  const filas = comprobante[lista];
+  if (!Array.isArray(filas) || !filas.some((f) => f.item === item)) return comprobante;
+  const restantes = filas
+    .filter((f) => f.item !== item)
+    .map((f, i) => ({ ...f, item: i + 1 }));
+  return { ...comprobante, [lista]: restantes };
+}

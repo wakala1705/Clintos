@@ -1,0 +1,41 @@
+/* .modal-overlay / .modal-card vienen de ../shared/shared.css. Encima del formulario de detalle (+2). */
+.ds-overlay{z-index:calc(var(--z-modal) + 2);}
+.modal-card.ds-modal{width:80vw;height:80vh;max-width:none;max-height:80vh;display:flex;flex-direction:column;}
+
+.ds-filtros{display:flex;align-items:flex-end;gap:16px;padding:12px 24px;background:var(--bg);border-bottom:1px solid var(--border);}
+.ds-search{flex:1;min-width:0;}
+.ds-filtro{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--ink-700);}
+.ds-input{
+  width:180px;height:var(--input-md);padding:0 10px;box-sizing:border-box;
+  border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);
+  font:inherit;font-size:var(--fs-base);font-weight:var(--fw-regular);color:var(--ink-900);
+}
+.ds-input:focus-visible{outline:2px solid var(--primary);outline-offset:0;}
+
+.ds-tabla-wrap{flex:1;min-height:0;overflow:auto;margin:12px 24px 0;border:1px solid var(--border);border-radius:var(--radius);}
+.ds-tabla{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-base);}
+.ds-tabla thead th{
+  position:sticky;top:0;z-index:var(--z-sticky);text-align:left;white-space:nowrap;
+  padding:8px 12px;background:var(--table-header-bg);border-bottom:1px solid var(--border);
+  font-size:var(--th-fs);font-weight:var(--th-fw);color:var(--th-color);
+}
+.ds-tabla td{padding:8px 12px;border-bottom:1px solid var(--border);color:var(--ink-900);white-space:nowrap;}
+.ds-tabla td + td,.ds-tabla th + th{border-left:1px solid var(--border);}
+.ds-tabla tbody tr{cursor:pointer;}
+.ds-tabla tbody tr:hover{background:var(--bg);}
+.ds-tabla tbody tr:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
+.ds-tabla tbody tr.ds-sel{background:var(--primary-50);}
+.ds-tabla tbody tr.ds-sel td{color:var(--primary-dark);}
+.ds-tabla .ds-num{text-align:right;font-variant-numeric:tabular-nums;}
+.ds-strong{font-weight:var(--fw-semibold);}
+.ds-tabla td.ds-empty{text-align:center;color:var(--ink-500);padding:32px;}
+
+/* Franja de totales del documento marcado (neto, iva, retenciones, total). */
+.ds-totales{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;padding:12px 24px 0;}
+.ds-total{display:flex;flex-direction:column;align-items:stretch;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.ds-total-label{padding:4px 8px;text-align:center;font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--ink-700);background:var(--table-header-bg);}
+.ds-total-valor{padding:6px 8px;text-align:right;font-size:var(--fs-base);font-weight:var(--fw-medium);font-variant-numeric:tabular-nums;color:var(--ink-900);background:var(--surface);}
+
+.ds-pie{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:16px 24px;}
+.ds-saldo{display:flex;align-items:center;gap:12px;margin-right:auto;font-size:var(--fs-base);color:var(--ink-700);}
+.ds-saldo strong{min-width:140px;padding:6px 12px;text-align:right;font-size:var(--fs-lg);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums;color:var(--ink-900);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);}

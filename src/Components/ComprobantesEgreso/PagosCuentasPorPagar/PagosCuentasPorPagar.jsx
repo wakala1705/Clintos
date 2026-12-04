@@ -11,21 +11,37 @@ import ComprobantesTable from '../ComprobantesTable/ComprobantesTable';
 import ComprobanteDetalle from '../ComprobanteDetalle/ComprobanteDetalle';
 import ComprobanteDetalleModal from '../ComprobanteDetalleModal/ComprobanteDetalleModal';
 import NuevoComprobanteModal from '../NuevoComprobanteModal/NuevoComprobanteModal';
+import DetalleDocPagarModal from '../DetalleDocPagarModal/DetalleDocPagarModal';
+import ConfirmarEliminarDetalleModal from '../ConfirmarEliminarDetalleModal/ConfirmarEliminarDetalleModal';
 import { COMPROBANTES } from '@/hooks/ComprobantesEgreso/mockComprobantes';
 import {
   ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, filtrarComprobantes,
 } from '@/hooks/ComprobantesEgreso/filtros';
+import { eliminarFilaDetalle } from '@/hooks/ComprobantesEgreso/eliminarDetalle';
+import {
+  FORMULARIO_VACIO, agregarFilaDocPagar, claveDoc, formularioDesdeFila, reemplazarFilaDocPagar,
+} from '@/hooks/ComprobantesEgreso/detalleDocPagar';
 import { hoyISO } from '@/hooks/DocumentosPorPagar/formato';
 import { construirComprobante, siguienteNumero } from '@/hooks/ComprobantesEgreso/nuevoComprobante';
 import {
   SPLIT_RATIO_DEFAULT, setSplitRatio, setVistaModo, useSplitRatio, useVistaModo,
 } from '@/hooks/ComprobantesEgreso/vistaPrefs';
 
+// Claves (prefijo:número) de los DP y LQ del comprobante, sin la fila que se está editando.
+function clavesUsadas(c, { item, inicial }) {
+  const lista = inicial.prefijo === 'LQ' ? 'liquidaciones' : 'docsPorPagar';
+  const dp = c.docsPorPagar.filter((f) => !(lista === 'docsPorPagar' && f.item === item)).map((f) => claveDoc('DP', f.doc));
+  const lq = c.liquidaciones.filter((f) => !(lista === 'liquidaciones' && f.item === item)).map((f) => claveDoc('LQ', f.liquidacion));
+  return [...dp, ...lq];
+}
+
 const ACCION_TOAST = {
   imprimir: (c) => `Imprimir el comprobante ${c.numero} (en desarrollo).`,
   editar: (c) => `Editar el comprobante ${c.numero} (en desarrollo).`,
-  nuevoDetalle: (c) => `Nuevo detalle para el comprobante ${c.numero} (en desarrollo).`,
   anular: (c) => `Anular el comprobante ${c.numero} (en desarrollo).`,
+  editarDetalle: (c, d) => `Editar el ítem ${d.fila.item} del comprobante ${c.numero} (en desarrollo).`,
+  detalleGuardado: (c, item) => `Ítem ${item} guardado en el comprobante ${c.numero}.`,
+  eliminarDetalle: (c, d) => `Ítem ${d.fila.item} eliminado del comprobante ${c.numero}.`,
 };
 
 // Contenido de /contabilidad/comprobantes-de-egreso/pagos-cuentas-por-pagar.
@@ -52,7 +68,13 @@ export default function PagosCuentasPorPagar({ seccion }) {
   const [nuevoAbierto, setNuevoAbierto] = useState(false);
   // Hora de apertura del formulario (se fija al abrirlo, para el campo "Hora").
   const [horaNuevo, setHoraNuevo] = useState('');
-  const todos = useMemo(() => [...creados, ...COMPROBANTES], [creados]);
+  // Comprobantes con filas del detalle eliminadas (numero → comprobante nuevo). Los datos
+  // de ejemplo son constantes de módulo: el cambio se superpone en memoria, no los muta.
+  const [editados, setEditados] = useState({});
+  const todos = useMemo(
+    () => [...creados, ...COMPROBANTES].map((c) => editados[c.numero] ?? c),
+    [creados, editados],
+  );
 
   // Conteos de los chips de estado: respetan el resto de filtros activos.
   const counts = useMemo(() => {
@@ -94,6 +116,38 @@ export default function PagosCuentasPorPagar({ seccion }) {
   }
   useEffect(() => () => window.clearTimeout(avisoTimer.current), []);
 
+  // Eliminar una fila del detalle pide confirmación; el resto de acciones solo avisan.
+  const [eliminar, setEliminar] = useState(null); // { comprobante, fila } | null
+  // Formulario de nuevo / editar documento por pagar del comprobante: { comprobante, item|null, inicial } | null
+  const [formDetalle, setFormDetalle] = useState(null);
+  // Guarda el detalle sobre la versión vigente del comprobante (los totales se recalculan solos).
+  function guardarDetalle(form) {
+    const { comprobante: c, item } = formDetalle;
+    const vigente = editados[c.numero] ?? c;
+    const nuevo = item ? reemplazarFilaDocPagar(vigente, item, form) : agregarFilaDocPagar(vigente, form);
+    setEditados((e) => ({ ...e, [c.numero]: nuevo }));
+    setFormDetalle(null);
+    toast(ACCION_TOAST.detalleGuardado(c, item ?? nuevo[form.prefijo === 'LQ' ? 'liquidaciones' : 'docsPorPagar'].length));
+  }
+  // `detalle` = { tab, fila } en las acciones por fila del detalle.
+  function handleAccion(accion, c, detalle) {
+    if (accion === 'eliminarDetalle') setEliminar({ comprobante: c, ...detalle });
+    else if (accion === 'nuevoDetalle') setFormDetalle({ comprobante: c, item: null, inicial: FORMULARIO_VACIO });
+    else if (accion === 'editarDetalle' && detalle.fila.origen) {
+      // Solo las filas DP / LQ tienen formulario; el resto de pestañas aún avisa.
+      const { origen, itemOrigen } = detalle.fila;
+      const fila = c[origen].find((f) => f.item === itemOrigen);
+      setFormDetalle({ comprobante: c, item: fila.item, inicial: formularioDesdeFila(fila, origen) });
+    } else toast(ACCION_TOAST[accion](c, detalle));
+  }
+  // Quita la fila del comprobante; los totales salen de calcularTotales y se recalculan solos.
+  function confirmarEliminar() {
+    const { comprobante: c, tab, fila } = eliminar;
+    setEditados((e) => ({ ...e, [c.numero]: eliminarFilaDetalle(e[c.numero] ?? c, tab, fila) }));
+    setEliminar(null);
+    toast(ACCION_TOAST.eliminarDetalle(c, { fila }));
+  }
+
   function abrirNuevo() {
     setHoraNuevo(new Date().toTimeString().slice(0, 5));
     setNuevoAbierto(true);
@@ -116,7 +170,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
         comprobantes={visibles}
         seleccionadoId={dividida ? seleccionado?.numero ?? null : null}
         onSeleccionar={handleSeleccionar}
-        onAccion={(accion, c) => toast(ACCION_TOAST[accion](c))}
+        onAccion={handleAccion}
       />
 
       <TablePagination
@@ -168,7 +222,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
             defaultRatio={SPLIT_RATIO_DEFAULT}
             label="Redimensionar lista de comprobantes y detalle"
             top={lista}
-            bottom={<ComprobanteDetalle key={seleccionado?.numero ?? 'vacio'} comprobante={seleccionado} onNuevoDetalle={(c) => toast(ACCION_TOAST.nuevoDetalle(c))} />}
+            bottom={<ComprobanteDetalle key={seleccionado?.numero ?? 'vacio'} comprobante={seleccionado} onNuevoDetalle={(c) => handleAccion('nuevoDetalle', c)} onEditarDetalle={(c, d) => handleAccion('editarDetalle', c, d)} onEliminarDetalle={(c, d) => handleAccion('eliminarDetalle', c, d)} />}
           />
         ) : lista}
       </div>
@@ -176,7 +230,26 @@ export default function PagosCuentasPorPagar({ seccion }) {
       <ComprobanteDetalleModal
         comprobante={detalleComprobante}
         onClose={() => setDetalleNumero(null)}
-        onAccion={(accion, c) => toast(ACCION_TOAST[accion](c))}
+        onAccion={handleAccion}
+      />
+
+      {formDetalle && (
+        <DetalleDocPagarModal
+          key={`${formDetalle.comprobante.numero}-${formDetalle.item ?? 'nuevo'}`}
+          comprobante={formDetalle.comprobante}
+          item={formDetalle.item}
+          inicial={formDetalle.inicial}
+          otrosDocs={clavesUsadas(editados[formDetalle.comprobante.numero] ?? formDetalle.comprobante, formDetalle)}
+          onGuardar={guardarDetalle}
+          onClose={() => setFormDetalle(null)}
+        />
+      )}
+
+      <ConfirmarEliminarDetalleModal
+        comprobante={eliminar?.comprobante}
+        fila={eliminar?.fila}
+        onConfirm={confirmarEliminar}
+        onClose={() => setEliminar(null)}
       />
 
       {nuevoAbierto && (

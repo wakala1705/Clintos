@@ -4,11 +4,11 @@ import { useState } from 'react';
 import { LuFileSearch, LuPlus } from 'react-icons/lu';
 import './ComprobanteDetalle.css';
 import Button from '@/Components/Button/Button';
-import ChipFilter from '@/Components/ChipFilter/ChipFilter';
 import Badge from '@/Components/Badge/Badge';
+import Tabs from '@/Components/Tabs/Tabs';
 import DetalleGrid from '../DetalleGrid/DetalleGrid';
 import ComprobanteTotalesStrip from '../ComprobanteTotalesStrip/ComprobanteTotalesStrip';
-import { formatFecha } from '@/hooks/DocumentosPorPagar/formato';
+import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import { calcularTotales } from '@/hooks/ComprobantesEgreso/totales';
 
 // Liquidaciones (LQ) y documentos por pagar (DP) en una sola grilla; "Tipo" las distingue.
@@ -16,50 +16,97 @@ const TIPO_DOC = {
   LQ: { label: 'LQ', title: 'Liquidación', tone: 'info' },
   DP: { label: 'DP', title: 'Documento por pagar', tone: 'neutral' },
 };
-const COL_DOCS_POR_PAGAR = [
-  { key: 'item', label: 'Ítem', tipo: 'num' },
-  { key: 'doc', label: 'Doc. por pagar', fuerte: true },
-  { key: 'saldo', label: 'Saldo', tipo: 'money' },
-  { key: 'tercero', label: 'Tercero' },
-  { key: 'referencia', label: 'Referencia' },
-  { key: 'pago', label: 'Pago', tipo: 'money', fuerte: true },
-  { key: 'ajuste', label: 'Ajuste', tipo: 'money' },
-];
-const COL_LIQ_DOCS = [
-  { key: 'item', label: 'Ítem', tipo: 'num' },
-  {
-    key: 'tipo',
-    label: 'Tipo',
-    render: (f) => <Badge tone={TIPO_DOC[f.tipo].tone} title={TIPO_DOC[f.tipo].title}>{TIPO_DOC[f.tipo].label}</Badge>,
-  },
-  { key: 'documento', label: 'Documento', fuerte: true },
-  { key: 'saldo', label: 'Saldo', tipo: 'money' },
-  { key: 'tercero', label: 'Tercero' },
-  { key: 'concepto', label: 'Concepto' },
-  { key: 'referencia', label: 'Referencia' },
-  { key: 'pago', label: 'Valor pago', tipo: 'money', fuerte: true },
-  { key: 'idAjuste', label: 'Id. ajuste' },
-  { key: 'ajuste', label: 'Valor ajuste', tipo: 'money' },
-];
+// Columnas con celdas de dos líneas (principal + secundaria gris) para que la fila no se
+// reparta en 11 columnas: Documento = [Tipo] número + referencia; Tercero/Concepto juntos;
+// Ajuste = valor + id. Sin scroll horizontal en el modal (1280px).
+const dosLineas = (principal, sub) => (
+  <div className="ce-cell-2">
+    {principal}
+    {sub ? <span className="ce-sub">{sub}</span> : null}
+  </div>
+);
+
+const COL_ITEM = { key: 'item', label: 'Ítem', tipo: 'num', angosto: true };
+const COL_SALDO = { key: 'saldo', label: 'Saldo', tipo: 'money' };
+const COL_PAGO = { key: 'pago', label: 'Valor pago', tipo: 'money', fuerte: true };
+const COL_AJUSTE = {
+  key: 'ajuste',
+  label: 'Ajuste',
+  tipo: 'money',
+  render: (f) => (
+    <div className="ce-cell-2 ce-cell-end">
+      <span>{formatMoneda(f.ajuste)}</span>
+      {f.idAjuste ? <span className="ce-sub">Id. {f.idAjuste}</span> : null}
+    </div>
+  ),
+};
+
+/**
+ * "Tercero" solo si algún tercero difiere del de la banda de arriba (si todos son el
+ * mismo, repetirlo es ruido); "Concepto" solo si alguna fila lo trae. Con ambos se
+ * muestran juntos, tercero arriba y concepto debajo. Si no hay ninguno, no hay columna.
+ */
+function colTerceroConcepto(filas, razonSocial) {
+  const conTercero = filas.some((f) => f.tercero !== razonSocial);
+  const conConcepto = filas.some((f) => f.concepto);
+  if (!conTercero && !conConcepto) return null;
+  const label = conTercero && conConcepto ? 'Tercero / Concepto' : conTercero ? 'Tercero' : 'Concepto';
+  return {
+    key: 'tercero',
+    label,
+    render: (f) => dosLineas(
+      <span>{(conTercero ? f.tercero : f.concepto) || '—'}</span>,
+      conTercero && conConcepto ? f.concepto : '',
+    ),
+  };
+}
+
+function columnasLiqDocs(filas, razonSocial) {
+  return [
+    COL_ITEM,
+    {
+      key: 'tipo',
+      label: 'LQ / DP',
+      angosto: true,
+      render: (f) => <Badge tone={TIPO_DOC[f.tipo].tone} title={TIPO_DOC[f.tipo].title}>{TIPO_DOC[f.tipo].label}</Badge>,
+    },
+    { key: 'documento', label: 'Número', fuerte: true },
+    { key: 'referencia', label: 'Referencia' },
+    colTerceroConcepto(filas, razonSocial),
+    COL_SALDO,
+    COL_PAGO,
+    COL_AJUSTE,
+  ].filter(Boolean);
+}
+
+function columnasFacturas(filas, razonSocial) {
+  return [
+    COL_ITEM,
+    { key: 'doc', label: 'Factura', fuerte: true },
+    { key: 'referencia', label: 'Referencia' },
+    colTerceroConcepto(filas, razonSocial),
+    COL_SALDO,
+    { ...COL_PAGO, label: 'Pago' },
+    COL_AJUSTE,
+  ].filter(Boolean);
+}
 
 /** Une liquidaciones y documentos por pagar en filas con la misma forma, numeradas de nuevo. */
 function unirLiquidacionesYDocs(c) {
   const lq = c.liquidaciones.map((l) => ({
-    tipo: 'LQ', documento: l.liquidacion, saldo: l.saldo, tercero: l.tercero, concepto: l.concepto,
+    tipo: 'LQ', origen: 'liquidaciones', itemOrigen: l.item, documento: l.liquidacion, saldo: l.saldo, tercero: l.tercero, concepto: l.concepto,
     referencia: l.referencia, pago: l.valorPago, idAjuste: l.idAjuste, ajuste: l.valorAjuste,
   }));
   const dp = c.docsPorPagar.map((d) => ({
-    tipo: 'DP', documento: d.doc, saldo: d.saldo, tercero: d.tercero, concepto: '',
+    tipo: 'DP', origen: 'docsPorPagar', itemOrigen: d.item, documento: d.doc, saldo: d.saldo, tercero: d.tercero, concepto: '',
     referencia: d.referencia, pago: d.pago, idAjuste: '', ajuste: d.ajuste,
   }));
   return [...lq, ...dp].map((f, i) => ({ ...f, item: i + 1 }));
 }
-const COL_FACTURAS = COL_DOCS_POR_PAGAR.map((c) => (c.key === 'doc' ? { ...c, label: 'Factura' } : c));
 const COL_DETALLE_DOCS = [
-  { key: 'item', label: 'Ítem', tipo: 'num' },
+  COL_ITEM,
   { key: 'doc', label: 'Doc. por pagar', fuerte: true },
-  { key: 'codGasto', label: 'Cód. gasto' },
-  { key: 'gasto', label: 'Gasto' },
+  { key: 'gasto', label: 'Gasto', render: (f) => dosLineas(<span>{f.gasto}</span>, f.codGasto) },
   { key: 'detalle', label: 'Detalle' },
   { key: 'valor', label: 'Valor', tipo: 'money', fuerte: true },
 ];
@@ -73,9 +120,11 @@ const COL_PAGOS_TERCEROS = [
 
 // Detalle del comprobante seleccionado: banda con razón social, fecha y cheque,
 // pestañas (liquidaciones + docs por pagar / facturas / detalle de documentos /
-// pagos a terceros), botón "Nuevo detalle" y franja de totales. El padre lo monta con
+// pagos a terceros), botón "Nuevo detalle", editar/eliminar por fila y franja de totales. El padre lo monta con
 // `key={comprobante.numero}` para que la pestaña vuelva a la primera al cambiar.
-export default function ComprobanteDetalle({ comprobante, onNuevoDetalle }) {
+export default function ComprobanteDetalle({
+  comprobante, onNuevoDetalle, onEditarDetalle, onEliminarDetalle,
+}) {
   const [tab, setTab] = useState('liquidaciones');
 
   if (!comprobante) {
@@ -88,6 +137,14 @@ export default function ComprobanteDetalle({ comprobante, onNuevoDetalle }) {
   }
 
   const liquidacionesYDocs = unirLiquidacionesYDocs(comprobante);
+  // Editar / eliminar por fila; un comprobante anulado no admite cambios.
+  const anulado = comprobante.estado === 'anulado';
+  const acciones = (onEditarDetalle || onEliminarDetalle) ? {
+    onEditar: (fila) => onEditarDetalle?.(comprobante, { tab, fila }),
+    onEliminar: (fila) => onEliminarDetalle?.(comprobante, { tab, fila }),
+    disabled: anulado,
+    disabledTitle: 'Un comprobante anulado no admite cambios',
+  } : undefined;
   const tabs = [
     { value: 'liquidaciones', label: 'Liquidaciones / Doc. por pagar', count: liquidacionesYDocs.length },
     { value: 'facturas', label: 'Facturas', count: comprobante.facturas.length },
@@ -116,43 +173,36 @@ export default function ComprobanteDetalle({ comprobante, onNuevoDetalle }) {
         </div>
       </div>
 
-      <div className="chip-group ce-detalle-tabs" role="tablist" aria-label="Detalle del comprobante">
-        {tabs.map((t) => (
-          <ChipFilter
-            key={t.value}
-            role="tab"
-            aria-selected={tab === t.value}
-            active={tab === t.value}
-            count={t.count}
-            onClick={() => setTab(t.value)}
+      <Tabs
+        tabs={tabs}
+        value={tab}
+        onChange={setTab}
+        ariaLabel="Detalle del comprobante"
+        trailing={(
+          <Button
+            size="sm"
+            icon={LuPlus}
+            disabled={comprobante.estado === 'anulado'}
+            title={comprobante.estado === 'anulado' ? 'Un comprobante anulado no admite detalle nuevo' : undefined}
+            onClick={() => onNuevoDetalle?.(comprobante)}
           >
-            {t.label}
-          </ChipFilter>
-        ))}
-        <Button
-          size="sm"
-          icon={LuPlus}
-          className="ce-detalle-nuevo"
-          disabled={comprobante.estado === 'anulado'}
-          title={comprobante.estado === 'anulado' ? 'Un comprobante anulado no admite detalle nuevo' : undefined}
-          onClick={() => onNuevoDetalle?.(comprobante)}
-        >
-          Nuevo detalle
-        </Button>
-      </div>
+            Nuevo detalle
+          </Button>
+        )}
+      />
 
       <div className="ce-detalle-panel" role="tabpanel">
         {tab === 'liquidaciones' && (
-          <DetalleGrid titulo="Liquidaciones y documentos por pagar" columnas={COL_LIQ_DOCS} filas={liquidacionesYDocs} rowKey="item" vacio="Este comprobante no tiene liquidaciones ni documentos por pagar." />
+          <DetalleGrid titulo="Liquidaciones y documentos por pagar" columnas={columnasLiqDocs(liquidacionesYDocs, comprobante.razonSocial)} filas={liquidacionesYDocs} rowKey="item" acciones={acciones} vacio="Este comprobante no tiene liquidaciones ni documentos por pagar." />
         )}
         {tab === 'facturas' && (
-          <DetalleGrid columnas={COL_FACTURAS} filas={comprobante.facturas} titulo="Facturas" vacio="Este comprobante no tiene facturas." />
+          <DetalleGrid columnas={columnasFacturas(comprobante.facturas, comprobante.razonSocial)} filas={comprobante.facturas} titulo="Facturas" acciones={acciones} vacio="Este comprobante no tiene facturas." />
         )}
         {tab === 'detalleDocs' && (
-          <DetalleGrid columnas={COL_DETALLE_DOCS} filas={comprobante.detalleDocs} titulo="Detalle documentos por pagar" vacio="Este comprobante no tiene detalle de documentos por pagar." />
+          <DetalleGrid columnas={COL_DETALLE_DOCS} filas={comprobante.detalleDocs} titulo="Detalle documentos por pagar" acciones={acciones} vacio="Este comprobante no tiene detalle de documentos por pagar." />
         )}
         {tab === 'pagosTerceros' && (
-          <DetalleGrid columnas={COL_PAGOS_TERCEROS} filas={comprobante.pagosTerceros} titulo="Pagos a terceros" vacio="Este comprobante no tiene pagos a terceros." />
+          <DetalleGrid columnas={COL_PAGOS_TERCEROS} filas={comprobante.pagosTerceros} titulo="Pagos a terceros" acciones={acciones} vacio="Este comprobante no tiene pagos a terceros." />
         )}
       </div>
 

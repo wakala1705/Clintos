@@ -646,6 +646,32 @@ Mismo tipo de deriva ya documentado para Botones/Badges.
   - `GestionCamasIndicadores` — los `<span className="chip-filter active">`
     de "Filtros:" son etiquetas de solo lectura, no botones.
 
+# Pestañas
+
+Pestañas que cambian el contenido de un panel (no filtran una lista) usan
+`@/Components/Tabs/Tabs`, no `ChipFilter` en un `chip-group`. Estilo plano tipo
+panel de VS Code: texto, divisor fino entre pestañas, la activa "elevada"
+(`--surface`, `--primary-dark`) fundida con la línea de la fila (`--bg` +
+borde inferior) y 12px de espacio hasta el contenido.
+
+```jsx
+<Tabs
+  tabs={[{ value: 'items', label: 'Ítems', count: 3 }]}  // count opcional → "(3)"
+  value={tab}
+  onChange={setTab}            // recibe el value directo, no un evento
+  ariaLabel="Detalle del documento"
+  trailing={<Button size="sm">Nuevo</Button>} // opcional, acción a la derecha, fuera del tablist
+/>
+<div role="tabpanel">…</div>   // el panel lo pinta quien usa Tabs
+```
+
+- Solo consume tokens de la feature (`--bg`/`--surface`/`--gray-bg`/`--border`/
+  `--primary`/`--primary-dark`/`--ink-500`/`--ink-900`); toda feature que lo monte
+  debe declararlos en su `:root`.
+- Teclado: ←/→/Inicio/Fin cambian de pestaña (roving tabindex).
+- Usos: `ComprobanteDetalle` (con `trailing`) y `DocumentoDetalle`. Los chips de
+  filtro (`ChipFilter`/`SegmentedFilterBar`) siguen siendo para filtrar listados.
+
 # Dropdowns
 
 La auditoría (2026-09-24) encontró 52 dropdowns en 3 familias —menús de

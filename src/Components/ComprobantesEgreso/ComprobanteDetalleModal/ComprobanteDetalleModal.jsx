@@ -7,7 +7,6 @@ import Badge from '@/Components/Badge/Badge';
 import Button from '@/Components/Button/Button';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import ComprobanteDetalle from '../ComprobanteDetalle/ComprobanteDetalle';
-import { formatFecha } from '@/hooks/DocumentosPorPagar/formato';
 import { ESTADO_LABEL, ESTADO_TONE } from '@/hooks/ComprobantesEgreso/mockComprobantes';
 
 // Modal de "Ver detalle" del modo Lista (en el modo Dividida el mismo contenido
@@ -32,17 +31,20 @@ export default function ComprobanteDetalleModal({ comprobante, onClose, onAccion
           tone="primary"
           title={`Comprobante ${comprobante.numero}`}
           titleId="ce-detalle-modal-title"
-          subtitle={`${comprobante.concepto} · ${formatFecha(comprobante.fecha)}`}
           trailing={<Badge tone={ESTADO_TONE[comprobante.estado]}>{ESTADO_LABEL[comprobante.estado]}</Badge>}
           onClose={onClose}
           closeLabel="Cerrar detalle"
           autoFocusClose
         />
         <div className="ce-detalle-modal-body">
-          <ComprobanteDetalle comprobante={comprobante} onNuevoDetalle={(c) => onAccion?.('nuevoDetalle', c)} />
+          <ComprobanteDetalle
+            comprobante={comprobante}
+            onNuevoDetalle={(c) => onAccion?.('nuevoDetalle', c)}
+            onEditarDetalle={(c, detalle) => onAccion?.('editarDetalle', c, detalle)}
+            onEliminarDetalle={(c, detalle) => onAccion?.('eliminarDetalle', c, detalle)}
+          />
         </div>
         <div className="modal-footer">
-          <Button variant="secondary" onClick={onClose}>Cerrar</Button>
           <Button variant="secondary-accent" icon={LuPrinter} onClick={() => onAccion?.('imprimir', comprobante)}>Imprimir</Button>
         </div>
       </div>

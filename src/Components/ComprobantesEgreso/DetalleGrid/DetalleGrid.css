@@ -3,5 +3,39 @@
 .ce-grid-title{
   margin:0;padding:8px 16px;flex-shrink:0;
   font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--ink-700);
+  background:var(--table-header-bg);
   border-bottom:1px solid var(--border);
 }
+
+/* Columna de acciones (editar / eliminar) al final de cada fila. */
+.ce-grid-acciones-th{text-align:center;width:1%;white-space:nowrap;}
+.ce-grid-acciones-td{width:1%;white-space:nowrap;}
+.ce-grid-acciones{display:flex;align-items:center;justify-content:center;gap:4px;}
+.ce-grid-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:var(--dropdown-trigger-size);height:var(--dropdown-trigger-size);padding:0;
+  background:transparent;border:0;border-radius:var(--dropdown-trigger-radius);
+  color:var(--ink-500);cursor:pointer;transition:background .15s,color .15s;
+}
+.ce-grid-btn .icon{width:var(--dropdown-icon-size);height:var(--dropdown-icon-size);}
+.ce-grid-btn:hover:not(:disabled){background:var(--gray-bg);color:var(--ink-900);}
+.ce-grid-btn-danger:hover:not(:disabled){background:var(--red-bg);color:var(--red);}
+.ce-grid-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.ce-grid-btn:disabled{opacity:var(--btn-disabled-opacity);cursor:not-allowed;}
+
+/* Celdas de dos líneas (ver .ce-cell-2 / .ce-sub en ../shared/shared.css). */
+.ce-cell-end{align-items:flex-end;}
+.ce-doc-line{display:inline-flex;align-items:center;gap:8px;}
+
+/* Acciones fijas a la derecha: no se tapan con el scroll horizontal. */
+.ce-table thead th.ce-grid-acciones-th{
+  position:sticky;right:0;z-index:calc(var(--z-sticky) + 1);
+  background:var(--table-header-bg);border-left:1px solid var(--border);
+}
+.ce-table tbody td.ce-grid-acciones-td{
+  position:sticky;right:0;background:var(--surface);border-left:1px solid var(--border);
+}
+
+/* Encabezados numéricos a la derecha (ganan a .ce-table thead th de shared.css) y columna Ítem angosta. */
+.ce-table thead th.ce-num{text-align:right;}
+.ce-table .ce-col-angosta{width:1%;white-space:nowrap;}

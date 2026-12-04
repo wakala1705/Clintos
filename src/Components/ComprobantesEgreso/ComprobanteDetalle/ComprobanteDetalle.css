@@ -1,13 +1,9 @@
-/* .chip-group (en ../shared/shared.css) agrupa las pestañas; acá solo el layout del detalle. */
 .ce-detalle-banda{
   display:flex;align-items:center;gap:8px 32px;flex-wrap:wrap;
   padding:10px 16px;border-bottom:1px solid var(--border);flex-shrink:0;
 }
 .ce-detalle-dato{display:flex;flex-direction:column;gap:2px;min-width:0;}
-.ce-detalle-label{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--ink-500);}
+.ce-detalle-label{font-size:var(--fs-sm);font-weight:var(--fw-medium);color:var(--ink-500);}
 .ce-detalle-valor{font-size:var(--fs-base);font-weight:var(--fw-medium);color:var(--ink-900);}
 
-.ce-detalle-tabs{padding:8px 16px 6px;flex-shrink:0;}
-/* Empuja el botón al extremo derecho de la fila de pestañas. */
-.ce-detalle-tabs .ce-detalle-nuevo{margin-left:auto;}
 .ce-detalle-panel{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;}
