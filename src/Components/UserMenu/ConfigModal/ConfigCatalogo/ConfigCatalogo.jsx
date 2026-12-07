@@ -10,19 +10,20 @@ import ConfigCatalogoFormModal from '../ConfigCatalogoFormModal/ConfigCatalogoFo
 import ConfigConfirmModal from '../ConfigConfirmModal/ConfigConfirmModal';
 import ConfigCatalogoDetalle from '../ConfigCatalogoDetalle/ConfigCatalogoDetalle';
 import ConfigSubpantalla from '../ConfigSubpantalla/ConfigSubpantalla';
+import ConfigServicioMultiplesPlanes from '../ConfigServicioMultiplesPlanes/ConfigServicioMultiplesPlanes';
 import { configContableService } from '@/hooks/ConfigContable/configContableService';
 import { useCatalogo, useCatalogosRelacionados } from '@/hooks/ConfigContable/useCatalogo';
 import {
   armarEncabezado, celda, normalizar, resolverCampos,
 } from '@/hooks/ConfigContable/tabla';
 import {
-  LuArrowDown, LuArrowUp, LuArrowUpDown, LuBuilding2, LuDownload, LuListChecks, LuLock, LuLockOpen, LuPencil, LuPlus, LuTrash2,
+  LuArrowDown, LuArrowUp, LuArrowUpDown, LuBuilding2, LuCopy, LuDownload, LuLayers, LuListChecks, LuShieldCheck, LuLock, LuLockOpen, LuPencil, LuPlus, LuTrash2,
 } from 'react-icons/lu';
 
 // Íconos de las `acciones` y `subpantallas` de un catálogo (se piden por nombre
 // desde catalogos.js, que no importa componentes).
 const ICONOS_ACCION = {
-  conceder: LuLockOpen, denegar: LuLock, datos: LuListChecks, sedes: LuBuilding2,
+  conceder: LuLockOpen, denegar: LuLock, datos: LuListChecks, sedes: LuBuilding2, cobertura: LuShieldCheck, copiar: LuCopy,
 };
 
 function exportarCsv(catalogo, columnas, filas, ctx) {
@@ -62,6 +63,9 @@ export default function ConfigCatalogo({ catalogo }) {
 
   const [seleccionId, setSeleccionId] = useState(null); // maestro-detalle
   const [sub, setSub] = useState(null); // subpantalla abierta: { id, filaId }
+  const [formAccion, setFormAccion] = useState(null); // `formularios` abierto: { id, fila }
+  const [herramienta, setHerramienta] = useState(null); // id de la `herramienta` abierta
+  const formDef = formAccion ? catalogo.formularios?.find((f) => f.id === formAccion.id) : null;
   const { columnas, detalle } = catalogo;
   const { fila1 } = armarEncabezado(columnas);
   const idDe = (fila) => configContableService.idDe(catalogo.id, fila);
@@ -172,6 +176,9 @@ export default function ConfigCatalogo({ catalogo }) {
             />
           </div>
         ))}
+        {catalogo.herramientas?.map((h) => (
+          <Button key={h.id} variant="outline" icon={LuLayers} onClick={() => setHerramienta(h.id)}>{h.label}</Button>
+        ))}
         <Button variant="outline" icon={LuDownload} onClick={() => exportarCsv(catalogo, columnas, visibles, { filas, relacionados })} disabled={visibles.length === 0}>
           Exportar
         </Button>
@@ -245,11 +252,15 @@ export default function ConfigCatalogo({ catalogo }) {
                       ...(catalogo.subpantallas ?? []).map((s) => ({
                         id: s.id, label: s.label, icon: ICONOS_ACCION[s.icono], onSelect: () => setSub({ id: s.id, filaId: idDe(fila) }),
                       })),
+                      // `formularios`: piden datos y crean un registro nuevo a partir de la fila (ej. Copiar contrato).
+                      ...(catalogo.formularios ?? []).map((f) => ({
+                        id: f.id, label: f.label, icon: ICONOS_ACCION[f.icono], onSelect: () => setFormAccion({ id: f.id, fila }),
+                      })),
                       {
                         id: 'editar',
                         label: 'Editar',
                         icon: LuPencil,
-                        dividerBefore: Boolean(catalogo.subpantallas?.length || catalogo.acciones?.some((a) => a.visible?.(fila) ?? true)),
+                        dividerBefore: Boolean(catalogo.subpantallas?.length || catalogo.formularios?.length || catalogo.acciones?.some((a) => a.visible?.(fila) ?? true)),
                         onSelect: () => setFormulario({ modo: 'editar', fila }),
                       },
                       ...(catalogo.soloEditar ? [] : [{ id: 'borrar', label: 'Borrar', icon: LuTrash2, tone: 'danger', dividerBefore: true, onSelect: () => setBorrando(fila) }]),
@@ -303,6 +314,24 @@ export default function ConfigCatalogo({ catalogo }) {
           modo={formulario.modo}
           onGuardar={guardar}
           onClose={() => setFormulario(null)}
+        />
+      )}
+      {herramienta === 'servicio-multiples-planes' && (
+        <ConfigServicioMultiplesPlanes planes={filas} onActualizar={actualizar} onClose={() => setHerramienta(null)} />
+      )}
+      {formDef && (
+        <ConfigCatalogoFormModal
+          singular={catalogo.singular}
+          titulo={`${formDef.titulo}: ${catalogo.nombreDe(formAccion.fila)}`}
+          etiquetaGuardar={formDef.etiquetaGuardar}
+          campos={formDef.campos}
+          inicial={typeof formDef.nuevo === 'function' ? formDef.nuevo(formAccion.fila) : formDef.nuevo}
+          modo="crear"
+          onGuardar={async (valores) => {
+            await crear(formDef.aplicar(formAccion.fila, valores));
+            return true;
+          }}
+          onClose={() => setFormAccion(null)}
         />
       )}
       {borrando && (

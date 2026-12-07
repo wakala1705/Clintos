@@ -130,6 +130,7 @@ html[data-theme="dark"]{
 
 /* La página es una card a todo el alto disponible; el nav y el panel scrollean por separado. */
 .content.cfg-content{overflow:hidden;}
+.cfg-nav-title{margin:0 0 14px;padding:0 10px 12px;border-bottom:1px solid var(--border);font-size:var(--fs-lg);font-weight:var(--fw-semibold);color:var(--ink-900);}
 .cfg-page-card{
   flex:1;min-height:0;display:flex;
   background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;

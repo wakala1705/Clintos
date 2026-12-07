@@ -110,11 +110,15 @@ export default function Configuracion() {
       <Sidebar />
 
       <div className="main">
-        <Topbar page="Configuración" user={{ name: 'Camilo Grondona', role: 'Administrador', initials: 'CG' }} />
+        <Topbar
+          section={section ? 'Configuración' : undefined}
+          page={section ? SECTIONS.find((s) => s.id === section)?.label : 'Configuración'}
+          user={{ name: 'Camilo Grondona', role: 'Administrador', initials: 'CG' }} />
 
         <div className="content cfg-content">
           <div className="cfg-page-card">
             <nav className="config-nav" aria-label={enSubnav ? 'Subsecciones de configuración' : 'Secciones de configuración'}>
+              <h1 className="cfg-nav-title">Ajustes</h1>
               {/* `key` por nivel: al cambiar de nivel se remonta y reproduce el slide. */}
               <div key={enSubnav ? 'sub' : 'main'} className={`config-nav-slide${animNav ? ` ${animNav}` : ''}`}>
                 {enSubnav ? (

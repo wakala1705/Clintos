@@ -122,6 +122,139 @@ export const CATALOGOS = {
     },
   },
 
+  // Planes de atención (Generales → Planes). El formulario reproduce las 2
+  // pestañas de la ventana original (Id. plan / Descripción). Del menú "⋯" de
+  // cada plan salen "Cobertura por contrato" (`subpantallas`) y "Copiar contrato"
+  // (`formularios`: pide datos y crea un plan nuevo a partir de éste).
+  planes: {
+    id: 'planes',
+    titulo: 'Planes de atención',
+    singular: 'plan',
+    ordenInicial: 'idPlan',
+    columnas: [
+      { key: 'idPlan', label: 'Id. plan' },
+      { key: 'nombre', label: 'Nombre plan' },
+      { key: 'estado', label: 'Estado' },
+      { key: 'tipoSistema', label: 'Tipo de sistema' },
+      { key: 'idModeloPc', label: 'Id. modelo PC' },
+    ],
+    campos: [
+      { key: 'idPlan', label: 'Id. plan', tipo: 'texto', requerido: true, clave: true, maxLength: 10 },
+      { key: 'nombre', label: 'Nombre plan', tipo: 'texto', requerido: true, maxLength: 80 },
+      { key: 'estado', label: 'Estado', tipo: 'select', options: opciones(['Activo', 'Inactivo']), requerido: true },
+      { key: 'tipoSistema', label: 'Tipo de sistema', tipo: 'select', options: opciones(['Contributivo', 'Subsidiado', 'Particular', 'SOAT']), requerido: true },
+      { key: 'idModeloPc', label: 'Id. modelo PC', tipo: 'texto', maxLength: 10 },
+      { key: 'descripcion', label: 'Descripción', tipo: 'textarea', filas: 4 },
+    ],
+    nuevo: {
+      idPlan: '', nombre: '', estado: 'Activo', tipoSistema: '', idModeloPc: '', descripcion: '', coberturas: [],
+    },
+    nombreDe: (f) => `${f.idPlan} · ${f.nombre}`,
+    // `herramientas`: botones de la barra superior que abren una pantalla propia
+    // (no atada a una fila); ConfigCatalogo las resuelve por `id`.
+    herramientas: [
+      { id: 'servicio-multiples-planes', label: 'Servicio en varios planes' },
+    ],
+    subpantallas: [
+      {
+        id: 'cobertura',
+        label: 'Cobertura por contrato',
+        icono: 'cobertura',
+        titulo: 'Coberturas por área funcional',
+        detalle: {
+          campo: 'coberturas',
+          titulo: 'Coberturas',
+          singular: 'cobertura',
+          clave: 'item',
+          unicaPor: ['idAreaFuncional', 'idServicio'],
+          columnas: [
+            { key: 'idAreaFuncional', label: 'Id. área funcional' },
+            { key: 'idServicio', label: 'Id. servicio' },
+            { key: 'descripcion', label: 'Descripción' },
+            { key: 'idTerceroCa', label: 'Id. tercero CA' },
+            { key: 'reqAutor', label: 'Req. autor.' },
+          ],
+          campos: [
+            { key: 'idAreaFuncional', label: 'Id. área funcional', tipo: 'select', options: opcionesDe(AREAS_FUNCIONALES_SEED, 'id', 'nombre'), requerido: true },
+            { key: 'idServicio', label: 'Id. servicio', tipo: 'texto', requerido: true, maxLength: 15 },
+            { key: 'descripcion', label: 'Descripción', tipo: 'texto', requerido: true },
+            { key: 'idTerceroCa', label: 'Id. tercero CA', tipo: 'texto', maxLength: 15 },
+            { key: 'reqAutor', label: 'Requiere autorización', tipo: 'select', options: opciones(['Sí', 'No']), requerido: true },
+          ],
+          nuevo: {
+            idAreaFuncional: '', idServicio: '', descripcion: '', idTerceroCa: '', reqAutor: 'No',
+          },
+          nombreDe: (c) => `${c.idAreaFuncional} · ${c.idServicio}`,
+        },
+      },
+    ],
+    formularios: [
+      {
+        id: 'copiar-contrato',
+        label: 'Copiar contrato',
+        icono: 'copiar',
+        titulo: 'Copiar contrato',
+        etiquetaGuardar: 'Copiar',
+        campos: [
+          { key: 'idPlan', label: 'Id. plan destino', tipo: 'texto', requerido: true, maxLength: 10 },
+          { key: 'tipoCopia', label: 'Tipo de copia', tipo: 'select', options: [{ value: '1', label: '1 - Total' }, { value: '2', label: '2 - Solo el plan, sin coberturas' }], requerido: true },
+          { key: 'idTerceroCobrar', label: 'Id. tercero a cobrar', tipo: 'texto', maxLength: 15 },
+        ],
+        nuevo: { idPlan: '', tipoCopia: '1', idTerceroCobrar: '' },
+        // Devuelve el plan nuevo; ConfigCatalogo lo crea (falla si el id ya existe).
+        aplicar: (origen, v) => ({
+          ...origen,
+          idPlan: v.idPlan,
+          nombre: `${origen.nombre} (copia)`,
+          coberturas: v.tipoCopia === '1'
+            ? origen.coberturas.map((c) => ({ ...c, idTerceroCa: v.idTerceroCobrar || c.idTerceroCa }))
+            : [],
+        }),
+      },
+      {
+        id: 'copia-identica',
+        label: 'Copia idéntica',
+        icono: 'copiar',
+        titulo: 'Copia idéntica',
+        etiquetaGuardar: 'Copiar',
+        campos: [
+          { key: 'idTerceroOrigen', label: 'Id. tercero origen', tipo: 'texto', maxLength: 15 },
+          { key: 'idPlanOrigen', label: 'Id. plan origen', tipo: 'texto', soloLectura: true },
+          { key: 'idTerceroDestino', label: 'Id. tercero destino', tipo: 'texto', maxLength: 15 },
+          { key: 'idPlan', label: 'Id. plan destino', tipo: 'texto', requerido: true, maxLength: 10 },
+          { key: 'idTerceroCobrar', label: 'Id. tercero a cobrar', tipo: 'texto', maxLength: 15 },
+          // Hasta 12 áreas funcionales: si se llenan, solo se copian las coberturas de esas áreas.
+          ...Array.from({ length: 12 }, (_, i) => ({
+            key: `area${i + 1}`, label: `Id. área funcional ${i + 1}`, tipo: 'texto', maxLength: 2,
+          })),
+          { key: 'idModeloDisponibilidad', label: 'Id. modelo de disponibilidad', tipo: 'texto', maxLength: 10 },
+        ],
+        nuevo: (origen) => ({
+          idTerceroOrigen: '',
+          idPlanOrigen: origen.idPlan,
+          idTerceroDestino: '',
+          idPlan: '',
+          idTerceroCobrar: '',
+          ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`area${i + 1}`, ''])),
+          idModeloDisponibilidad: '',
+        }),
+        // Plan idéntico al de origen (mismo nombre), con otro id.
+        aplicar: (origen, v) => {
+          const areas = Array.from({ length: 12 }, (_, i) => v[`area${i + 1}`]).filter(Boolean);
+          const tercero = v.idTerceroCobrar || v.idTerceroDestino;
+          return {
+            ...origen,
+            idPlan: v.idPlan,
+            idModeloPc: v.idModeloDisponibilidad || origen.idModeloPc,
+            coberturas: origen.coberturas
+              .filter((c) => areas.length === 0 || areas.includes(c.idAreaFuncional))
+              .map((c) => ({ ...c, idTerceroCa: tercero || c.idTerceroCa })),
+          };
+        },
+      },
+    ],
+  },
+
   // Maestro-detalle: cada moneda tiene sus vigencias (valor por fecha), que se
   // editan debajo de la tabla (ver `detalle`, lo dibuja ConfigCatalogoDetalle).
   monedas: {
@@ -1402,11 +1535,61 @@ const pestana = (id, label, separadorAntes = false) => ({
 // Pestañas de Generales (menú Generales del sistema anterior). Planes,
 // Servicios, Sedes, Terceros y Otros tenían submenú: por ahora son una pestaña.
 export const GENERALES_TABS = [
-  pestana('planes', 'Planes'),
-  pestana('servicios', 'Servicios'),
+  {
+    id: 'planes',
+    label: 'Planes',
+    catalogo: null,
+    separadorAntes: false,
+    // Submenú del sistema anterior, como pestañas horizontales. Por ahora sin pantallas.
+    subtabs: [
+      { id: 'planes-lista', label: 'Planes', catalogo: 'planes' },
+      { id: 'planes-pab', label: 'Planes de Atenc. Básica (PAB)', catalogo: null, pantalla: 'planes-pab' },
+    ],
+  },
+  {
+    id: 'servicios',
+    label: 'Servicios',
+    catalogo: null,
+    separadorAntes: false,
+    // Submenú del sistema anterior, como pestañas horizontales. Medicamentos y
+    // Plantillas tenían a su vez un submenú: por ahora son una pestaña. Sin pantallas.
+    subtabs: [
+      { id: 'servicios-lista', label: 'Servicios', catalogo: null },
+      { id: 'prefijos', label: 'Prefijos', catalogo: null },
+      { id: 'agrupaciones-servicios', label: 'Agrupaciones de servicios', catalogo: null },
+      { id: 'medicamentos', label: 'Medicamentos', catalogo: null },
+      { id: 'jerarquias', label: 'Jerarquías', catalogo: null },
+      { id: 'plantillas', label: 'Plantillas', catalogo: null },
+      { id: 'equivalencias', label: 'Equivalencias', catalogo: null },
+      { id: 'grupos-servicios', label: 'Grupos de servicios', catalogo: null, separadorAntes: true },
+    ],
+  },
   pestana('tarifas', 'Tarifas'),
-  pestana('sedes', 'Sedes'),
-  pestana('terceros', 'Terceros'),
+  {
+    id: 'sedes',
+    label: 'Sedes',
+    catalogo: null,
+    separadorAntes: false,
+    // Submenú del sistema anterior, como pestañas horizontales. Sin pantallas.
+    subtabs: [
+      { id: 'sedes-lista', label: 'Sedes', catalogo: null },
+      { id: 'modelos-disponibilidad', label: 'Modelos de disponibilidad', catalogo: null },
+      { id: 'regionales', label: 'Regionales', catalogo: null },
+    ],
+  },
+  {
+    id: 'terceros',
+    label: 'Terceros',
+    catalogo: null,
+    separadorAntes: false,
+    // Submenú del sistema anterior, como pestañas horizontales. Sin pantallas.
+    subtabs: [
+      { id: 'terceros-lista', label: 'Terceros', catalogo: null },
+      { id: 'categorias', label: 'Categorías', catalogo: null },
+      { id: 'saldos-contratos', label: 'Saldos de contratos', catalogo: null, separadorAntes: true },
+      { id: 'contratacion', label: 'Contratación', catalogo: null },
+    ],
+  },
   pestana('especialidades-medicas', 'Especialidades médicas'),
   pestana('medicos', 'Médicos'),
   pestana('variables-control', 'Variables de control'),
@@ -1416,7 +1599,17 @@ export const GENERALES_TABS = [
   pestana('departamentos-paises', 'Departamentos/Países'),
   pestana('ciudades', 'Ciudades'),
   pestana('programas-especiales', 'Programas especiales'),
-  pestana('otros', 'Otros', true),
+  {
+    id: 'otros',
+    label: 'Otros',
+    catalogo: null,
+    separadorAntes: true,
+    // Submenú del sistema anterior, como pestañas horizontales. Sin pantallas.
+    subtabs: [
+      { id: 'ocupaciones', label: 'Ocupaciones', catalogo: null },
+      { id: 'actividades-economicas', label: 'Actividades económicas', catalogo: null },
+    ],
+  },
 ];
 
 // Pestañas de Asistencial. Pagos compartidos, Consentimientos informados,

@@ -1,0 +1,15 @@
+/* Overlay/modal/body/footer y .config-field: ../shared/shared.css. Tablas: .cfg-cat-table (ConfigCatalogo.css). */
+.cfg-smp{width:880px;}
+.cfg-smp-body{display:flex;flex-direction:column;gap:16px;}
+.cfg-smp-servicio{display:grid;grid-template-columns:200px 1fr;gap:12px 16px;}
+.cfg-smp-listas{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.cfg-smp-lista{display:flex;flex-direction:column;gap:8px;min-width:0;}
+.cfg-smp-lista-head{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.cfg-smp-agregar{display:flex;align-items:center;gap:8px;min-width:0;}
+.cfg-smp-agregar .form-select{min-width:180px;}
+.cfg-smp-tablewrap{max-height:240px;overflow:auto;}
+.cfg-smp .cfg-cat-table th{padding:10px 16px;}
+.cfg-smp-resultado{
+  padding:10px 12px;border-radius:var(--radius);background:var(--green-bg);color:#0d7a3d;
+  font-size:var(--fs-base);font-weight:var(--fw-medium);
+}

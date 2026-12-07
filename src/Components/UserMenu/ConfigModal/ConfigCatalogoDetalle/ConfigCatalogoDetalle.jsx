@@ -22,8 +22,12 @@ import { LuPencil, LuPlus, LuTrash2 } from 'react-icons/lu';
 // `detalle?`, `claseCelda?` por columna, `soloEditar?` (sin
 // Nuevo ni Borrar: las filas vienen de otra fuente y solo se edita su texto).
 // `onGuardarLista(lista)` persiste la lista completa de este nivel.
+// `seleccion`/`onSeleccionar(clave)` (opcionales): selección controlada por quien lo
+// monta, para pantallas con varias tablas hermanas (Planes PAB) donde la fila elegida
+// manda sobre otras tablas que no son su `detalle`. Sin `nombreMaestro` (lista de
+// primer nivel) el título y el formulario no llevan el "de ...".
 export default function ConfigCatalogoDetalle({
-  detalle, filas, nombreMaestro, onGuardarLista, contexto, maestro,
+  detalle, filas, nombreMaestro, onGuardarLista, contexto, maestro, seleccion, onSeleccionar,
 }) {
   const [formulario, setFormulario] = useState(null); // { modo, fila }
   const [borrando, setBorrando] = useState(null);
@@ -78,11 +82,11 @@ export default function ConfigCatalogoDetalle({
   }
 
   return (
-    <section className="cfg-det" aria-label={`${detalle.titulo} de ${nombreMaestro}`}>
+    <section className="cfg-det" aria-label={nombreMaestro ? `${detalle.titulo} de ${nombreMaestro}` : detalle.titulo}>
       <div className="cfg-det-head">
         <h4 className="cfg-det-title">
           {detalle.titulo}
-          <span className="cfg-det-sub"> · {nombreMaestro}</span>
+          {nombreMaestro && <span className="cfg-det-sub"> · {nombreMaestro}</span>}
         </h4>
         {!detalle.soloEditar && <Button size="sm" icon={LuPlus} onClick={() => setFormulario({ modo: 'crear', fila: null })}>Nuevo</Button>}
       </div>
@@ -116,18 +120,19 @@ export default function ConfigCatalogoDetalle({
               </tr>
             )}
             {ordenadas.map((fila) => {
-              const esSel = hijo && seleccionada?.[clave] === fila[clave];
+              const esSel = onSeleccionar ? seleccion === fila[clave] : hijo && seleccionada?.[clave] === fila[clave];
+              const elegir = onSeleccionar ? () => onSeleccionar(fila[clave]) : () => setSeleccionClave(fila[clave]);
               return (
                 <tr
                   key={fila[clave]}
                   className={esSel ? 'cfg-fila-sel' : undefined}
                   aria-current={esSel ? 'true' : undefined}
-                  tabIndex={hijo ? 0 : undefined}
-                  onClick={hijo ? () => setSeleccionClave(fila[clave]) : undefined}
-                  onKeyDown={hijo ? (e) => {
+                  tabIndex={hijo || onSeleccionar ? 0 : undefined}
+                  onClick={hijo || onSeleccionar ? elegir : undefined}
+                  onKeyDown={hijo || onSeleccionar ? (e) => {
                     if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
                       e.preventDefault();
-                      setSeleccionClave(fila[clave]);
+                      elegir();
                     }
                   } : undefined}
                 >
@@ -166,7 +171,7 @@ export default function ConfigCatalogoDetalle({
 
       {formulario && (
         <ConfigCatalogoFormModal
-          singular={`${detalle.singular} de ${nombreMaestro}`}
+          singular={nombreMaestro ? `${detalle.singular} de ${nombreMaestro}` : detalle.singular}
           campos={campos}
           inicial={formulario.fila ?? detalle.nuevo}
           modo={formulario.modo}

@@ -774,3 +774,79 @@ export const OBJETOS_SISTEMA_SEED = [
   OBJ('ACFI'),
   OBJ('ACFT'),
 ];
+
+// Planes de atención (Generales → Planes). `coberturas`: servicios cubiertos por
+// área funcional (ventana "Cobertura por contrato"). `tercerosCa`: terceros a
+// cobrar del plan.
+let cobItem = 0;
+const COB = (idAreaFuncional, idServicio, descripcion, idTerceroCa, reqAutor = 'No') => {
+  cobItem += 1;
+  return { item: cobItem, idAreaFuncional, idServicio, descripcion, idTerceroCa, reqAutor };
+};
+export const PLANES_SEED = [
+  {
+    idPlan: 'PLN001', nombre: 'PLAN CONTRIBUTIVO GENERAL', estado: 'Activo', tipoSistema: 'Contributivo', idModeloPc: 'MD01',
+    descripcion: 'Plan de beneficios para afiliados del régimen contributivo.',
+    coberturas: [
+      COB('01', '890201', 'CONSULTA DE PRIMERA VEZ POR MEDICINA GENERAL', '800123456', 'No'),
+      COB('01', '890301', 'CONSULTA DE CONTROL POR MEDICINA GENERAL', '800123456', 'No'),
+      COB('02', '992201', 'ADMINISTRACION DE QUIMIOTERAPIA', '800123456', 'Sí'),
+    ],
+  },
+  {
+    idPlan: 'PLN002', nombre: 'PLAN SUBSIDIADO', estado: 'Activo', tipoSistema: 'Subsidiado', idModeloPc: 'MD01',
+    descripcion: 'Plan de beneficios para afiliados del régimen subsidiado.',
+    coberturas: [COB('01', '890201', 'CONSULTA DE PRIMERA VEZ POR MEDICINA GENERAL', '900654321', 'Sí')],
+  },
+  {
+    idPlan: 'PLN003', nombre: 'PARTICULAR', estado: 'Activo', tipoSistema: 'Particular', idModeloPc: '', descripcion: 'Pacientes que pagan directamente.', coberturas: [],
+  },
+  {
+    idPlan: 'PLN004', nombre: 'SOAT', estado: 'Inactivo', tipoSistema: 'SOAT', idModeloPc: 'MD02', descripcion: 'Accidentes de tránsito.', coberturas: [],
+  },
+];
+
+// Planes de Atención Básica (PAB): cada uno con sus tarifas y sus servicios; cada
+// servicio con sus condiciones (por estado o por edad).
+export const PAB_SEED = [
+  {
+    idPab: '01',
+    descripcion: 'NO APLICA',
+    estado: 'Activo',
+    tarifas: [{ idTarifa: '006', descripcion: 'CUPS SOAT SMLV (ACCIDENTE DE TRANSITO)' }],
+    servicios: [
+      {
+        idServicio: 'CT002242',
+        descripcion: 'AGUJA SIN OLIVA DE 2.0 X 400MM',
+        adora: 1,
+        enteGu: 0,
+        estado: 0,
+        edad: 0,
+        condiciones: [{ item: 1, tipo: 'Estado', grupoEnf: '006', edadInicial: 0, edadFinal: 0 }],
+      },
+    ],
+  },
+  {
+    idPab: '02',
+    descripcion: 'PROMOCION Y PREVENCION',
+    estado: 'Activo',
+    tarifas: [],
+    servicios: [],
+  },
+];
+
+// Catálogo de tarifas (Generales → Tarifas): lo consultan los selectores "Id. tarifa"
+// (Planes PAB). Solo lectura por ahora.
+export const TARIFAS_CATALOGO = [
+  { idTarifa: '001', descripcion: 'SOAT' },
+  { idTarifa: '002', descripcion: 'CUPS SOAT' },
+  { idTarifa: '002F', descripcion: 'SOAT FURIPS' },
+  { idTarifa: '003', descripcion: 'CUPS SOAT 2021' },
+  { idTarifa: '004', descripcion: 'ISS 2001' },
+  { idTarifa: '005', descripcion: 'CUPS ISS' },
+  { idTarifa: '006', descripcion: 'CUPS SOAT SMLV (ACCIDENTE DE TRANSITO)' },
+  { idTarifa: '007', descripcion: 'CUPS SOAT 2022' },
+  { idTarifa: '008', descripcion: 'CUPS SOAT 2023' },
+  { idTarifa: '009', descripcion: 'CUPS SOAT 2024' },
+  { idTarifa: '010', descripcion: 'TARIFA GRUPO VIVIR SUCRE' },
+];

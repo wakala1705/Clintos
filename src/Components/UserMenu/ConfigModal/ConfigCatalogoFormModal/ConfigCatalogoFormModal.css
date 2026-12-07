@@ -21,3 +21,6 @@
 @media (max-width:1024px){
   .cfg-form-grid{grid-template-columns:minmax(0,1fr);}
 }
+/* Campo `selector`: input + botón de lupa que abre la ventana de selección. */
+.cfg-form-selector{display:flex;align-items:center;gap:8px;}
+.cfg-form-selector input{flex:1;min-width:0;}

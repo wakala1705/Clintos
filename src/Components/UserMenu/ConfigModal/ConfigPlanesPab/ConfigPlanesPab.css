@@ -1,0 +1,9 @@
+/* Tablas: .cfg-det / .cfg-cat-table (ConfigCatalogoDetalle.css, ConfigCatalogo.css). */
+.cfg-pab{display:flex;flex-direction:column;gap:16px;flex:1;min-height:0;}
+.cfg-pab-fila{display:grid;gap:16px;flex:1 1 0;min-height:0;}
+.cfg-pab-arriba{grid-template-columns:1fr 1fr;}
+.cfg-pab-abajo{grid-template-columns:3fr 2fr;}
+.cfg-pab-caja{
+  display:flex;flex-direction:column;min-width:0;min-height:0;
+  border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px;
+}

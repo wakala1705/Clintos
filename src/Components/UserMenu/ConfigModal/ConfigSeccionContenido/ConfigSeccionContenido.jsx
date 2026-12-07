@@ -7,6 +7,7 @@ import ConfigSubNav from '../ConfigSubNav/ConfigSubNav';
 import ConfigDatosPropietario from '../ConfigDatosPropietario/ConfigDatosPropietario';
 import ConfigCorrecciones from '../ConfigCorrecciones/ConfigCorrecciones';
 import ConfigGenTxt from '../ConfigGenTxt/ConfigGenTxt';
+import ConfigPlanesPab from '../ConfigPlanesPab/ConfigPlanesPab';
 import ConfigLogSeguridad from '../ConfigLogSeguridad/ConfigLogSeguridad';
 import ConfigMigrarSeguridad from '../ConfigMigrarSeguridad/ConfigMigrarSeguridad';
 import ConfigRegistroLicencia from '../ConfigRegistroLicencia/ConfigRegistroLicencia';
@@ -22,6 +23,7 @@ const PANTALLAS = {
   'log-seguridad': ConfigLogSeguridad,
   'migrar-seguridad': ConfigMigrarSeguridad,
   gentxt: ConfigGenTxt,
+  'planes-pab': ConfigPlanesPab,
 };
 
 // Contenido de la pestaña activa de una sección con subnavegación: el catálogo

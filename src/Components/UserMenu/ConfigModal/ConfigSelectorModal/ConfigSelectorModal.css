@@ -1,0 +1,9 @@
+/* Overlay/modal/body/footer: ../shared/shared.css. Tabla: .cfg-cat-table (ConfigCatalogo.css). */
+/* Se abre sobre el formulario que lo pidió: un escalón más arriba que su overlay. */
+.cfg-sel-overlay{z-index:calc(var(--z-modal) + 2);}
+.cfg-sel{width:560px;}
+.cfg-sel-body{display:flex;flex-direction:column;gap:12px;}
+.cfg-sel-search{width:100%;}
+.cfg-sel-tablewrap{max-height:320px;overflow:auto;}
+.cfg-sel .cfg-cat-table th{padding:10px 16px;}
+.cfg-sel .cfg-cat-table tbody tr{cursor:pointer;}
