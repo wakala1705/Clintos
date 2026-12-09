@@ -11,7 +11,7 @@ import { ESTADO_LABEL, ESTADO_TONE } from '@/hooks/DocumentosPorPagar/mockCatalo
 
 // Modal de "Ver detalle" del modo Lista (en el modo Dividida el mismo contenido
 // ya está en pantalla, debajo de la lista). `documento` null = cerrado.
-export default function DocumentoDetalleModal({ documento, onClose, onAccion }) {
+export default function DocumentoDetalleModal({ documento, onClose, sucio = false, onAccion }) {
   useEffect(() => {
     if (!documento) return undefined;
     function handleKeyDown(e) {
@@ -65,7 +65,7 @@ export default function DocumentoDetalleModal({ documento, onClose, onAccion }) 
             >
               Imprimir
             </Button>
-            <Button variant="primary" icon={LuSave} onClick={() => onAccion?.('guardar', documento)}>
+            <Button variant="primary" icon={LuSave} disabled={!sucio} title={sucio ? undefined : 'No hay cambios por guardar'} onClick={() => onAccion?.('guardar', documento)}>
               Guardar
             </Button>
           </div>

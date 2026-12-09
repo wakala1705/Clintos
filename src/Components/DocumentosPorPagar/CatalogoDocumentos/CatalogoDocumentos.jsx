@@ -12,6 +12,7 @@ import DocumentoDetalle from '../DocumentoDetalle/DocumentoDetalle';
 import DocumentoDetalleModal from '../DocumentoDetalleModal/DocumentoDetalleModal';
 import NuevoDocumentoModal from '../NuevoDocumentoModal/NuevoDocumentoModal';
 import ItemDocumentoModal from '../ItemDocumentoModal/ItemDocumentoModal';
+import DescartarDocumentoModal from '../DescartarDocumentoModal/DescartarDocumentoModal';
 import ConfirmarEliminarItemModal from '../ConfirmarEliminarItemModal/ConfirmarEliminarItemModal';
 import ImpresionDocumentosModal from '../ImpresionDocumentosModal/ImpresionDocumentosModal';
 import { esImprimible, imprimirDocumento, soloDigitos } from '@/hooks/DocumentosPorPagar/impresion';
@@ -43,7 +44,12 @@ export default function CatalogoDocumentos({ seccion }) {
   const [aviso, setAviso] = useState(null);
   const avisoTimer = useRef(null);
   const [seleccionadoId, setSeleccionadoId] = useState(null);
-  const [detalleNumero, setDetalleNumero] = useState(null);
+  // Borrador del documento abierto en el modal de detalle (null = cerrado) y la versión con la que
+  // se abrió (para saber si hay cambios): sus cambios (ítems, edición) solo pasan a los datos al
+  // pulsar Guardar; cerrar con cambios pide confirmación y los descarta.
+  const [borrador, setBorrador] = useState(null);
+  const [borradorBase, setBorradorBase] = useState(null);
+  const [confirmarCierre, setConfirmarCierre] = useState(false);
   // Lista de ítems de los borradores que se modificaron en esta sesión (agregar, editar o
   // eliminar), por número de documento; sin backend, en memoria. Reemplaza la del mock.
   const [itemsPorDoc, setItemsPorDoc] = useState({});
@@ -73,10 +79,39 @@ export default function CatalogoDocumentos({ seccion }) {
       .map((d) => (itemsPorDoc[d.numero] ? { ...d, items: itemsPorDoc[d.numero] } : d)),
     [creados, editados, itemsPorDoc],
   );
-  const editarDoc = todos.find((d) => d.numero === editarNumero) ?? null;
-  const detalleDoc = todos.find((d) => d.numero === detalleNumero) ?? null;
-  const itemDoc = todos.find((d) => d.numero === itemDocNumero) ?? null;
-  const eliminarDoc = todos.find((d) => d.numero === eliminar?.numero) ?? null;
+  // Versión vigente de un documento: el borrador si es el del modal de detalle, si no el guardado.
+  const docDe = (numero) => (borrador?.numero === numero ? borrador : todos.find((d) => d.numero === numero) ?? null);
+  const editarDoc = docDe(editarNumero);
+  const detalleDoc = borrador;
+  const itemDoc = docDe(itemDocNumero);
+  const eliminarDoc = docDe(eliminar?.numero);
+  const borradorSucio = borrador !== null && borrador !== borradorBase;
+  // Los ítems de un documento van al borrador (modal abierto en él) o directo a `itemsPorDoc`.
+  function setItems(numero, items) {
+    if (borrador?.numero === numero) setBorrador({ ...borrador, items });
+    else setItemsPorDoc((m) => ({ ...m, [numero]: items }));
+  }
+  function abrirDetalle(numero) {
+    const d = todos.find((x) => x.numero === numero) ?? null;
+    setBorrador(d);
+    setBorradorBase(d);
+  }
+  function cerrarDetalle() {
+    if (borradorSucio) setConfirmarCierre(true);
+    else setBorrador(null);
+  }
+  function descartarBorrador() {
+    toast(`Cambios del documento ${borrador.numero} descartados.`);
+    setConfirmarCierre(false);
+    setBorrador(null);
+  }
+  function guardarBorrador() {
+    const { numero, items } = borrador;
+    setEditados((m) => ({ ...m, [numero]: borrador }));
+    setItemsPorDoc((m) => ({ ...m, [numero]: items }));
+    toast(`Documento ${numero} guardado como borrador.`);
+    setBorrador(null);
+  }
 
   // Conteos de los chips de estado: respetan el resto de filtros activos.
   const counts = useMemo(() => {
@@ -103,7 +138,7 @@ export default function CatalogoDocumentos({ seccion }) {
   // En lista, seleccionar = abrir el detalle en un modal; en dividida, mostrarlo abajo.
   function handleSeleccionar(numero) {
     if (dividida) setSeleccionadoId(numero);
-    else setDetalleNumero(numero);
+    else abrirDetalle(numero);
   }
 
   // Aviso propio de la pantalla (window.ncToast es de otro módulo y aquí no existe).
@@ -126,7 +161,8 @@ export default function CatalogoDocumentos({ seccion }) {
   }
 
   function handleGuardarEdicion(form) {
-    setEditados((m) => ({ ...m, [editarDoc.numero]: actualizarDocumento(editarDoc, form) }));
+    if (borrador?.numero === editarDoc.numero) setBorrador(actualizarDocumento(borrador, form));
+    else setEditados((m) => ({ ...m, [editarDoc.numero]: actualizarDocumento(editarDoc, form) }));
     setEditarNumero(null);
     toast(`Documento ${editarDoc.numero} actualizado.`);
   }
@@ -139,16 +175,13 @@ export default function CatalogoDocumentos({ seccion }) {
   // Agrega el ítem nuevo al final, o reemplaza el que se estaba editando.
   function handleGuardarItem(item) {
     const editando = Boolean(itemEditando);
-    setItemsPorDoc((m) => ({
-      ...m,
-      [itemDocNumero]: editando ? reemplazarItem(itemDoc.items, item) : [...itemDoc.items, item],
-    }));
+    setItems(itemDocNumero, editando ? reemplazarItem(itemDoc.items, item) : [...itemDoc.items, item]);
     cerrarItemModal();
     toast(`Ítem ${item.item} ${editando ? 'actualizado en' : 'agregado al'} documento ${itemDocNumero}.`);
   }
 
   function handleEliminarItem(documento, item) {
-    setItemsPorDoc((m) => ({ ...m, [documento.numero]: quitarItem(documento.items, item.item) }));
+    setItems(documento.numero, quitarItem(documento.items, item.item));
     setEliminar(null);
     toast(`Ítem ${item.item} eliminado del documento ${documento.numero}.`);
   }
@@ -156,13 +189,16 @@ export default function CatalogoDocumentos({ seccion }) {
   // Se cerró el diálogo de impresión del sistema: los borradores pasan a impreso (ya no se
   // pueden modificar), se recuerda el último número y se cierra también el detalle.
   function handleImpreso(hojas, porEmail) {
+    // Imprimir confirma también el borrador abierto (el documento pasa a impreso con lo que se ve).
+    const hojaBorrador = borrador && hojas.some((h) => h.numero === borrador.numero) ? borrador : null;
+    if (hojaBorrador) setItemsPorDoc((m) => ({ ...m, [hojaBorrador.numero]: hojaBorrador.items }));
     setEditados((m) => Object.fromEntries([
       ...Object.entries(m),
-      ...hojas.map((h) => [h.numero, imprimirDocumento(m[h.numero] ?? h)]),
+      ...hojas.map((h) => [h.numero, imprimirDocumento(hojaBorrador?.numero === h.numero ? hojaBorrador : m[h.numero] ?? h)]),
     ]));
     setUltimoImpreso(soloDigitos(hojas[hojas.length - 1].numero));
     setImprimirDoc(null);
-    setDetalleNumero(null);
+    setBorrador(null);
     toast(`${hojas.length === 1 ? `Documento ${hojas[0].numero} enviado` : `${hojas.length} documentos enviados`} a impresión.${porEmail ? ' El envío por email está en desarrollo.' : ''}`);
   }
 
@@ -183,9 +219,7 @@ export default function CatalogoDocumentos({ seccion }) {
       if (!esImprimible(d)) toast('Agrega al menos un detalle para imprimir.');
       else setImprimirDoc(d);
     } else if (accion === 'guardar') {
-      // Los cambios del borrador (ítems, edición) ya viven en memoria: guardar confirma y cierra.
-      setDetalleNumero(null);
-      toast(`Documento ${d.numero} guardado como borrador.`);
+      guardarBorrador();
     } else {
       toast(ACCION_TOAST[accion](d));
     }
@@ -261,9 +295,19 @@ export default function CatalogoDocumentos({ seccion }) {
 
       <DocumentoDetalleModal
         documento={detalleDoc}
-        onClose={() => setDetalleNumero(null)}
+        onClose={cerrarDetalle}
+        sucio={borradorSucio}
         onAccion={handleAccionDetalle}
       />
+
+      {confirmarCierre && (
+        <DescartarDocumentoModal
+          titulo="¿Descartar los cambios?"
+          descripcion={`El documento ${borrador.numero} tiene cambios sin guardar. Si cierras, se perderán.`}
+          onSeguir={() => setConfirmarCierre(false)}
+          onDescartar={descartarBorrador}
+        />
+      )}
 
       {editarDoc && (
         <NuevoDocumentoModal

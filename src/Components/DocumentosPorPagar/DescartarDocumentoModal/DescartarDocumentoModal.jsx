@@ -7,7 +7,7 @@ import Button from '@/Components/Button/Button';
 
 // Confirmación centrada para cerrar un formulario con cambios sin guardar (mismo patrón
 // que .nc-discard-modal de nueva cita). Escape o clic afuera = seguir editando.
-export default function DescartarDocumentoModal({ onSeguir, onDescartar, titulo = '¿Descartar este documento?' }) {
+export default function DescartarDocumentoModal({ onSeguir, onDescartar, titulo = '¿Descartar este documento?', descripcion = 'Perderás la información ingresada en este formulario. Esta acción no se puede deshacer.' }) {
   useEffect(() => {
     function handleKeyDown(e) {
       if (e.key !== 'Escape') return;
@@ -24,7 +24,7 @@ export default function DescartarDocumentoModal({ onSeguir, onDescartar, titulo 
       <div className="dd-modal" role="alertdialog" aria-modal="true" aria-labelledby="dd-title" aria-describedby="dd-desc">
         <div className="dd-icon"><LuTriangleAlert className="icon" aria-hidden="true" /></div>
         <h3 id="dd-title">{titulo}</h3>
-        <p id="dd-desc">Perderás la información ingresada en este formulario. Esta acción no se puede deshacer.</p>
+        <p id="dd-desc">{descripcion}</p>
         <div className="dd-actions">
           <Button variant="secondary" onClick={onSeguir}>Seguir editando</Button>
           <Button variant="danger-outline" icon={LuTrash2} onClick={onDescartar}>Sí, descartar</Button>
