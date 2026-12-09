@@ -94,7 +94,7 @@
 .nd-group{display:flex;align-items:center;gap:8px;min-width:0;}
 .nd-group > .nd-input:not(.nd-input-cia){flex:1 1 0;width:auto;}
 .nd-group .nd-input-wrap{flex:1 1 0;}
-.nd-group .nd-input-wrap-cod{flex:0 0 120px;}
+.nd-group .nd-input-wrap-cod{flex:1 1 0;}
 /* Input con la lupa integrada a la derecha, dentro del mismo borde. */
 .nd-input-wrap{position:relative;flex:1;min-width:0;}
 .nd-input-wrap .nd-input{padding-right:40px;}

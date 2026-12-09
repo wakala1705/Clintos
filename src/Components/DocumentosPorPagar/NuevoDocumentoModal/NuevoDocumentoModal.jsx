@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  LuArrowRight, LuCheck, LuChevronLeft, LuFileText, LuSearch, LuTriangleAlert, LuUserSearch, LuX,
+  LuArrowRight, LuCheck, LuChevronLeft, LuFileText, LuSearch, LuTriangleAlert, LuX,
 } from 'react-icons/lu';
 import './NuevoDocumentoModal.css';
 import Button from '@/Components/Button/Button';
@@ -235,14 +235,14 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
             </div>
           </Campo>
 
-          <Campo id="nd-razon" label="Razón social" span={5}>
+          <Campo id="nd-razon" label="Razón social" span={8}>
             <input id="nd-razon" className="nd-input" value={form.razonSocial} readOnly />
           </Campo>
 
           <Campo id="nd-anticipos" label="Anticipos" span={3}>
             <div className="nd-input-wrap">
               <input id="nd-anticipos" className="nd-input nd-num" value="0,00" readOnly />
-              <BotonBuscar label="Ver anticipos del tercero" icon={LuUserSearch} onClick={buscador('anticipos')} />
+              <BotonBuscar label="Ver anticipos del tercero" onClick={buscador('anticipos')} />
             </div>
           </Campo>
 
@@ -278,7 +278,7 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
             </div>
           </Campo>
 
-          <Campo id="nd-retecree" label="% retecree" span={6} error={err('retecree')}>
+          <Campo id="nd-retecree" label="% retecree" span={3} error={err('retecree')}>
             <input
               id="nd-retecree"
               className="nd-input nd-num"
