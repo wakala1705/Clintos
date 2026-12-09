@@ -1,0 +1,39 @@
+/* .modal-overlay / .modal-card / .modal-footer vienen de ../shared/shared.css. */
+/* Por encima del modal de detalle (mismo z-index base), debajo del aviso (+3). */
+.ip-overlay{z-index:calc(var(--z-modal) + 2);}
+.modal-card.ip-modal{width:440px;}
+
+.ip-body{padding:20px 24px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;}
+.ip-info{
+  margin:0;font-size:var(--fs-sm);font-weight:var(--fw-regular);color:var(--ink-700);line-height:1.5;
+}
+.ip-info strong{font-weight:var(--fw-semibold);color:var(--ink-900);}
+
+.ip-impresora{display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0;border-block:1px solid var(--border);}
+.ip-impresora-nombre{margin:0;font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--primary-dark);}
+.ip-hint{margin:0;font-size:var(--fs-sm);color:var(--ink-500);text-align:center;}
+
+/* Etiqueta a la izquierda, control a la derecha. */
+.ip-campos{display:grid;grid-template-columns:96px 1fr;gap:12px 12px;align-items:start;}
+.ip-label{font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-700);line-height:var(--input-md);}
+.ip-valor{font-size:var(--fs-base);color:var(--ink-900);line-height:var(--input-md);}
+.ip-campo{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.ip-input{
+  height:var(--input-md);padding:0 12px;border:1px solid var(--border);border-radius:var(--radius);
+  background:var(--surface);color:var(--ink-900);font:inherit;font-size:var(--fs-base);
+  font-variant-numeric:tabular-nums;width:100%;
+}
+.ip-input:focus-visible{outline:2px solid var(--primary);outline-offset:0;}
+.ip-input:disabled{background:var(--bg);color:var(--ink-500);}
+.ip-input[aria-invalid="true"]{border-color:var(--red);}
+.ip-error{margin:0;font-size:var(--fs-sm);color:var(--red);}
+
+.ip-check{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-base);color:var(--ink-700);cursor:pointer;}
+.ip-check input{width:16px;height:16px;accent-color:var(--primary);}
+
+/* Barra: se llena sola (600 ms) al pulsar Imprimir, justo antes del diálogo del sistema. */
+.ip-progreso{height:12px;border:1px solid var(--border);border-radius:6px;background:var(--bg);overflow:hidden;}
+.ip-progreso-fill{height:100%;width:0;background:var(--primary);transition:width .6s linear;}
+.ip-progreso.imprimiendo .ip-progreso-fill{width:100%;}
+
+.ip-footer{justify-content:center;}

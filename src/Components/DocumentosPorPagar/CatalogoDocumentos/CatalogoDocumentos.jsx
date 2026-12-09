@@ -13,8 +13,10 @@ import DocumentoDetalleModal from '../DocumentoDetalleModal/DocumentoDetalleModa
 import NuevoDocumentoModal from '../NuevoDocumentoModal/NuevoDocumentoModal';
 import ItemDocumentoModal from '../ItemDocumentoModal/ItemDocumentoModal';
 import ConfirmarEliminarItemModal from '../ConfirmarEliminarItemModal/ConfirmarEliminarItemModal';
+import ImpresionDocumentosModal from '../ImpresionDocumentosModal/ImpresionDocumentosModal';
+import { esImprimible, imprimirDocumento, soloDigitos } from '@/hooks/DocumentosPorPagar/impresion';
 import { quitarItem, reemplazarItem } from '@/hooks/DocumentosPorPagar/itemDocumento';
-import { DOCUMENTOS } from '@/hooks/DocumentosPorPagar/mockCatalogo';
+import { DOCUMENTOS, ESTADO_LABEL } from '@/hooks/DocumentosPorPagar/mockCatalogo';
 import {
   ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, filtrarDocumentos,
 } from '@/hooks/DocumentosPorPagar/filtros';
@@ -57,6 +59,9 @@ export default function CatalogoDocumentos({ seccion }) {
   // Borradores editados en esta sesión, por número (reemplazan al original).
   const [editados, setEditados] = useState({});
   const [editarNumero, setEditarNumero] = useState(null);
+  // Documento con el que se abrió la ventana "Impresión" (null = cerrada) y el último número impreso.
+  const [imprimirDoc, setImprimirDoc] = useState(null);
+  const [ultimoImpreso, setUltimoImpreso] = useState('');
   const modo = useVistaModo();
   const splitRatio = useSplitRatio();
   const dividida = modo === 'dividida';
@@ -149,6 +154,19 @@ export default function CatalogoDocumentos({ seccion }) {
     toast(`Ítem ${item.item} eliminado del documento ${documento.numero}.`);
   }
 
+  // Se cerró el diálogo de impresión del sistema: los borradores pasan a impreso (ya no se
+  // pueden modificar), se recuerda el último número y se cierra también el detalle.
+  function handleImpreso(hojas, porEmail) {
+    setEditados((m) => Object.fromEntries([
+      ...Object.entries(m),
+      ...hojas.map((h) => [h.numero, imprimirDocumento(m[h.numero] ?? h)]),
+    ]));
+    setUltimoImpreso(soloDigitos(hojas[hojas.length - 1].numero));
+    setImprimirDoc(null);
+    setDetalleNumero(null);
+    toast(`${hojas.length === 1 ? `Documento ${hojas[0].numero} enviado` : `${hojas.length} documentos enviados`} a impresión.${porEmail ? ' El envío por email está en desarrollo.' : ''}`);
+  }
+
   // Acciones del modal de detalle que abren otro diálogo; el resto son avisos "en desarrollo".
   function handleAccionDetalle(accion, d, item) {
     if (accion === 'agregarItems') {
@@ -161,6 +179,14 @@ export default function CatalogoDocumentos({ seccion }) {
       setItemDocNumero(d.numero);
     } else if (accion === 'eliminarItem') {
       setEliminar({ numero: d.numero, item });
+    } else if (accion === 'imprimir') {
+      // Abre la ventana "Impresión"; el borrador pasa a "impreso" al cerrarse el diálogo del sistema.
+      if (!esImprimible(d)) toast(d.items.length === 0 ? 'Agrega al menos un detalle para imprimir.' : `El documento ${d.numero} está ${ESTADO_LABEL[d.estado].toLowerCase()} y no se puede imprimir.`);
+      else setImprimirDoc(d);
+    } else if (accion === 'guardar') {
+      // Los cambios del borrador (ítems, edición) ya viven en memoria: guardar confirma y cierra.
+      setDetalleNumero(null);
+      toast(`Documento ${d.numero} guardado como borrador.`);
     } else {
       toast(ACCION_TOAST[accion](d));
     }
@@ -173,7 +199,7 @@ export default function CatalogoDocumentos({ seccion }) {
         seleccionadoId={dividida ? seleccionado?.numero ?? null : null}
         hoy={hoy}
         onSeleccionar={handleSeleccionar}
-        onAccion={(accion, d) => toast(ACCION_TOAST[accion](d))}
+        onAccion={(accion, d) => handleAccionDetalle(accion, d)}
       />
 
       <TablePagination
@@ -257,6 +283,16 @@ export default function CatalogoDocumentos({ seccion }) {
           onClose={cerrarItemModal}
           onGuardar={handleGuardarItem}
           onAviso={toast}
+        />
+      )}
+
+      {imprimirDoc && (
+        <ImpresionDocumentosModal
+          documento={imprimirDoc}
+          documentos={todos}
+          ultimoImpreso={ultimoImpreso}
+          onImpreso={handleImpreso}
+          onClose={() => setImprimirDoc(null)}
         />
       )}
 

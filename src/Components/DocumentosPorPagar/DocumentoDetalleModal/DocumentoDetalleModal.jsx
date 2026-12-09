@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { LuFileText, LuPencil, LuPlus, LuPrinter } from 'react-icons/lu';
+import { LuFileText, LuPencil, LuPlus, LuPrinter, LuSave } from 'react-icons/lu';
 import './DocumentoDetalleModal.css';
 import Badge from '@/Components/Badge/Badge';
 import Button from '@/Components/Button/Button';
@@ -64,6 +64,9 @@ export default function DocumentoDetalleModal({ documento, onClose, onAccion }) 
               onClick={() => onAccion?.('imprimir', documento)}
             >
               Imprimir
+            </Button>
+            <Button variant="primary" icon={LuSave} onClick={() => onAccion?.('guardar', documento)}>
+              Guardar
             </Button>
           </div>
         )}
