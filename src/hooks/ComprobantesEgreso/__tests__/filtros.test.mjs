@@ -21,7 +21,7 @@ test('busca por número, tercero, cheque y factura de proveedor', () => {
 });
 
 test('filtra por estado, año y pago electrónico', () => {
-  assert.ok(filtrarComprobantes(COMPROBANTES, f({ estado: 'anulado' }), HOY).every((c) => c.estado === 'anulado'));
+  assert.ok(filtrarComprobantes(COMPROBANTES, f({ estado: 'contabilizado' }), HOY).every((c) => c.estado === 'contabilizado'));
   assert.ok(filtrarComprobantes(COMPROBANTES, f({ anio: '2025' }), HOY).every((c) => c.fecha.startsWith('2025')));
   assert.ok(filtrarComprobantes(COMPROBANTES, f({ pagoElectronico: 'si' }), HOY).every((c) => c.pagoElectronico));
 });
@@ -32,7 +32,7 @@ test('"del día" deja solo los de hoy', () => {
 });
 
 test('ignorar "estado" sirve para los conteos de los chips', () => {
-  const base = filtrarComprobantes(COMPROBANTES, f({ estado: 'anulado' }), HOY, 'estado');
+  const base = filtrarComprobantes(COMPROBANTES, f({ estado: 'contabilizado' }), HOY, 'estado');
   assert.equal(base.length, COMPROBANTES.length);
 });
 

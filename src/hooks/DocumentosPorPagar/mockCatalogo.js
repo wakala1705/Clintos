@@ -2,15 +2,10 @@
 // Cada documento trae sus ítems (los impuestos se calculan por porcentaje, ver
 // calculos.js), los comprobantes de egreso que lo pagaron y los egresos de caja menor.
 
-export const ESTADO_LABEL = {
-  borrador: 'Borrador', impreso: 'Impreso', pagado: 'Pagado', anulado: 'Anulado',
-};
-export const ESTADO_TONE = {
-  borrador: 'neutral', impreso: 'info', pagado: 'success', anulado: 'danger',
-};
-// Solo un borrador se puede editar; borrador e impreso se pueden anular.
+// Solo dos estados: un borrador se edita; al imprimirlo pasa a impreso y ya no se modifica.
+export const ESTADO_LABEL = { borrador: 'Borrador', impreso: 'Impreso' };
+export const ESTADO_TONE = { borrador: 'neutral', impreso: 'info' };
 export const ESTADOS_EDITABLES = ['borrador'];
-export const ESTADOS_ANULABLES = ['borrador', 'impreso'];
 
 const item = (n, cod, gasto, detalle, valorNeto, extra = {}) => ({
   item: n,
@@ -78,7 +73,7 @@ export const DOCUMENTOS = [
     item(1, '1010201', 'Material médico quirúrgico', 'Guantes y jeringas', 4200000, { ivaPct: 19, retefuentePct: 2.5, reteicaPct: 0.966 }),
     item(2, '1010202', 'Material de curación', 'Gasas y apósitos', 1850000, { ivaPct: 19, retefuentePct: 2.5, reteicaPct: 0.966 }),
   ]),
-  doc('0100075931', '2026-11-30', 'pagado', T.aseo, 'Factura', 'FV-2210', '2026-12-10', 'Servicio de aseo hospitalario', [
+  doc('0100075931', '2026-11-30', 'impreso', T.aseo, 'Factura', 'FV-2210', '2026-12-10', 'Servicio de aseo hospitalario', [
     item(1, '1053101', 'Servicio de aseo', 'Aseo noviembre', 8500000, { ivaPct: 19, retefuentePct: 2, reteicaPct: 0.966, reteivaPct: 15 }),
   ], {
     pagoElectronico: true,
@@ -87,10 +82,10 @@ export const DOCUMENTOS = [
   doc('0100075932', '2026-11-28', 'impreso', T.energia, 'Factura', 'EC-998871', '2026-12-05', 'Servicios Públicos', [
     item(1, '1053502', 'Energía eléctrica', 'Consumo sede norte noviembre', 12400000, { reteicaPct: 0.966 }),
   ]),
-  doc('0100075933', '2026-11-27', 'anulado', T.papel, 'Factura', 'PS-3321', '2026-12-12', 'Papelería y útiles', [
+  doc('0100075933', '2026-11-27', 'borrador', T.papel, 'Factura', 'PS-3321', '2026-12-12', 'Papelería y útiles', [
     item(1, '1020301', 'Papelería y útiles de oficina', 'Resmas y carpetas', 640000, { ivaPct: 19 }),
   ]),
-  doc('0100075934', '2026-11-26', 'pagado', T.lab, 'Factura', 'LA-77120', '2026-12-08', 'Reactivos de laboratorio', [
+  doc('0100075934', '2026-11-26', 'impreso', T.lab, 'Factura', 'LA-77120', '2026-12-08', 'Reactivos de laboratorio', [
     item(1, '1010301', 'Reactivos', 'Reactivos hematología', 5300000, { ivaPct: 19, retefuentePct: 2.5, reteicaPct: 0.966 }),
     item(2, '1010302', 'Reactivos', 'Reactivos química', 3100000, { ivaPct: 19, retefuentePct: 2.5, reteicaPct: 0.966 }),
     item(3, '1010303', 'Material de laboratorio', 'Tubos y puntas', 720000, { ivaPct: 19, descuento: 20000 }),
@@ -107,7 +102,7 @@ export const DOCUMENTOS = [
   doc('0100075936', '2026-11-24', 'borrador', T.gas, 'Factura', 'GI-90871', '2026-12-20', 'Gases medicinales', [
     item(1, '1010401', 'Gases medicinales', 'Oxígeno medicinal', 7800000, { ivaPct: 19, retefuentePct: 2.5, reteicaPct: 0.966 }),
   ]),
-  doc('0100075937', '2026-11-22', 'pagado', T.arroyo, 'Cuenta Cobro', '2222222222', '2026-11-30', 'Honorarios', [
+  doc('0100075937', '2026-11-22', 'impreso', T.arroyo, 'Cuenta Cobro', '2222222222', '2026-11-30', 'Honorarios', [
     item(1, '1053503', 'Servicios de Asistencia Técnica', 'Honorarios noviembre', 3200000, { retefuentePct: 10 }),
   ], {
     cajaMenor: [{ numero: 'ECM-000231', valorPago: 2880000 }],
@@ -116,7 +111,7 @@ export const DOCUMENTOS = [
     item(1, '1053601', 'Software y licencias', 'Licencias anuales', 9600000, { ivaPct: 19, retefuentePct: 3.5, reteicaPct: 0.966 }),
     item(2, '1053602', 'Soporte técnico', 'Soporte mensual', 1800000, { ivaPct: 19, retefuentePct: 4, reteicaPct: 0.966 }),
   ], { conDocEquivalente: true }),
-  doc('0100075939', '2026-11-18', 'pagado', T.mant, 'Factura', 'MB-6610', '2026-12-02', 'Mantenimiento de equipos biomédicos', [
+  doc('0100075939', '2026-11-18', 'impreso', T.mant, 'Factura', 'MB-6610', '2026-12-02', 'Mantenimiento de equipos biomédicos', [
     item(1, '1053701', 'Mantenimiento de equipos', 'Mantenimiento preventivo monitores', 4400000, { ivaPct: 19, retefuentePct: 4, reteicaPct: 0.966 }),
   ], {
     pagoElectronico: true,
@@ -125,12 +120,12 @@ export const DOCUMENTOS = [
   doc('0100075940', '2026-10-30', 'impreso', T.aseo, 'Factura', 'FV-2154', '2026-11-14', 'Servicio de aseo hospitalario', [
     item(1, '1053101', 'Servicio de aseo', 'Aseo octubre', 8500000, { ivaPct: 19, retefuentePct: 2, reteicaPct: 0.966, reteivaPct: 15 }),
   ]),
-  doc('0100075941', '2026-10-28', 'pagado', T.distri, 'Factura', 'FE-47001', '2026-11-27', 'Compra de insumos médicos', [
+  doc('0100075941', '2026-10-28', 'impreso', T.distri, 'Factura', 'FE-47001', '2026-11-27', 'Compra de insumos médicos', [
     item(1, '1010201', 'Material médico quirúrgico', 'Suturas y bisturís', 2750000, { ivaPct: 19, retefuentePct: 2.5, reteicaPct: 0.966 }),
   ], {
     comprobantes: [{ numero: 'CE-004301', noCheque: '88014', idCuenta: '1110050101', elec: false, fecha: '2026-11-20', total: 3170000 }],
   }),
-  doc('0100075942', '2025-12-15', 'pagado', T.energia, 'Factura', 'EC-880123', '2026-01-05', 'Servicios Públicos', [
+  doc('0100075942', '2025-12-15', 'impreso', T.energia, 'Factura', 'EC-880123', '2026-01-05', 'Servicios Públicos', [
     item(1, '1053502', 'Energía eléctrica', 'Consumo diciembre 2025', 11900000, { reteicaPct: 0.966 }),
   ], {
     pagoElectronico: true,

@@ -38,8 +38,9 @@ export function contarFiltrosAvanzados(f) {
   return KEYS_AVANZADOS.filter((k) => f[k] !== FILTROS_INICIALES[k]).length;
 }
 
+// El estado (chips rápidos) y el campo de búsqueda no cuentan: son controles de la barra, no filtros a limpiar.
 export function hayFiltrosActivos(f) {
-  return Object.keys(FILTROS_INICIALES).some((k) => k !== 'campoBusqueda' && f[k] !== FILTROS_INICIALES[k]);
+  return Object.keys(FILTROS_INICIALES).some((k) => k !== 'campoBusqueda' && k !== 'estado' && f[k] !== FILTROS_INICIALES[k]);
 }
 
 const normalizar = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -68,7 +69,7 @@ export function filtrarDocumentos(docs, f, hoy, ignorar) {
   });
 }
 
-/** Solo un documento borrador o impreso puede estar vencido (no uno pagado ni anulado). */
+/** Solo un documento borrador o impreso puede estar vencido. */
 export function estaVencido(d, hoy) {
   return d.vence < hoy && (d.estado === 'borrador' || d.estado === 'impreso');
 }

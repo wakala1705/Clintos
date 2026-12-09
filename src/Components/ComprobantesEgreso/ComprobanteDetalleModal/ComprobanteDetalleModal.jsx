@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { LuFileText, LuPencil, LuPlus, LuPrinter } from 'react-icons/lu';
+import { LuFileText, LuPencil, LuPlus, LuPrinter, LuSave } from 'react-icons/lu';
 import './ComprobanteDetalleModal.css';
 import Badge from '@/Components/Badge/Badge';
 import Button from '@/Components/Button/Button';
@@ -12,7 +12,7 @@ import { ESTADO_LABEL, ESTADO_TONE } from '@/hooks/ComprobantesEgreso/mockCompro
 
 // Modal de "Ver detalle" del modo Lista (en el modo Dividida el mismo contenido
 // ya está en pantalla, debajo de la lista). `comprobante` null = cerrado.
-export default function ComprobanteDetalleModal({ comprobante, onClose, onAccion }) {
+export default function ComprobanteDetalleModal({ comprobante, onClose, onGuardar, onAccion }) {
   useEffect(() => {
     if (!comprobante) return undefined;
     function handleKeyDown(e) {
@@ -50,6 +50,7 @@ export default function ComprobanteDetalleModal({ comprobante, onClose, onAccion
           <Button variant="secondary-accent" icon={LuPlus} disabled={sinCambios} title={motivoSinCambios(comprobante)} onClick={() => onAccion?.('nuevoDetalle', comprobante)}>Nuevo registro</Button>
           <Button variant="secondary-accent" icon={LuPencil} disabled={sinCambios} title={motivoSinCambios(comprobante)} onClick={() => onAccion?.('editar', comprobante)}>Editar</Button>
           <Button variant="secondary-accent" icon={LuPrinter} onClick={() => onAccion?.('imprimir', comprobante)}>Imprimir</Button>
+          <Button icon={LuSave} onClick={() => onGuardar?.(comprobante)}>Guardar</Button>
         </div>
       </div>
     </div>

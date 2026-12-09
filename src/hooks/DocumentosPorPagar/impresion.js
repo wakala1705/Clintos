@@ -7,8 +7,8 @@ export const soloDigitos = (s) => String(s ?? '').replace(/\D/g, '');
 /** '0100075945' → 100075945 (el número comparable del documento). */
 export const numeroDe = (d) => Number(soloDigitos(d.numero));
 
-/** Imprimible: con al menos un ítem y no anulado. */
-export const esImprimible = (d) => d.estado !== 'anulado' && d.items.length > 0;
+/** Imprimible: con al menos un ítem. */
+export const esImprimible = (d) => d.items.length > 0;
 
 /** Documentos imprimibles cuyo número está entre `inicial` y `final` (inclusive), de menor a mayor. */
 export function documentosEnRango(documentos, inicial, final) {

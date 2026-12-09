@@ -27,8 +27,8 @@ export function validarRango(comprobantes, inicial, final) {
 }
 
 /**
- * Estado del comprobante tras imprimirlo: un activo pasa a "contabilizado"; un anulado (o uno
- * ya contabilizado) queda igual. No muta: devuelve el mismo objeto si no hay cambio.
+ * Estado del comprobante tras imprimirlo: un activo pasa a "contabilizado"; uno ya
+ * contabilizado queda igual. No muta: devuelve el mismo objeto si no hay cambio.
  */
 export function contabilizar(comprobante) {
   return comprobante.estado === 'activo' ? { ...comprobante, estado: 'contabilizado' } : comprobante;

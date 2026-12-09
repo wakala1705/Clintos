@@ -138,7 +138,7 @@ export default function ComprobanteDetalle({
   }
 
   const liquidacionesYDocs = unirLiquidacionesYDocs(comprobante);
-  // Editar / eliminar por fila; un comprobante anulado o contabilizado no admite cambios.
+  // Editar / eliminar por fila; un comprobante contabilizado no admite cambios.
   const sinCambios = !admiteCambios(comprobante);
   const acciones = (onEditarDetalle || onEliminarDetalle) ? {
     onEditar: (fila) => onEditarDetalle?.(comprobante, { tab, fila }),

@@ -1,4 +1,4 @@
-import { LuBan, LuEye, LuPencil, LuPrinter, LuSearchX } from 'react-icons/lu';
+import { LuEye, LuPencil, LuPrinter, LuSearchX } from 'react-icons/lu';
 import './ComprobantesTable.css';
 import Badge from '@/Components/Badge/Badge';
 import DropdownMenu from '@/Components/DropdownMenu/DropdownMenu';
@@ -53,9 +53,6 @@ export default function ComprobantesTable({
               { id: 'ver', label: 'Ver detalle', icon: LuEye, onSelect: () => onSeleccionar(c.numero) },
               { id: 'imprimir', label: 'Imprimir', icon: LuPrinter, onSelect: () => onAccion('imprimir', c) },
               { id: 'editar', label: 'Editar', icon: LuPencil, disabled: sinCambios, onSelect: () => onAccion('editar', c) },
-              {
-                id: 'anular', label: 'Anular', icon: LuBan, tone: 'danger', dividerBefore: true, disabled: sinCambios, onSelect: () => onAccion('anular', c),
-              },
             ];
             return (
               <tr

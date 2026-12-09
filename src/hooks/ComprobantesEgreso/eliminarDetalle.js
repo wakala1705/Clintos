@@ -19,7 +19,7 @@ export function fuenteDeFila(tab, fila) {
  * @param {Record<string, any>} comprobante
  * @param {string} tab 'liquidaciones' | 'facturas' | 'detalleDocs' | 'pagosTerceros'
  * @param {{ item: number, origen?: string, itemOrigen?: number }} fila
- * @returns el mismo comprobante si está anulado o contabilizado, o la fila no existe; si no, uno nuevo
+ * @returns el mismo comprobante si está contabilizado, o la fila no existe; si no, uno nuevo
  *          sin esa fila y con los ítems de esa lista renumerados desde 1.
  */
 export function eliminarFilaDetalle(comprobante, tab, fila) {

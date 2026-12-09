@@ -52,10 +52,7 @@ test('editar reemplaza solo esa fila (pago y ajuste)', () => {
   assert.equal(n.docsPorPagar[1], c133.docsPorPagar[1]);
 });
 
-test('comprobante anulado no cambia; documento conocido se encuentra', () => {
-  const anulado = COMPROBANTES.find((c) => c.estado === 'anulado');
-  const f = formularioDesdeDocumento(dp);
-  assert.equal(agregarFilaDocPagar(anulado, f), anulado);
+test('documento conocido se encuentra', () => {
   assert.ok(buscarDocumento(dp.numero));
 });
 

@@ -157,7 +157,7 @@ export function construirFilaLiquidacion(form, item) {
 const listaDe = (form) => (form.prefijo === 'LQ' ? 'liquidaciones' : 'docsPorPagar');
 const construirFila = (form, item) => (form.prefijo === 'LQ' ? construirFilaLiquidacion(form, item) : construirFilaDocPagar(form, item));
 
-/** Agrega una fila al final de la lista del prefijo (DP o LQ; item = siguiente). Anulado o contabilizado → igual. */
+/** Agrega una fila al final de la lista del prefijo (DP o LQ; item = siguiente). Contabilizado → igual. */
 export function agregarFilaDocPagar(comprobante, form) {
   if (!admiteCambios(comprobante)) return comprobante;
   const lista = listaDe(form);
@@ -165,7 +165,7 @@ export function agregarFilaDocPagar(comprobante, form) {
   return { ...comprobante, [lista]: [...comprobante[lista], fila] };
 }
 
-/** Reemplaza la fila `item` de la lista del prefijo. Anulado, contabilizado o item inexistente → igual. */
+/** Reemplaza la fila `item` de la lista del prefijo. Contabilizado o item inexistente → igual. */
 export function reemplazarFilaDocPagar(comprobante, item, form) {
   const lista = listaDe(form);
   if (!admiteCambios(comprobante) || !comprobante[lista].some((f) => f.item === item)) return comprobante;

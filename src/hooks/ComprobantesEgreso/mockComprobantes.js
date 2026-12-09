@@ -3,8 +3,8 @@
 // pagos a terceros. El total del comprobante no se guarda: sale de totales.js.
 
 // Un comprobante activo pasa a "contabilizado" cuando se imprime (ver impresion.js).
-export const ESTADO_LABEL = { activo: 'Activo', contabilizado: 'Contabilizado', anulado: 'Anulado' };
-export const ESTADO_TONE = { activo: 'success', contabilizado: 'info', anulado: 'danger' };
+export const ESTADO_LABEL = { activo: 'Activo', contabilizado: 'Contabilizado' };
+export const ESTADO_TONE = { activo: 'success', contabilizado: 'info' };
 
 const T = {
   arroyo: ['1067947228', 'ARROYO BAQUERO DANYS LUCIA'],
@@ -84,7 +84,7 @@ export const COMPROBANTES = [
     detalleDocs: [detalleDoc(1, '0100075890', '2050102', 'Aseo y vigilancia', 'Aseo hospitalario', 3200000)],
     liquidaciones: [liquidacion(1, 'L0100002198', 3200000, T.aseo, 'Servicio de aseo', 'AS-2201', 3000000, 'AJ-014', 200000)],
   }),
-  comprobante('C0100086130', '2026-11-28', 'anulado', T.lab, '4800024051', 118201, 'Pago reactivos de laboratorio (anulado)', {
+  comprobante('C0100086130', '2026-11-28', 'contabilizado', T.lab, '4800024051', 118201, 'Pago reactivos de laboratorio', {
     apertura: '0100001156',
     docsPorPagar: [docPagar(1, '0100075871', 2750000, T.lab, 'LA-9087', 2750000)],
     facturas: [docPagar(1, 'LA-9087', 2750000, T.lab, 'Reactivos', 2750000)],

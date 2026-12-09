@@ -16,7 +16,7 @@ import ConfirmarEliminarItemModal from '../ConfirmarEliminarItemModal/ConfirmarE
 import ImpresionDocumentosModal from '../ImpresionDocumentosModal/ImpresionDocumentosModal';
 import { esImprimible, imprimirDocumento, soloDigitos } from '@/hooks/DocumentosPorPagar/impresion';
 import { quitarItem, reemplazarItem } from '@/hooks/DocumentosPorPagar/itemDocumento';
-import { DOCUMENTOS, ESTADO_LABEL } from '@/hooks/DocumentosPorPagar/mockCatalogo';
+import { DOCUMENTOS } from '@/hooks/DocumentosPorPagar/mockCatalogo';
 import {
   ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, filtrarDocumentos,
 } from '@/hooks/DocumentosPorPagar/filtros';
@@ -29,7 +29,6 @@ import {
 const ACCION_TOAST = {
   imprimir: (d) => `Imprimir el documento ${d.numero} (en desarrollo).`,
   confirmar: (d) => `Confirmar el documento ${d.numero} (en desarrollo).`,
-  anular: (d) => `Anular el documento ${d.numero} (en desarrollo).`,
 };
 
 // Contenido de /contabilidad/documentos-por-pagar/catalogo. Dos modos de vista
@@ -181,7 +180,7 @@ export default function CatalogoDocumentos({ seccion }) {
       setEliminar({ numero: d.numero, item });
     } else if (accion === 'imprimir') {
       // Abre la ventana "Impresión"; el borrador pasa a "impreso" al cerrarse el diálogo del sistema.
-      if (!esImprimible(d)) toast(d.items.length === 0 ? 'Agrega al menos un detalle para imprimir.' : `El documento ${d.numero} está ${ESTADO_LABEL[d.estado].toLowerCase()} y no se puede imprimir.`);
+      if (!esImprimible(d)) toast('Agrega al menos un detalle para imprimir.');
       else setImprimirDoc(d);
     } else if (accion === 'guardar') {
       // Los cambios del borrador (ítems, edición) ya viven en memoria: guardar confirma y cierra.

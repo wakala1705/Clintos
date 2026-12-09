@@ -31,12 +31,10 @@ test('no muta la lista original', () => {
   assert.deepEqual(lista.map((c) => c.numero), copia);
 });
 
-test('contabilizar pasa un activo a contabilizado y deja igual anulado o ya contabilizado', () => {
+test('contabilizar pasa un activo a contabilizado y deja igual uno ya contabilizado', () => {
   const activo = { numero: 'C1', estado: 'activo' };
   assert.equal(contabilizar(activo).estado, 'contabilizado');
   assert.equal(activo.estado, 'activo');
-  const anulado = { numero: 'C2', estado: 'anulado' };
-  assert.equal(contabilizar(anulado), anulado);
   const ya = { numero: 'C3', estado: 'contabilizado' };
   assert.equal(contabilizar(ya), ya);
 });

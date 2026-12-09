@@ -41,15 +41,19 @@ test('el campo de búsqueda solo no cuenta como filtro activo', () => {
   assert.equal(hayFiltrosActivos(f({ campoBusqueda: 'sede' })), false);
 });
 
+test('el chip de estado solo no cuenta como filtro activo', () => {
+  assert.equal(hayFiltrosActivos(f({ estado: 'impreso' })), false);
+});
+
 test('filtra por estado', () => {
-  const r = filtrarDocumentos(DOCUMENTOS, f({ estado: 'anulado' }), HOY);
-  assert.ok(r.length > 0 && r.every((d) => d.estado === 'anulado'));
+  const r = filtrarDocumentos(DOCUMENTOS, f({ estado: 'borrador' }), HOY);
+  assert.ok(r.length > 0 && r.every((d) => d.estado === 'borrador'));
 });
 
 test('el conteo de chips ignora el filtro de estado pero respeta el resto', () => {
-  const base = filtrarDocumentos(DOCUMENTOS, f({ estado: 'pagado', anio: '2025' }), HOY, 'estado');
+  const base = filtrarDocumentos(DOCUMENTOS, f({ estado: 'borrador', anio: '2025' }), HOY, 'estado');
   assert.ok(base.every((d) => d.fecha.startsWith('2025')));
-  assert.ok(base.some((d) => d.estado === 'pagado'));
+  assert.ok(base.some((d) => d.estado === 'impreso'));
 });
 
 test('filtra por año, pago electrónico y "del día"', () => {
@@ -66,8 +70,8 @@ test('cuenta filtros avanzados y detecta filtros activos', () => {
   assert.equal(hayFiltrosActivos(f({ query: 'x' })), true);
 });
 
-test('solo borrador e impreso pueden estar vencidos', () => {
+test('un documento vence según su fecha de vencimiento', () => {
   assert.equal(estaVencido({ vence: '2026-11-01', estado: 'impreso' }, HOY), true);
-  assert.equal(estaVencido({ vence: '2026-11-01', estado: 'pagado' }, HOY), false);
+  assert.equal(estaVencido({ vence: '2026-11-01', estado: 'borrador' }, HOY), true);
   assert.equal(estaVencido({ vence: '2026-12-01', estado: 'impreso' }, HOY), false);
 });

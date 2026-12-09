@@ -1,6 +1,6 @@
 import './DocumentosTable.css';
 import {
-  LuBan, LuEye, LuPrinter, LuSearchX, LuTriangleAlert,
+  LuEye, LuPrinter, LuSearchX, LuTriangleAlert,
 } from 'react-icons/lu';
 import Badge from '@/Components/Badge/Badge';
 import Tooltip from '@/Components/Tooltip/Tooltip';
@@ -9,7 +9,7 @@ import { calcularTotales } from '@/hooks/DocumentosPorPagar/calculos';
 import { estaVencido } from '@/hooks/DocumentosPorPagar/filtros';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import {
-  ESTADOS_ANULABLES, ESTADO_LABEL, ESTADO_TONE,
+  ESTADO_LABEL, ESTADO_TONE,
 } from '@/hooks/DocumentosPorPagar/mockCatalogo';
 
 // Lista maestra del catálogo. Click / Enter en una fila la selecciona (el detalle
@@ -52,9 +52,6 @@ export default function DocumentosTable({
             const items = [
               { id: 'ver', label: 'Ver detalle', icon: LuEye, onSelect: () => onSeleccionar(d.numero) },
               { id: 'imprimir', label: 'Imprimir', icon: LuPrinter, onSelect: () => onAccion('imprimir', d) },
-              {
-                id: 'anular', label: 'Anular', icon: LuBan, tone: 'danger', dividerBefore: true, disabled: !ESTADOS_ANULABLES.includes(d.estado), onSelect: () => onAccion('anular', d),
-              },
             ];
             return (
               <tr

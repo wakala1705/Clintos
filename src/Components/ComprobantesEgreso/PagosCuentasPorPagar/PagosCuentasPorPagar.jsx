@@ -40,7 +40,6 @@ function clavesUsadas(c, { item, inicial }) {
 
 const ACCION_TOAST = {
   editado: (c) => `Comprobante ${c.numero} actualizado.`,
-  anular: (c) => `Anular el comprobante ${c.numero} (en desarrollo).`,
   editarDetalle: (c, d) => `Editar el ítem ${d.fila.item} del comprobante ${c.numero} (en desarrollo).`,
   detalleGuardado: (c, item) => `Ítem ${item} guardado en el comprobante ${c.numero}.`,
   eliminarDetalle: (c, d) => `Ítem ${d.fila.item} eliminado del comprobante ${c.numero}.`,
@@ -51,7 +50,7 @@ const ACCION_TOAST = {
 // ocupa todo y "Ver detalle" / click en la fila abre un modal) y "dividida" (lista
 // arriba y detalle del seleccionado abajo, con divisor arrastrable). En ambos la
 // página no scrollea: cada panel maneja su propio scroll. Solo lectura (datos en
-// memoria); Nuevo / Editar / Anular / Imprimir son placeholders con aviso.
+// memoria); Nuevo / Editar / Imprimir son placeholders con aviso.
 export default function PagosCuentasPorPagar({ seccion }) {
   const [filtros, setFiltros] = useState(FILTROS_INICIALES);
   const [page, setPage] = useState(1);
@@ -260,6 +259,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
       <ComprobanteDetalleModal
         comprobante={detalleComprobante}
         onClose={() => setDetalleNumero(null)}
+        onGuardar={(c) => { setDetalleNumero(null); toast(`Comprobante ${c.numero} guardado.`); }}
         onAccion={handleAccion}
       />
 

@@ -36,11 +36,6 @@ test('eliminar una liquidación baja el total ingreso', () => {
   assert.equal(calcularTotales(n).ingreso, 0);
 });
 
-test('un comprobante anulado no cambia', () => {
-  const anulado = { ...c133, estado: 'anulado' };
-  assert.equal(eliminarFilaDetalle(anulado, 'facturas', { item: 1 }), anulado);
-});
-
 test('una fila inexistente no cambia nada', () => {
   assert.equal(eliminarFilaDetalle(c133, 'facturas', { item: 99 }), c133);
   assert.equal(eliminarFilaDetalle(c133, 'pagosTerceros', { item: 1 }), c133);
