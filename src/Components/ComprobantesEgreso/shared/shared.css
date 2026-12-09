@@ -102,3 +102,13 @@ label.fp-section-title{display:block;}
 .ce-toast.show{opacity:1;transform:translate(-50%,0);}
 .ce-toast-dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0;}
 html[data-theme="dark"] .ce-toast{background:var(--surface-modal);border:1px solid var(--border);}
+
+/* ---------- Diálogos de confirmación (ConfirmarEliminarDetalleModal, ConfirmarDescartarCambiosModal) ---------- */
+/* Por encima del modal de detalle (mismo z-index base) pero debajo del aviso (+3). */
+.ce-confirm-overlay{z-index:calc(var(--z-modal) + 2);}
+.modal-card.ce-confirm-modal{width:440px;}
+.ce-confirm-msg{
+  margin:0;padding:20px 24px;
+  font-size:var(--fs-base);font-weight:var(--fw-regular);color:var(--ink-700);line-height:1.5;
+}
+.ce-confirm-msg strong{font-weight:var(--fw-semibold);color:var(--ink-900);}

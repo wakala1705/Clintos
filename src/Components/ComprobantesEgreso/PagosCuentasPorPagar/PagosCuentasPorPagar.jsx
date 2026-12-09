@@ -12,6 +12,7 @@ import ComprobanteDetalle from '../ComprobanteDetalle/ComprobanteDetalle';
 import ComprobanteDetalleModal from '../ComprobanteDetalleModal/ComprobanteDetalleModal';
 import NuevoComprobanteModal from '../NuevoComprobanteModal/NuevoComprobanteModal';
 import DetalleDocPagarModal from '../DetalleDocPagarModal/DetalleDocPagarModal';
+import ConfirmarDescartarCambiosModal from '../ConfirmarDescartarCambiosModal/ConfirmarDescartarCambiosModal';
 import ConfirmarEliminarDetalleModal from '../ConfirmarEliminarDetalleModal/ConfirmarEliminarDetalleModal';
 import ImpresionComprobantesModal from '../ImpresionComprobantesModal/ImpresionComprobantesModal';
 import { COMPROBANTES } from '@/hooks/ComprobantesEgreso/mockComprobantes';
@@ -56,7 +57,9 @@ export default function PagosCuentasPorPagar({ seccion }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [seleccionadoId, setSeleccionadoId] = useState(null);
-  const [detalleNumero, setDetalleNumero] = useState(null);
+  // Borrador del comprobante abierto en el modal de detalle (null = cerrado): sus cambios (nuevo,
+  // editar, eliminar ítems) solo pasan a `editados` al pulsar Guardar; cerrar los descarta.
+  const [borrador, setBorrador] = useState(null);
   const modo = useVistaModo();
   const splitRatio = useSplitRatio();
   const dividida = modo === 'dividida';
@@ -95,14 +98,41 @@ export default function PagosCuentasPorPagar({ seccion }) {
   // Si el seleccionado ya no está en la página visible, se muestra el primero.
   const seleccionado = visibles.find((c) => c.numero === seleccionadoId) ?? visibles[0] ?? null;
 
-  const detalleComprobante = todos.find((c) => c.numero === detalleNumero) ?? null;
+  const detalleComprobante = borrador;
+  // Versión vigente de un comprobante: el borrador si es el del modal, si no lo ya guardado.
+  const vigente = (c) => (borrador?.numero === c.numero ? borrador : editados[c.numero] ?? c);
+  // Aplica un cambio al borrador (modal abierto en ese comprobante) o directo a `editados`.
+  function aplicar(c, cambiar) {
+    if (borrador?.numero === c.numero) setBorrador(cambiar(borrador));
+    else setEditados((e) => ({ ...e, [c.numero]: cambiar(e[c.numero] ?? c) }));
+  }
+  const borradorSucio = borrador !== null && borrador !== (todos.find((c) => c.numero === borrador.numero) ?? null);
+  function abrirDetalle(numero) {
+    setBorrador(todos.find((c) => c.numero === numero) ?? null);
+  }
+  // Cerrar con cambios pide confirmación; sin cambios cierra directo.
+  const [confirmarCierre, setConfirmarCierre] = useState(false);
+  function cerrarDetalle() {
+    if (borradorSucio) setConfirmarCierre(true);
+    else setBorrador(null);
+  }
+  function descartarBorrador() {
+    toast(`Cambios del comprobante ${borrador.numero} descartados.`);
+    setConfirmarCierre(false);
+    setBorrador(null);
+  }
+  function guardarBorrador() {
+    setEditados((e) => ({ ...e, [borrador.numero]: borrador }));
+    toast(`Comprobante ${borrador.numero} guardado.`);
+    setBorrador(null);
+  }
   // Los botones del encabezado actúan sobre el seleccionado: solo existe en el modo dividido.
   const activo = dividida ? seleccionado : null;
 
   // En lista, seleccionar = abrir el detalle en un modal; en dividida, mostrarlo abajo.
   function handleSeleccionar(numero) {
     if (dividida) setSeleccionadoId(numero);
-    else setDetalleNumero(numero);
+    else abrirDetalle(numero);
   }
 
   // Cualquier cambio de filtro vuelve a la primera página.
@@ -129,9 +159,9 @@ export default function PagosCuentasPorPagar({ seccion }) {
   // Guarda el detalle sobre la versión vigente del comprobante (los totales se recalculan solos).
   function guardarDetalle(form) {
     const { comprobante: c, item } = formDetalle;
-    const vigente = editados[c.numero] ?? c;
-    const nuevo = item ? reemplazarFilaDocPagar(vigente, item, form) : agregarFilaDocPagar(vigente, form);
-    setEditados((e) => ({ ...e, [c.numero]: nuevo }));
+    const base = vigente(c);
+    const nuevo = item ? reemplazarFilaDocPagar(base, item, form) : agregarFilaDocPagar(base, form);
+    aplicar(c, () => nuevo);
     setFormDetalle(null);
     toast(ACCION_TOAST.detalleGuardado(c, item ?? nuevo[form.prefijo === 'LQ' ? 'liquidaciones' : 'docsPorPagar'].length));
   }
@@ -151,7 +181,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
   // Quita la fila del comprobante; los totales salen de calcularTotales y se recalculan solos.
   function confirmarEliminar() {
     const { comprobante: c, tab, fila } = eliminar;
-    setEditados((e) => ({ ...e, [c.numero]: eliminarFilaDetalle(e[c.numero] ?? c, tab, fila) }));
+    aplicar(c, (v) => eliminarFilaDetalle(v, tab, fila));
     setEliminar(null);
     toast(ACCION_TOAST.eliminarDetalle(c, { fila }));
   }
@@ -161,12 +191,12 @@ export default function PagosCuentasPorPagar({ seccion }) {
   function handleImpreso(hojas, porEmail) {
     setEditados((e) => Object.fromEntries([
       ...Object.entries(e),
-      ...hojas.map((h) => [h.numero, contabilizar(e[h.numero] ?? h)]),
+      ...hojas.map((h) => [h.numero, contabilizar(borrador?.numero === h.numero ? borrador : e[h.numero] ?? h)]),
     ]));
     setUltimoImpreso(soloDigitos(hojas[hojas.length - 1].numero));
     setImprimir(null);
     // Si se imprimió desde el modal de detalle, ese modal también se cierra.
-    setDetalleNumero(null);
+    setBorrador(null);
     toast(`${hojas.length === 1 ? `Comprobante ${hojas[0].numero} enviado` : `${hojas.length} comprobantes enviados`} a impresión y contabilizado${hojas.length === 1 ? '' : 's'}.${porEmail ? ' El envío por email está en desarrollo.' : ''}`);
   }
 
@@ -188,7 +218,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
 
   function handleGuardarEdicion(form) {
     const c = editando;
-    setEditados((e) => ({ ...e, [c.numero]: actualizarComprobante(e[c.numero] ?? c, form) }));
+    aplicar(c, (v) => actualizarComprobante(v, form));
     setEditando(null);
     toast(ACCION_TOAST.editado(c));
   }
@@ -258,9 +288,16 @@ export default function PagosCuentasPorPagar({ seccion }) {
 
       <ComprobanteDetalleModal
         comprobante={detalleComprobante}
-        onClose={() => setDetalleNumero(null)}
-        onGuardar={(c) => { setDetalleNumero(null); toast(`Comprobante ${c.numero} guardado.`); }}
+        onClose={cerrarDetalle}
+        sucio={borradorSucio}
+        onGuardar={guardarBorrador}
         onAccion={handleAccion}
+      />
+
+      <ConfirmarDescartarCambiosModal
+        comprobante={confirmarCierre ? borrador : null}
+        onDescartar={descartarBorrador}
+        onSeguir={() => setConfirmarCierre(false)}
       />
 
       {formDetalle && (
@@ -269,7 +306,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
           comprobante={formDetalle.comprobante}
           item={formDetalle.item}
           inicial={formDetalle.inicial}
-          otrosDocs={clavesUsadas(editados[formDetalle.comprobante.numero] ?? formDetalle.comprobante, formDetalle)}
+          otrosDocs={clavesUsadas(vigente(formDetalle.comprobante), formDetalle)}
           onGuardar={guardarDetalle}
           onClose={() => setFormDetalle(null)}
         />
