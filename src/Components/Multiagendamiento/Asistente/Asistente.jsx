@@ -17,6 +17,7 @@ import PasoRegimen from '../PasoRegimen/PasoRegimen';
 import PasoServicios from '../PasoServicios/PasoServicios';
 import PasoRecurrencia from '../PasoRecurrencia/PasoRecurrencia';
 import PasoDisponibilidad from '../PasoDisponibilidad/PasoDisponibilidad';
+import PasoInformacion from '../PasoInformacion/PasoInformacion';
 
 function contenidoPaso(a, config) {
   const props = { borrador: a.borrador, actualizar: a.actualizar, irA: a.irA, config };
@@ -28,6 +29,7 @@ function contenidoPaso(a, config) {
     case 'servicios': return <PasoServicios {...props} />;
     case 'recurrencia': return <PasoRecurrencia {...props} hoy={hoyISO()} />;
     case 'disponibilidad': return <PasoDisponibilidad {...props} />;
+    case 'informacion': return <PasoInformacion {...props} />;
     default: return <div className="mag-card">{a.paso.titulo}</div>;
   }
 }

@@ -1,0 +1,4 @@
+/* .mag-field/.mag-input/.mag-hint/.mag-error/.mag-banner se estilan en shared/shared.css */
+.mag-info-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;}
+.mag-info-form .form-field{display:flex;flex-direction:column;gap:6px;}
+@media (max-width:1024px){.mag-info-form{grid-template-columns:minmax(0,1fr);}}
