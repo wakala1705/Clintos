@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import './DemoPanel.css';
 import { LuFlaskConical } from 'react-icons/lu';
 import Button from '@/Components/Button/Button';
@@ -15,11 +15,24 @@ export default function DemoPanel({
 }) {
   const [abierto, setAbierto] = useState(false);
   const raiz = useRef(null);
+  const disparador = useRef(null);
+  const panel = useRef(null);
+  const panelId = useId();
+  const cerrar = (devolverFoco) => {
+    setAbierto(false);
+    if (devolverFoco) disparador.current?.focus();
+  };
 
   useEffect(() => {
     if (!abierto) return undefined;
+    panel.current?.focus();
     const fuera = (e) => { if (raiz.current && !raiz.current.contains(e.target)) setAbierto(false); };
-    const tecla = (e) => { if (e.key === 'Escape') setAbierto(false); };
+    // Escape solo cierra si nadie más lo atendió y el foco está en el panel/disparador.
+    const tecla = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (!raiz.current?.contains(document.activeElement)) return;
+      cerrar(true);
+    };
     document.addEventListener('mousedown', fuera);
     document.addEventListener('keydown', tecla);
     return () => {
@@ -35,22 +48,22 @@ export default function DemoPanel({
     ['Habilitar asignación automática', config?.asignacion?.automatica, (v) => onConfig({ asignacion: { ...config?.asignacion, automatica: v } })],
     ['Habilitar horario común', config?.horario?.comun, (v) => onConfig({ horario: { ...config?.horario, comun: v } })],
     ['Habilitar horario por día', config?.horario?.porDia, (v) => onConfig({ horario: { ...config?.horario, porDia: v } })],
-    ['Usuario con permiso de multiagendamiento', permisos, (v) => onPermisos(v)],
+    ['Usuario con permiso de multiagendamiento', permisos, onPermisos],
   ];
 
   return (
     <div className="mag-demo" ref={raiz}>
-      <Button variant="outline" size="sm" icon={LuFlaskConical} aria-expanded={abierto} onClick={() => setAbierto((v) => !v)}>
+      <Button ref={disparador} variant="outline" size="sm" icon={LuFlaskConical} aria-haspopup="dialog" aria-expanded={abierto} aria-controls={abierto ? panelId : undefined} onClick={() => setAbierto((v) => !v)}>
         Escenario de demo
       </Button>
       {abierto && (
-        <div className="mag-demo-panel" role="dialog" aria-label="Escenario de demo">
+        <div id={panelId} ref={panel} tabIndex={-1} className="mag-demo-panel" role="dialog" aria-label="Escenario de demo">
           <p className="mag-hint">Solo para demostración del prototipo; no forma parte del producto.</p>
           <h4 className="mag-section-title">Escenarios</h4>
           <ul className="mag-demo-lista">
             {escenarios.map((e) => (
               <li key={e.id}>
-                <button type="button" className="mag-demo-esc" onClick={() => { onEscenario(e.id); setAbierto(false); }}>
+                <button type="button" className="mag-demo-esc" onClick={() => { onEscenario(e.id); cerrar(true); }}>
                   <strong>{e.titulo}</strong>
                   <span>{e.descripcion}</span>
                 </button>
