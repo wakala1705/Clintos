@@ -5,15 +5,33 @@ import './Asistente.css';
 import { LuLock, LuUserSearch } from 'react-icons/lu';
 import { useMultiagendamiento } from '@/hooks/Multiagendamiento/useMultiagendamiento';
 import { hoyISO } from '@/hooks/Multiagendamiento/multiagendamientoService';
-import { USUARIO_ACTUAL } from '@/hooks/Multiagendamiento/mockMultiagendamiento';
+import { CONFIG_INSTITUCIONAL_INICIAL, USUARIO_ACTUAL } from '@/hooks/Multiagendamiento/mockMultiagendamiento';
 import { validarPermisos } from '@/hooks/Multiagendamiento/validaciones';
 import BuscarPacienteModal from '../BuscarPacienteModal/BuscarPacienteModal';
 import EstadoExcepcion from '../EstadoExcepcion/EstadoExcepcion';
 import WizardShell from '../WizardShell/WizardShell';
+import PasoContratacion from '../PasoContratacion/PasoContratacion';
+import PasoEspecialidad from '../PasoEspecialidad/PasoEspecialidad';
+import PasoMedico from '../PasoMedico/PasoMedico';
+import PasoRegimen from '../PasoRegimen/PasoRegimen';
+import PasoServicios from '../PasoServicios/PasoServicios';
+
+function contenidoPaso(a, config) {
+  const props = { borrador: a.borrador, actualizar: a.actualizar, irA: a.irA, config };
+  switch (a.paso.id) {
+    case 'regimen': return <PasoRegimen {...props} />;
+    case 'especialidad': return <PasoEspecialidad {...props} />;
+    case 'medico': return <PasoMedico {...props} />;
+    case 'contratacion': return <PasoContratacion {...props} />;
+    case 'servicios': return <PasoServicios {...props} />;
+    default: return <div className="mag-card">{a.paso.titulo}</div>;
+  }
+}
 
 export default function Asistente() {
   const a = useMultiagendamiento({ hoy: hoyISO() });
   const [usuario] = useState(USUARIO_ACTUAL);
+  const [config] = useState(CONFIG_INSTITUCIONAL_INICIAL);
   const [buscando, setBuscando] = useState(true);
 
   if (!validarPermisos(usuario)) {
@@ -59,7 +77,7 @@ export default function Asistente() {
         onCerrarAviso={a.cerrarAviso}
         footer={{ onAtras: a.atras, onContinuar: a.continuar, puede: a.puede }}
       >
-        <div className="mag-card">{a.paso.titulo}</div>
+        {contenidoPaso(a, config)}
       </WizardShell>
     </div>
   );

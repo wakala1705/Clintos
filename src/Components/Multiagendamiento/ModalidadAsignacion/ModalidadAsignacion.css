@@ -1,0 +1,8 @@
+.mag-modalidad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.mag-modalidad-op{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface);cursor:pointer;font:inherit;color:var(--ink-700);}
+.mag-modalidad-op:hover{background:var(--bg);}
+.mag-modalidad-op:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.mag-modalidad-op.on{border-color:var(--primary);background:var(--primary-50);color:var(--primary-dark);}
+.mag-modalidad-txt{display:flex;flex-direction:column;gap:2px;}
+.mag-modalidad-txt strong{font-weight:var(--fw-semibold);color:var(--ink-900);}
+.mag-modalidad-txt span{font-size:var(--fs-sm);color:var(--ink-500);}

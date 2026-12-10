@@ -1,0 +1,4 @@
+.mag-expand{border:0;background:none;border-radius:8px;width:30px;height:30px;display:grid;place-items:center;color:var(--ink-500);cursor:pointer;}
+.mag-expand:hover{background:var(--gray-bg);}
+.mag-expand:focus-visible{outline:2px solid var(--primary);}
+.mag-detalle td{background:var(--bg);}
