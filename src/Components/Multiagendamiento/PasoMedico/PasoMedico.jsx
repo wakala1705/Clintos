@@ -18,13 +18,17 @@ export default function PasoMedico({ borrador, actualizar, config, irA }) {
   const unica = habilitadas.length === 1 ? habilitadas[0] : null;
   const modo = borrador.asignacion?.modo ?? unica;
 
+  const sinProfesionales = !cargando && datos?.length === 0;
+  const listo = !cargando && Array.isArray(datos);
+
   useEffect(() => {
-    if (unica && borrador.asignacion?.modo !== unica) {
+    // No fijar la modalidad antes de cargar ni si no hay profesionales (el estado vacío debe bloquear Continuar).
+    if (listo && !sinProfesionales && unica && borrador.asignacion?.modo !== unica) {
       actualizar?.({ type: 'asignacion', valor: { modo: unica, profesional: null } });
     }
-  }, [unica, borrador.asignacion?.modo, actualizar]);
+  }, [listo, sinProfesionales, unica, borrador.asignacion?.modo, actualizar]);
 
-  if (!cargando && datos?.length === 0) {
+  if (sinProfesionales) {
     return (
       <EstadoExcepcion
         icono={LuUserX}
@@ -69,7 +73,10 @@ export default function PasoMedico({ borrador, actualizar, config, irA }) {
               <tbody>
                 {filas.map((p) => {
                   const on = borrador.asignacion?.profesional?.id === p.id;
-                  const elegir = () => actualizar?.({ type: 'asignacion', valor: { modo: 'fija', profesional: { id: p.id, nombre: p.nombre } } });
+                  const elegir = () => {
+                    if (on && borrador.asignacion?.modo === 'fija') return;
+                    actualizar?.({ type: 'asignacion', valor: { modo: 'fija', profesional: { id: p.id, nombre: p.nombre } } });
+                  };
                   return (
                     <tr key={p.id} className={`mag-sel${on ? ' on' : ''}`} onClick={elegir}>
                       <td><input type="radio" className="mag-radio" name="profesional" checked={on} onChange={elegir} aria-label={`Elegir ${p.nombre}`} /></td>

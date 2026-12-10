@@ -12,7 +12,7 @@ export default function PasoEspecialidad({ borrador, actualizar }) {
   const { datos } = useCargaAsync(() => listarEspecialidades(regimenId), `esp-${regimenId}`);
   const [q, setQ] = useState('');
   const texto = q.trim().toLowerCase();
-  const filas = (datos ?? []).filter((e) => !texto || e.nombre.toLowerCase().includes(texto) || e.codigo.includes(texto));
+  const filas = (datos ?? []).filter((e) => !texto || e.nombre.toLowerCase().includes(texto) || e.codigo.toLowerCase().includes(texto));
 
   return (
     <>
