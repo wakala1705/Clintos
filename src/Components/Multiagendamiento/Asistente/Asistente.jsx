@@ -6,6 +6,7 @@ import { LuLock, LuUserSearch } from 'react-icons/lu';
 import { useMultiagendamiento } from '@/hooks/Multiagendamiento/useMultiagendamiento';
 import { hoyISO } from '@/hooks/Multiagendamiento/multiagendamientoService';
 import { CONFIG_INSTITUCIONAL_INICIAL, USUARIO_ACTUAL } from '@/hooks/Multiagendamiento/mockMultiagendamiento';
+import { PASOS } from '@/hooks/Multiagendamiento/pasos';
 import { validarPermisos } from '@/hooks/Multiagendamiento/validaciones';
 import BuscarPacienteModal from '../BuscarPacienteModal/BuscarPacienteModal';
 import EstadoExcepcion from '../EstadoExcepcion/EstadoExcepcion';
@@ -18,6 +19,7 @@ import PasoServicios from '../PasoServicios/PasoServicios';
 import PasoRecurrencia from '../PasoRecurrencia/PasoRecurrencia';
 import PasoDisponibilidad from '../PasoDisponibilidad/PasoDisponibilidad';
 import PasoInformacion from '../PasoInformacion/PasoInformacion';
+import PasoResumen from '../PasoResumen/PasoResumen';
 
 function contenidoPaso(a, config) {
   const props = { borrador: a.borrador, actualizar: a.actualizar, irA: a.irA, config };
@@ -30,6 +32,7 @@ function contenidoPaso(a, config) {
     case 'recurrencia': return <PasoRecurrencia {...props} hoy={hoyISO()} />;
     case 'disponibilidad': return <PasoDisponibilidad {...props} />;
     case 'informacion': return <PasoInformacion {...props} />;
+    case 'resumen': return <PasoResumen borrador={a.borrador} cambio={a.cambio} enviando={a.enviando} onEditar={(id) => a.irA(PASOS.findIndex((p) => p.id === id))} />;
     default: return <div className="mag-card">{a.paso.titulo}</div>;
   }
 }
@@ -72,6 +75,7 @@ export default function Asistente() {
     );
   }
 
+  const esResumen = a.paso.id === 'resumen';
   return (
     <div className="mag-asistente">
       <WizardShell
@@ -79,9 +83,16 @@ export default function Asistente() {
         pasoIdx={a.pasoIdx}
         alcanzable={a.alcanzable}
         onIrA={a.irA}
+        bloqueado={a.enviando}
         aviso={a.aviso}
         onCerrarAviso={a.cerrarAviso}
-        footer={{ onAtras: a.atras, onContinuar: a.continuar, puede: a.puede }}
+        footer={{
+          onAtras: a.atras,
+          onContinuar: esResumen ? a.confirmar : a.continuar,
+          puede: esResumen ? !a.enviando : a.puede,
+          cargando: esResumen && a.enviando,
+          textoContinuar: esResumen ? (a.enviando ? 'Creando citas…' : 'Confirmar y crear citas') : undefined,
+        }}
       >
         {contenidoPaso(a, config)}
       </WizardShell>

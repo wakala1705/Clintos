@@ -13,7 +13,7 @@ function iniciales(nombre = '') {
 // de progreso, cuerpo con scroll y pie fijo Atrás/Continuar. Reproduce la
 // arquitectura del wizard actual de Nueva cita (NuevaCitaFlow.css).
 export default function WizardShell({
-  paciente, pasoIdx, alcanzable, onIrA, aviso, onCerrarAviso, footer, children,
+  paciente, pasoIdx, alcanzable, onIrA, aviso, onCerrarAviso, footer, bloqueado = false, children,
 }) {
   const paso = PASOS[pasoIdx];
   const progreso = Math.round(((pasoIdx + 1) / PASOS.length) * 100);
@@ -46,7 +46,7 @@ export default function WizardShell({
                       <button
                         type="button"
                         className={`mag-rail-paso${activo ? ' activo' : ''}${hecho ? ' hecho' : ''}`}
-                        disabled={!habilitado}
+                        disabled={!habilitado || bloqueado}
                         aria-current={activo ? 'step' : undefined}
                         onClick={() => onIrA?.(i)}
                       >
@@ -88,10 +88,10 @@ export default function WizardShell({
         <div className="mag-main-body">{children}</div>
 
         <footer className="mag-footer">
-          <Button variant="outline" icon={LuChevronLeft} onClick={footer?.onAtras} disabled={footer?.ocultarAtras || pasoIdx === 0}>
+          <Button variant="outline" icon={LuChevronLeft} onClick={footer?.onAtras} disabled={footer?.ocultarAtras || pasoIdx === 0 || bloqueado}>
             Atrás
           </Button>
-          <Button onClick={footer?.onContinuar} disabled={!footer?.puede || footer?.cargando}>
+          <Button onClick={footer?.onContinuar} disabled={!footer?.puede || footer?.cargando} aria-busy={footer?.cargando || undefined}>
             {footer?.textoContinuar ?? 'Continuar'}
             {!footer?.textoContinuar && <LuChevronRight className="icon" aria-hidden="true" />}
           </Button>
