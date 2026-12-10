@@ -72,7 +72,7 @@ export default function WizardShell({
           </div>
           <div className="mag-progreso">
             <span className="mag-progreso-txt">Paso {pasoIdx + 1} de {PASOS.length}</span>
-            <div className="mag-progreso-barra" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progreso}>
+            <div className="mag-progreso-barra" role="progressbar" aria-label="Progreso del asistente" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progreso}>
               <span style={{ width: `${progreso}%` }} />
             </div>
           </div>

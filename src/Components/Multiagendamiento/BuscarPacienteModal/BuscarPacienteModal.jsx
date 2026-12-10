@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './BuscarPacienteModal.css';
 import { LuSearchX, LuUserX } from 'react-icons/lu';
 import Badge from '@/Components/Badge/Badge';
@@ -12,12 +12,47 @@ import { buscarPacientes } from '@/hooks/Multiagendamiento/multiagendamientoServ
 import { useCargaAsync } from '@/hooks/Multiagendamiento/useCargaAsync';
 import { validarPaciente } from '@/hooks/Multiagendamiento/validaciones';
 
+const FOCUSABLES = 'button:not([disabled]), input:not([disabled]), [href], select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 // Búsqueda del paciente por documento o nombre. Maneja los estados
 // "paciente no encontrado" y "paciente inactivo" con una acción cada uno.
 export default function BuscarPacienteModal({ onSeleccionar, onCerrar }) {
   const [query, setQuery] = useState('');
   const [inactivo, setInactivo] = useState(null);
   const { datos: pacientes, cargando } = useCargaAsync(() => buscarPacientes(query), query);
+
+  const dialogRef = useRef(null);
+  // Quien tenía el foco al abrir (el botón que abrió el modal), para devolvérselo al cerrar.
+  const [opener] = useState(() => (typeof document === 'undefined' ? null : document.activeElement));
+  const cerrarRef = useRef(onCerrar);
+  useEffect(() => { cerrarRef.current = onCerrar; });
+
+  // Escape cierra, Tab queda contenido en el diálogo y al cerrar el foco vuelve a quien lo abrió.
+  useEffect(() => {
+    if (!dialogRef.current?.contains(document.activeElement)) dialogRef.current?.querySelector('input')?.focus();
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        cerrarRef.current?.();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const nodos = dialogRef.current?.querySelectorAll(FOCUSABLES);
+      const foco = Array.from(nodos ?? []).filter((n) => n.offsetParent !== null);
+      if (foco.length === 0) { e.preventDefault(); return; }
+      const primero = foco[0];
+      const ultimo = foco[foco.length - 1];
+      const activo = document.activeElement;
+      const dentro = dialogRef.current?.contains(activo);
+      if (e.shiftKey && (activo === primero || !dentro)) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && (activo === ultimo || !dentro)) { e.preventDefault(); primero.focus(); }
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      if (opener?.isConnected) opener.focus?.();
+    };
+  }, [opener]);
 
   function elegir(p) {
     const v = validarPaciente(p);
@@ -27,8 +62,8 @@ export default function BuscarPacienteModal({ onSeleccionar, onCerrar }) {
 
   return (
     <div className="mag-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onCerrar?.(); }}>
-      <div className="mag-modal" role="dialog" aria-modal="true" aria-labelledby="mag-buscar-titulo">
-        <ModalHeader title="Buscar afiliado" titleId="mag-buscar-titulo" onClose={onCerrar} closeLabel="Cerrar búsqueda" autoFocusClose />
+      <div ref={dialogRef} className="mag-modal" role="dialog" aria-modal="true" aria-labelledby="mag-buscar-titulo">
+        <ModalHeader title="Buscar afiliado" titleId="mag-buscar-titulo" onClose={onCerrar} closeLabel="Cerrar búsqueda" />
         <div className="mag-modal-body">
           {inactivo ? (
             <EstadoExcepcion
@@ -62,6 +97,9 @@ export default function BuscarPacienteModal({ onSeleccionar, onCerrar }) {
                   <table className="mag-table">
                     <thead><tr><th>Documento</th><th>Paciente</th><th>Sexo</th><th>Aseguradora</th><th>Estado</th><th aria-label="Acción" /></tr></thead>
                     <tbody>
+                      {cargando && (
+                        <tr><td colSpan={6} role="status">Buscando…</td></tr>
+                      )}
                       {(pacientes ?? []).map((p) => (
                         <tr key={p.id}>
                           <td>{p.tipoDoc} {p.documento}</td>
