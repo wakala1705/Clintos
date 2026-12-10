@@ -1,0 +1,116 @@
+'use client';
+
+import { useCallback, useState } from 'react';
+import { borradorDeEscenario, borradorInicial, borradorReducer } from './borradorReducer';
+import { claveBorrador, confirmarProgramacion } from './multiagendamientoService';
+import { PASOS } from './pasos';
+import { puedeContinuar, textoInvalidacion } from './validaciones';
+
+function estadoInicial(hoy) {
+  return {
+    borrador: borradorInicial(hoy), pasoIdx: 0, aviso: null, resultado: null, enviando: false, cambio: null,
+  };
+}
+
+// Estado del asistente. El borrador se actualiza con el reducer puro
+// (borradorReducer) dentro de un único setState funcional, para que el aviso
+// de "se restablecieron…" se calcule con el estado más reciente sin efectos.
+export function useMultiagendamiento({ hoy }) {
+  const [estado, setEstado] = useState(() => estadoInicial(hoy));
+  const { borrador, pasoIdx } = estado;
+  const ctx = { hoy };
+
+  const actualizar = useCallback((accion) => {
+    setEstado((prev) => {
+      const siguiente = borradorReducer(prev.borrador, accion);
+      if (siguiente === prev.borrador) return prev;
+      const aviso = textoInvalidacion(prev.borrador, siguiente);
+      return { ...prev, borrador: siguiente, aviso: aviso ?? prev.aviso, cambio: null };
+    });
+  }, []);
+
+  const alcanzable = (idx) => PASOS.slice(0, idx).every((p) => puedeContinuar(p.id, borrador, ctx));
+  const puede = puedeContinuar(PASOS[pasoIdx].id, borrador, ctx);
+
+  const irA = (idx) => {
+    if (idx < 0 || idx >= PASOS.length || !alcanzable(idx)) return;
+    setEstado((prev) => ({ ...prev, pasoIdx: idx, aviso: null }));
+  };
+  const continuar = () => { if (puede) irA(pasoIdx + 1); };
+  const atras = () => irA(pasoIdx - 1);
+
+  const aplicarEscenario = (id) => {
+    const b = borradorDeEscenario(id);
+    if (!b) return;
+    setEstado((prev) => ({
+      ...prev,
+      borrador: { ...b, demo: prev.borrador?.demo },
+      pasoIdx: PASOS.findIndex((p) => p.id === 'recurrencia'),
+      aviso: null,
+      resultado: null,
+      cambio: null,
+    }));
+  };
+
+  const confirmar = async () => {
+    setEstado((prev) => ({ ...prev, enviando: true }));
+    try {
+      const r = await confirmarProgramacion(borrador, { clave: claveBorrador(borrador) });
+      setEstado((prev) => {
+        if (r.tipo === 'creada') {
+          return {
+            ...prev,
+            enviando: false,
+            cambio: null,
+            resultado: { tipo: r.resultado === 'completo' ? 'exito' : 'parcial', programacion: r.programacion, citas: r.citas },
+          };
+        }
+        if (r.tipo === 'cambio') {
+          return {
+            ...prev,
+            enviando: false,
+            cambio: { antes: prev.borrador?.disponibilidad?.resumen, despues: r.resumen },
+            borrador: { ...prev.borrador, disponibilidad: { ...prev.borrador?.disponibilidad, resultados: r.resultados, resumen: r.resumen } },
+          };
+        }
+        return { ...prev, enviando: false, resultado: { tipo: 'error', mensaje: r.mensaje } };
+      });
+    } catch {
+      setEstado((prev) => ({
+        ...prev,
+        enviando: false,
+        resultado: { tipo: 'error', mensaje: 'Ocurrió un error inesperado. No se creó ninguna cita.' },
+      }));
+    }
+  };
+
+  const volverAModificar = () => setEstado((prev) => ({
+    ...prev,
+    resultado: null,
+    cambio: null,
+    pasoIdx: PASOS.findIndex((p) => p.id === 'recurrencia'),
+  }));
+  const reiniciar = () => setEstado(estadoInicial(hoy));
+  const cerrarAviso = () => setEstado((prev) => ({ ...prev, aviso: null }));
+
+  return {
+    borrador,
+    pasoIdx,
+    paso: PASOS[pasoIdx],
+    aviso: estado.aviso,
+    resultado: estado.resultado,
+    enviando: estado.enviando,
+    cambio: estado.cambio,
+    actualizar,
+    irA,
+    alcanzable,
+    puede,
+    continuar,
+    atras,
+    aplicarEscenario,
+    confirmar,
+    volverAModificar,
+    reiniciar,
+    cerrarAviso,
+  };
+}
