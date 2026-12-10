@@ -1,0 +1,6 @@
+.mag-indicadores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
+.mag-indicador{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface);}
+.mag-indicador-n{font-size:var(--fs-3xl);font-weight:var(--fw-bold);color:var(--ink-900);}
+.mag-indicador-l{font-size:var(--fs-sm);color:var(--ink-500);}
+.mag-indicador.ok .mag-indicador-n{color:#0d7a3d;}
+.mag-indicador.mal .mag-indicador-n{color:var(--red);}

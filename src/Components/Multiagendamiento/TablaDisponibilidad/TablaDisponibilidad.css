@@ -1,0 +1,3 @@
+.mag-disp-tabla{display:flex;flex-direction:column;gap:12px;}
+.mag-disp-scroll{max-height:380px;}
+.mag-fila-conflicto td{background:var(--red-bg);}
