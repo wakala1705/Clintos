@@ -6,7 +6,7 @@ import './Asistente.css';
 import { LuLock, LuUserSearch } from 'react-icons/lu';
 import { useMultiagendamiento } from '@/hooks/Multiagendamiento/useMultiagendamiento';
 import { hoyISO } from '@/hooks/Multiagendamiento/multiagendamientoService';
-import { CONFIG_INSTITUCIONAL_INICIAL, USUARIO_ACTUAL } from '@/hooks/Multiagendamiento/mockMultiagendamiento';
+import { CONFIG_INSTITUCIONAL_INICIAL, ESCENARIOS, USUARIO_ACTUAL } from '@/hooks/Multiagendamiento/mockMultiagendamiento';
 import { PASOS } from '@/hooks/Multiagendamiento/pasos';
 import { validarPermisos } from '@/hooks/Multiagendamiento/validaciones';
 import BuscarPacienteModal from '../BuscarPacienteModal/BuscarPacienteModal';
@@ -22,6 +22,7 @@ import PasoRecurrencia from '../PasoRecurrencia/PasoRecurrencia';
 import PasoDisponibilidad from '../PasoDisponibilidad/PasoDisponibilidad';
 import PasoInformacion from '../PasoInformacion/PasoInformacion';
 import PasoResumen from '../PasoResumen/PasoResumen';
+import DemoPanel from '../DemoPanel/DemoPanel';
 
 function contenidoPaso(a, config) {
   const props = { borrador: a.borrador, actualizar: a.actualizar, irA: a.irA, config };
@@ -39,11 +40,8 @@ function contenidoPaso(a, config) {
   }
 }
 
-export default function Asistente() {
+function VistaAsistente({ a, usuario, config }) {
   const router = useRouter();
-  const a = useMultiagendamiento({ hoy: hoyISO() });
-  const [usuario] = useState(USUARIO_ACTUAL);
-  const [config] = useState(CONFIG_INSTITUCIONAL_INICIAL);
   const [buscando, setBuscando] = useState(true);
 
   if (!validarPermisos(usuario)) {
@@ -115,5 +113,48 @@ export default function Asistente() {
         {contenidoPaso(a, config)}
       </WizardShell>
     </div>
+  );
+}
+
+export default function Asistente() {
+  const a = useMultiagendamiento({ hoy: hoyISO() });
+  const [usuario, setUsuario] = useState(USUARIO_ACTUAL);
+  const [config, setConfig] = useState(CONFIG_INSTITUCIONAL_INICIAL);
+
+  const onConfig = (parche) => {
+    const siguiente = { ...config, ...parche };
+    setConfig(siguiente);
+    // Si la modalidad elegida deja de estar habilitada, se limpia la selección.
+    const modoAsig = a.borrador?.asignacion?.modo;
+    if (modoAsig && !siguiente.asignacion?.[modoAsig === 'fija' ? 'fija' : 'automatica']) {
+      a.actualizar({ type: 'asignacion', valor: { modo: null, profesional: null } });
+    }
+    const modoHor = a.borrador?.recurrencia?.horario?.modo;
+    const habilitado = (m) => siguiente.horario?.[m === 'comun' ? 'comun' : 'porDia'];
+    if (modoHor && !habilitado(modoHor)) {
+      const otro = modoHor === 'comun' ? 'por-dia' : 'comun';
+      if (habilitado(otro)) {
+        a.actualizar({
+          type: 'recurrencia',
+          valor: { horario: otro === 'comun' ? { modo: 'comun', hora: '' } : { modo: 'por-dia', horas: {} } },
+        });
+      }
+    }
+  };
+
+  return (
+    <>
+      <VistaAsistente a={a} usuario={usuario} config={config} />
+      <DemoPanel
+        escenarios={ESCENARIOS}
+        onEscenario={(id) => a.aplicarEscenario(id)}
+        demo={a.borrador?.demo}
+        onDemo={(parche) => a.actualizar({ type: 'demo', valor: parche })}
+        config={config}
+        onConfig={onConfig}
+        permisos={!!usuario?.permisos?.multiagendamiento}
+        onPermisos={(v) => setUsuario((u) => ({ ...u, permisos: { ...u?.permisos, multiagendamiento: v } }))}
+      />
+    </>
   );
 }
