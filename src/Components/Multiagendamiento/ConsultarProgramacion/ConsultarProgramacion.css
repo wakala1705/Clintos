@@ -1,0 +1,5 @@
+/* Tablas, datos y acciones: shared/shared.css; titulos .mag-main-*: WizardShell.css */
+.mag-consulta{flex:1;display:flex;flex-direction:column;gap:16px;overflow:auto;}
+.mag-consulta-h{display:flex;justify-content:space-between;align-items:flex-start;}
+.mag-consulta-tabla{max-height:360px;}
+.mag-consulta .mag-estado-acciones{justify-content:flex-start;}
