@@ -70,6 +70,7 @@ export function validarServicio(/** @type {{multiagendamiento?: boolean}|null|un
 }
 
 /** Parámetros que afectan la disponibilidad: si cambia alguno, la validación previa deja de valer. */
+/** @param {any} borrador */
 export function firmaDisponibilidad(borrador) {
   return JSON.stringify([
     borrador.paciente?.id ?? null,
@@ -81,12 +82,13 @@ export function firmaDisponibilidad(borrador) {
   ]);
 }
 
+/** @param {any} borrador */
 export function disponibilidadVigente(borrador) {
   return !!borrador.disponibilidad && borrador.disponibilidad.firma === firmaDisponibilidad(borrador);
 }
 
 /** ¿Está completo el paso para avanzar? (también define qué pasos del riel son alcanzables) */
-export function puedeContinuar(/** @type {string} */ pasoId, borrador, /** @type {{hoy: string}} */ ctx) {
+export function puedeContinuar(/** @type {string} */ pasoId, /** @type {any} */ borrador, /** @type {{hoy: string}} */ ctx) {
   switch (pasoId) {
     case 'regimen': return !!borrador.regimen;
     case 'especialidad': return !!borrador.especialidad;
@@ -106,6 +108,7 @@ export function puedeContinuar(/** @type {string} */ pasoId, borrador, /** @type
 }
 
 /** Campos que pasaron de tener valor a estar vacíos entre dos borradores. */
+/** @param {any} antes @param {any} despues */
 export function camposInvalidados(antes, despues) {
   /** @type {string[]} */
   const campos = [];
@@ -126,6 +129,7 @@ const NOMBRE_CAMPO = {
 };
 
 /** Aviso para el usuario cuando un cambio restablece selecciones dependientes (o null). */
+/** @param {any} antes @param {any} despues */
 export function textoInvalidacion(antes, despues) {
   const campos = camposInvalidados(antes, despues);
   if (campos.length === 0) return null;

@@ -6,6 +6,7 @@
 
 const CLAVE_STORAGE = 'mag-programaciones';
 
+/** @returns {{secuencia: number, programaciones: Record<string, any>, citas: Record<string, any>, claves: Record<string, string>}} */
 function estadoVacio() {
   return { secuencia: 0, programaciones: {}, citas: {}, claves: {} };
 }
@@ -32,20 +33,21 @@ export function crearStore(storage = null) {
     }
   }
 
-  const citasDe = (/** @type {string} */ id) => (estado.programaciones[id]?.citaIds ?? []).map((cid) => estado.citas[cid]);
+  const citasDe = (/** @type {string} */ id) => (estado.programaciones[id]?.citaIds ?? []).map((/** @type {string} */ cid) => estado.citas[cid]);
 
   return {
+    /** @param {any} entrada */
     crear(entrada) {
       const existente = estado.claves[entrada.clave];
       if (existente) {
         return { programacion: estado.programaciones[existente], citas: citasDe(existente), reutilizada: true };
       }
-      const disponibles = entrada.resultados.filter((x) => x.estado === 'disponible');
+      const disponibles = entrada.resultados.filter((/** @type {any} */ x) => x.estado === 'disponible');
       if (disponibles.length === 0) throw new Error('No hay citas disponibles para crear.');
 
       const secuencia = estado.secuencia + 1;
       const id = `PRG-${entrada.anio}-${String(secuencia).padStart(4, '0')}`;
-      const citas = disponibles.map((x, i) => ({
+      const citas = disponibles.map((/** @type {any} */ x, /** @type {number} */ i) => ({
         id: `${id}-C${String(i + 1).padStart(2, '0')}`,
         programacionId: id,
         pacienteId: entrada.paciente.id,
@@ -60,8 +62,8 @@ export function crearStore(storage = null) {
         estado: /** @type {const} */ ('Programada'),
       }));
       const conflictos = entrada.resultados
-        .filter((x) => x.estado === 'conflicto')
-        .map((x) => ({ fecha: x.fecha, hora: x.hora, motivo: x.motivo }));
+        .filter((/** @type {any} */ x) => x.estado === 'conflicto')
+        .map((/** @type {any} */ x) => ({ fecha: x.fecha, hora: x.hora, motivo: x.motivo }));
       const programacion = {
         id,
         clave: entrada.clave,
@@ -73,7 +75,7 @@ export function crearStore(storage = null) {
         solicitadas: entrada.resultados.length,
         creadas: citas.length,
         omitidas: conflictos.length,
-        citaIds: citas.map((c) => c.id),
+        citaIds: citas.map((/** @type {any} */ c) => c.id),
         conflictos,
         primeraFecha: citas[0].fecha,
         ultimaFecha: citas[citas.length - 1].fecha,
@@ -82,7 +84,7 @@ export function crearStore(storage = null) {
       estado = {
         secuencia,
         programaciones: { ...estado.programaciones, [id]: programacion },
-        citas: { ...estado.citas, ...Object.fromEntries(citas.map((c) => [c.id, c])) },
+        citas: { ...estado.citas, ...Object.fromEntries(citas.map((/** @type {any} */ c) => [c.id, c])) },
         claves: { ...estado.claves, [entrada.clave]: id },
       };
       guardar();
