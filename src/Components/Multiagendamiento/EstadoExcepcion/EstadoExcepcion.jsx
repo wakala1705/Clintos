@@ -6,7 +6,7 @@ import Button from '@/Components/Button/Button';
 // Estado de pantalla (excepción o resultado) con una acción posible.
 // Estilos base en Multiagendamiento/shared/shared.css (.mag-estado*).
 export default function EstadoExcepcion({
-  icono: Icono, tono = 'neutral', titulo, acciones = [], role = 'alert', children,
+  icono: Icono, tono = 'neutral', titulo, acciones = [], role = 'alert', detalle, children,
 }) {
   return (
     <div className="mag-estado" role={role}>
@@ -15,6 +15,7 @@ export default function EstadoExcepcion({
       )}
       <h3>{titulo}</h3>
       {children && <p>{children}</p>}
+      {detalle}
       {acciones.length > 0 && (
         <div className="mag-estado-acciones">
           {acciones.map((a) => (

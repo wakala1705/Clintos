@@ -84,6 +84,7 @@ export function useMultiagendamiento({ hoy }) {
           return {
             ...prev,
             enviando: false,
+            resultado: null,
             cambio: { antes: prev.borrador?.disponibilidad?.resumen, despues: r.resumen },
             borrador: { ...prev.borrador, disponibilidad: { ...prev.borrador?.disponibilidad, resultados: r.resultados, resumen: r.resumen } },
           };

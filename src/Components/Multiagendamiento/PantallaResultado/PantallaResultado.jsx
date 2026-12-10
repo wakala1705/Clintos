@@ -19,6 +19,7 @@ export default function PantallaResultado({
         icono={LuCircleX}
         tono="danger"
         titulo="No se pudo crear la programación"
+        role="alert"
         acciones={[
           { label: 'Reintentar', icon: LuRefreshCw, onClick: onReintentar, disabled: enviando },
           { label: 'Modificar programación', variant: 'outline', onClick: onModificar, disabled: enviando },
@@ -31,6 +32,9 @@ export default function PantallaResultado({
 
   const parcial = resultado?.tipo === 'parcial';
   const citas = resultado?.citas ?? [];
+  const nCreadas = p?.creadas ?? 0;
+  const nOmitidas = p?.omitidas ?? 0;
+  const citasTxt = (n) => (n === 1 ? '1 cita' : `${n} citas`);
   const primera = citas[0];
   const ultima = citas[citas.length - 1];
   return (
@@ -38,6 +42,21 @@ export default function PantallaResultado({
       icono={parcial ? LuCircleAlert : LuCircleCheck}
       tono={parcial ? 'warn' : 'success'}
       role="status"
+      detalle={parcial ? (
+          <details className="mag-res-detalle">
+            <summary>Ver detalle de conflictos ({p?.omitidas})</summary>
+            <div className="mag-table-wrap">
+              <table className="mag-table" aria-label="Fechas omitidas">
+                <thead><tr><th>Fecha</th><th>Hora</th><th>Motivo</th></tr></thead>
+                <tbody>
+                  {(p?.conflictos ?? []).map((c) => (
+                    <tr key={`${c.fecha}-${c.hora}`}><td>{fechaLabel(c.fecha)}</td><td>{c.hora}</td><td>{MOTIVOS[c.motivo]}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+      ) : null}
       titulo={parcial ? 'Programación creada parcialmente' : 'Programación creada'}
       acciones={[
         { label: 'Consultar programación', onClick: () => onConsultar?.(p?.id) },
@@ -45,29 +64,14 @@ export default function PantallaResultado({
       ]}
     >
       {parcial
-        ? `Se crearon ${p?.creadas} citas y se omitieron ${p?.omitidas} por conflictos de disponibilidad.`
-        : `Se crearon ${p?.creadas} citas para ${p?.paciente?.nombre}.`}
+        ? `${nCreadas === 1 ? 'Se creó' : 'Se crearon'} ${citasTxt(nCreadas)} y se ${nOmitidas === 1 ? 'omitió' : 'omitieron'} ${nOmitidas} por ${nOmitidas === 1 ? 'conflicto' : 'conflictos'} de disponibilidad.`
+        : `${nCreadas === 1 ? 'Se creó' : 'Se crearon'} ${citasTxt(nCreadas)} para ${p?.paciente?.nombre}.`}
       {' '}
       <span className="mag-res-meta">
         <strong>{p?.id}</strong>
         {primera && <> · Primera cita: {fechaHoraLabel(primera.fecha, primera.hora)}</>}
         {ultima && <> · Última cita: {fechaHoraLabel(ultima.fecha, ultima.hora)}</>}
       </span>
-      {parcial && (
-        <details className="mag-res-detalle">
-          <summary>Ver detalle de conflictos ({p?.omitidas})</summary>
-          <div className="mag-table-wrap">
-            <table className="mag-table" aria-label="Fechas omitidas">
-              <thead><tr><th>Fecha</th><th>Hora</th><th>Motivo</th></tr></thead>
-              <tbody>
-                {(p?.conflictos ?? []).map((c) => (
-                  <tr key={c.fecha}><td>{fechaLabel(c.fecha)}</td><td>{c.hora}</td><td>{MOTIVOS[c.motivo]}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </details>
-      )}
     </EstadoExcepcion>
   );
 }
