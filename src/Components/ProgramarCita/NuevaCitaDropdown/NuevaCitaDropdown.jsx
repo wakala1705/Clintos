@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import './NuevaCitaDropdown.css';
 import panel from '@/Components/DropdownPanel/DropdownPanel.module.css';
 import { LuChevronDown, LuPlus } from 'react-icons/lu';
@@ -11,11 +12,12 @@ import Button from '@/Components/Button/Button';
 // header de página, ver `onNuevaCita` pasado desde ProgramarCita.jsx vía
 // MiniCalendar) — el chevron es un trigger aparte que solo abre el menú de
 // acciones alternativas. "Nueva cita" no se repite ahí adentro (ya la cubre
-// el cuerpo principal); "Multiagendamiento" todavía no tiene flujo propio —
-// placeholder con toast, igual que Buscar/Configuración del header.
+// el cuerpo principal); "Multiagendamiento" navega a su propia ruta
+// (/programar-cita/multiagendamiento, ya no es un placeholder).
 // Mismo patrón de apertura/cierre (click afuera + Escape) que
 // RowHeightDropdown/RangoDropdown.
 export default function NuevaCitaDropdown({ onNuevaCita }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
 
@@ -58,7 +60,7 @@ export default function NuevaCitaDropdown({ onNuevaCita }) {
             type="button"
             className={panel.item}
             role="menuitem"
-            onClick={() => { setOpen(false); window.ncToast?.('Multiagendamiento en desarrollo.'); }}
+            onClick={() => { setOpen(false); router.push('/programar-cita/multiagendamiento'); }}
           >
             Multiagendamiento
           </button>
