@@ -1,0 +1,137 @@
+// @ts-check
+import { esISOValida, diffDias } from './fechasISO.js';
+import { generarFechas, TOPE_CITAS, TOPE_DIAS } from './recurrencia.js';
+
+const HORA_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/**
+ * Valida la configuración de recurrencia (spec §3 paso 6 y §7).
+ * `errores.horas` mapea índice de día → mensaje (horario por día).
+ * @param {import('./recurrencia.js').Recurrencia} cfg @param {string} hoy
+ */
+export function validarRecurrencia(cfg, hoy) {
+  /** @type {{ inicio?: string, intervalo?: string, dias?: string, hora?: string, horas?: Record<number,string>, hasta?: string, cantidad?: string }} */
+  const errores = {};
+
+  if (!esISOValida(cfg.inicio)) errores.inicio = 'Selecciona la fecha inicial.';
+  else if (cfg.inicio < hoy) errores.inicio = 'La fecha inicial no puede ser anterior a hoy.';
+
+  if (!Number.isInteger(cfg.intervaloSemanas) || cfg.intervaloSemanas < 1 || cfg.intervaloSemanas > 8) {
+    errores.intervalo = 'Indica un intervalo entre 1 y 8 semanas.';
+  }
+  if (cfg.dias.length === 0) errores.dias = 'Selecciona al menos un día de atención.';
+
+  if (cfg.horario.modo === 'comun') {
+    if (!HORA_RE.test(cfg.horario.hora)) errores.hora = 'Indica la hora de inicio.';
+  } else {
+    /** @type {Record<number,string>} */
+    const faltan = {};
+    for (const d of cfg.dias) {
+      if (!HORA_RE.test(cfg.horario.horas?.[d] ?? '')) faltan[d] = 'Falta la hora.';
+    }
+    if (Object.keys(faltan).length > 0) errores.horas = faltan;
+  }
+
+  if (cfg.fin.tipo === 'fecha') {
+    if (!esISOValida(cfg.fin.hasta)) errores.hasta = 'Selecciona la fecha final.';
+    else if (esISOValida(cfg.inicio) && cfg.fin.hasta < cfg.inicio) {
+      errores.hasta = 'La fecha final debe ser igual o posterior a la inicial.';
+    } else if (esISOValida(cfg.inicio) && diffDias(cfg.inicio, cfg.fin.hasta) > TOPE_DIAS) {
+      errores.hasta = 'El periodo no puede superar 2 años.';
+    }
+  } else if (!Number.isInteger(cfg.fin.n) || cfg.fin.n < 1 || cfg.fin.n > TOPE_CITAS) {
+    errores.cantidad = `Indica una cantidad entera entre 1 y ${TOPE_CITAS}.`;
+  }
+
+  if (Object.keys(errores).length === 0) {
+    const generadas = generarFechas(cfg).length;
+    if (cfg.fin.tipo === 'fecha') {
+      if (generadas === 0) errores.hasta = 'El periodo no contiene ninguna fecha para los días elegidos.';
+      else if (generadas > TOPE_CITAS) errores.hasta = `El periodo genera más de ${TOPE_CITAS} citas; acórtalo.`;
+    } else if (generadas < cfg.fin.n) {
+      errores.cantidad = `Dentro del máximo de 2 años solo se alcanzan ${generadas} citas.`;
+    }
+  }
+  return { ok: Object.keys(errores).length === 0, errores };
+}
+
+export function validarPaciente(/** @type {{estado?: string}|null|undefined} */ p) {
+  if (!p) return { ok: false, codigo: /** @type {const} */ ('no-encontrado') };
+  if (p.estado !== 'activo') return { ok: false, codigo: /** @type {const} */ ('inactivo') };
+  return { ok: true };
+}
+
+export function validarPermisos(/** @type {{permisos?: {multiagendamiento?: boolean}}|null|undefined} */ usuario) {
+  return usuario?.permisos?.multiagendamiento === true;
+}
+
+export function validarServicio(/** @type {{multiagendamiento?: boolean}|null|undefined} */ servicio) {
+  return servicio?.multiagendamiento === true;
+}
+
+/** Parámetros que afectan la disponibilidad: si cambia alguno, la validación previa deja de valer. */
+export function firmaDisponibilidad(borrador) {
+  return JSON.stringify([
+    borrador.paciente?.id ?? null,
+    borrador.especialidad?.id ?? null,
+    borrador.asignacion.modo,
+    borrador.asignacion.profesional?.id ?? null,
+    borrador.servicio?.codigo ?? null,
+    borrador.recurrencia,
+  ]);
+}
+
+export function disponibilidadVigente(borrador) {
+  return !!borrador.disponibilidad && borrador.disponibilidad.firma === firmaDisponibilidad(borrador);
+}
+
+/** ¿Está completo el paso para avanzar? (también define qué pasos del riel son alcanzables) */
+export function puedeContinuar(/** @type {string} */ pasoId, borrador, /** @type {{hoy: string}} */ ctx) {
+  switch (pasoId) {
+    case 'regimen': return !!borrador.regimen;
+    case 'especialidad': return !!borrador.especialidad;
+    case 'medico': return borrador.asignacion.modo === 'automatica'
+      || (borrador.asignacion.modo === 'fija' && !!borrador.asignacion.profesional);
+    case 'contratacion': return !!borrador.contrato;
+    case 'servicios': return validarServicio(borrador.servicio);
+    case 'recurrencia': return validarRecurrencia(borrador.recurrencia, ctx.hoy).ok;
+    case 'disponibilidad': return disponibilidadVigente(borrador) && borrador.disponibilidad.resumen.disponibles > 0;
+    case 'informacion': {
+      const tel = (borrador.informacion.telefono ?? '').replace(/\s/g, '');
+      return !!borrador.informacion.finalidad && /^\d{7,10}$/.test(tel);
+    }
+    case 'resumen': return true;
+    default: return false;
+  }
+}
+
+/** Campos que pasaron de tener valor a estar vacíos entre dos borradores. */
+export function camposInvalidados(antes, despues) {
+  /** @type {string[]} */
+  const campos = [];
+  if (antes.especialidad && !despues.especialidad) campos.push('especialidad');
+  if (antes.asignacion.modo && !despues.asignacion.modo) campos.push('asignacion');
+  if (antes.contrato && !despues.contrato) campos.push('contrato');
+  if (antes.servicio && !despues.servicio) campos.push('servicio');
+  if (antes.disponibilidad && !despues.disponibilidad) campos.push('disponibilidad');
+  return campos;
+}
+
+const NOMBRE_CAMPO = {
+  especialidad: 'la especialidad',
+  asignacion: 'el profesional',
+  contrato: 'el contrato',
+  servicio: 'el servicio',
+  disponibilidad: 'la validación de disponibilidad',
+};
+
+/** Aviso para el usuario cuando un cambio restablece selecciones dependientes (o null). */
+export function textoInvalidacion(antes, despues) {
+  const campos = camposInvalidados(antes, despues);
+  if (campos.length === 0) return null;
+  const nombres = campos.map((c) => NOMBRE_CAMPO[/** @type {keyof typeof NOMBRE_CAMPO} */ (c)]);
+  const lista = nombres.length === 1
+    ? nombres[0]
+    : `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`;
+  return `Se restablecieron: ${lista}.`;
+}
