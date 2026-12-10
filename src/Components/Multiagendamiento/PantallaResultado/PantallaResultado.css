@@ -1,0 +1,4 @@
+.mag-res-meta{display:block;margin-top:6px;color:var(--ink-500);font-size:var(--fs-sm);}
+.mag-res-detalle{margin-top:12px;text-align:left;width:100%;}
+.mag-res-detalle summary{cursor:pointer;color:var(--primary-dark);font-weight:var(--fw-medium);}
+.mag-res-detalle .mag-table-wrap{margin-top:8px;}

@@ -18,7 +18,7 @@ export default function EstadoExcepcion({
       {acciones.length > 0 && (
         <div className="mag-estado-acciones">
           {acciones.map((a) => (
-            <Button key={a.label} variant={a.variant ?? 'primary'} icon={a.icon} onClick={a.onClick}>{a.label}</Button>
+            <Button key={a.label} variant={a.variant ?? 'primary'} icon={a.icon} disabled={a.disabled} onClick={a.onClick}>{a.label}</Button>
           ))}
         </div>
       )}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import './Asistente.css';
 import { LuLock, LuUserSearch } from 'react-icons/lu';
 import { useMultiagendamiento } from '@/hooks/Multiagendamiento/useMultiagendamiento';
@@ -9,6 +10,7 @@ import { CONFIG_INSTITUCIONAL_INICIAL, USUARIO_ACTUAL } from '@/hooks/Multiagend
 import { PASOS } from '@/hooks/Multiagendamiento/pasos';
 import { validarPermisos } from '@/hooks/Multiagendamiento/validaciones';
 import BuscarPacienteModal from '../BuscarPacienteModal/BuscarPacienteModal';
+import PantallaResultado from '../PantallaResultado/PantallaResultado';
 import EstadoExcepcion from '../EstadoExcepcion/EstadoExcepcion';
 import WizardShell from '../WizardShell/WizardShell';
 import PasoContratacion from '../PasoContratacion/PasoContratacion';
@@ -38,6 +40,7 @@ function contenidoPaso(a, config) {
 }
 
 export default function Asistente() {
+  const router = useRouter();
   const a = useMultiagendamiento({ hoy: hoyISO() });
   const [usuario] = useState(USUARIO_ACTUAL);
   const [config] = useState(CONFIG_INSTITUCIONAL_INICIAL);
@@ -71,6 +74,21 @@ export default function Asistente() {
             onCerrar={() => setBuscando(false)}
           />
         )}
+      </div>
+    );
+  }
+
+  if (a.resultado) {
+    return (
+      <div className="mag-card mag-asistente-estado">
+        <PantallaResultado
+          resultado={a.resultado}
+          enviando={a.enviando}
+          onConsultar={(id) => router.push(`/programar-cita/multiagendamiento?programacion=${encodeURIComponent(id)}`)}
+          onReintentar={a.confirmar}
+          onModificar={a.volverAModificar}
+          onNueva={a.reiniciar}
+        />
       </div>
     );
   }
