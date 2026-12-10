@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LuDownload, LuPlus, LuPrinter } from 'react-icons/lu';
+import { LuDownload, LuPlus } from 'react-icons/lu';
 import './CatalogoDocumentos.css';
 import Button from '@/Components/Button/Button';
 import SplitPane from '@/Components/SplitPane/SplitPane';
@@ -254,9 +254,6 @@ export default function CatalogoDocumentos({ seccion }) {
           <p>{seccion.description}</p>
         </div>
         <div className="dpp-page-head-actions">
-          <Button variant="secondary" icon={LuPrinter} onClick={() => toast('Imprimir el catálogo (en desarrollo).')}>
-            Imprimir
-          </Button>
           <Button variant="secondary" icon={LuDownload} onClick={() => toast('Exportar el catálogo (en desarrollo).')}>
             Exportar
           </Button>
