@@ -1,0 +1,110 @@
+import test, { beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { borradorDeEscenario, borradorReducer } from '../borradorReducer.js';
+import { firmaDisponibilidad } from '../validaciones.js';
+import {
+  buscarPacientes, claveBorrador, configurarServicio, confirmarProgramacion, listarCitasDeProgramacion,
+  listarContratos, listarEspecialidades, listarProfesionales, listarServicios, obtenerProgramacion,
+  reiniciarServicio, validarDisponibilidadServicio,
+} from '../multiagendamientoService.js';
+
+beforeEach(() => {
+  configurarServicio({ latenciaMs: 0 });
+  reiniciarServicio();
+});
+
+async function validado(id, parche = {}) {
+  let b = borradorDeEscenario(id);
+  b = { ...b, ...parche, demo: { ...b.demo, ...(parche.demo ?? {}) } };
+  const { resultados, resumen } = await validarDisponibilidadServicio(b);
+  return { ...b, disponibilidad: { firma: firmaDisponibilidad(b), resultados, resumen } };
+}
+
+test('buscarPacientes por documento y por nombre', async () => {
+  assert.equal((await buscarPacientes('463651400')).length, 1);
+  assert.equal((await buscarPacientes('463.651.400'))[0].id, 'pac-001');
+  assert.equal((await buscarPacientes('rojas'))[0].id, 'pac-002');
+  assert.deepEqual(await buscarPacientes('zzzz'), []);
+});
+
+test('catálogos: especialidades con conteo, profesionales, contratos vigentes y servicios', async () => {
+  const esp = await listarEspecialidades('CONTRIBUTIVO');
+  assert.equal(esp.find((e) => e.id === 'MI').profesionales, 3);
+  assert.equal(esp.find((e) => e.id === 'DE').profesionales, 0);
+  const profs = await listarProfesionales('MI');
+  assert.deepEqual(profs.map((p) => p.nombre), ['Dra. Ana Ruiz', 'Dr. Julián Torres', 'Dr. Andrés Mejía']);
+  assert.match(profs[0].disponibilidad, /Lun–Vie 07:00–12:00/);
+  const contratos = await listarContratos({ regimenId: 'CONTRIBUTIVO' });
+  assert.deepEqual(contratos.map((c) => c.id), ['CT-0142']); // CT-0150 está vencido
+  const servicios = await listarServicios('CT-0142');
+  assert.equal(servicios.length, 4);
+  assert.equal(servicios[0].codigo, '890302C');
+});
+
+test('claveBorrador es estable para el mismo borrador y cambia si cambian los parámetros', () => {
+  const b = borradorDeEscenario('fija-comun');
+  assert.equal(claveBorrador(b), claveBorrador({ ...b, disponibilidad: null }));
+  assert.notEqual(claveBorrador(b), claveBorrador(borradorReducer(b, { type: 'recurrencia', valor: { dias: [1] } })));
+});
+
+test('éxito completo: crea 8 citas y devuelve resultado "completo"', async () => {
+  const b = await validado('fija-comun');
+  const r = await confirmarProgramacion(b, { clave: claveBorrador(b) });
+  assert.equal(r.tipo, 'creada');
+  assert.equal(r.resultado, 'completo');
+  assert.equal(r.programacion.id, 'PRG-2026-0001');
+  assert.equal(r.programacion.creadas, 8);
+  assert.equal(r.programacion.omitidas, 0);
+  assert.equal(r.programacion.primeraFecha, '2026-12-15');
+  assert.equal(r.programacion.ultimaFecha, '2027-01-07');
+});
+
+test('éxito parcial: crea 7 y omite 7 con su motivo', async () => {
+  const b = await validado('fija-por-dia');
+  const r = await confirmarProgramacion(b, { clave: claveBorrador(b) });
+  assert.equal(r.tipo, 'creada');
+  assert.equal(r.resultado, 'parcial');
+  assert.equal(r.programacion.creadas, 7);
+  assert.equal(r.programacion.omitidas, 7);
+  assert.equal((await listarCitasDeProgramacion(r.programacion.id)).length, 7);
+  assert.equal((await obtenerProgramacion(r.programacion.id)).conflictos.length, 7);
+});
+
+test('reintentar la misma programación no duplica citas', async () => {
+  const b = await validado('fija-comun');
+  const clave = claveBorrador(b);
+  const a = await confirmarProgramacion(b, { clave });
+  const c = await confirmarProgramacion(b, { clave });
+  assert.equal(c.programacion.id, a.programacion.id);
+  assert.equal(c.reutilizada, true);
+  assert.equal((await listarCitasDeProgramacion(a.programacion.id)).length, 8);
+});
+
+test('cambio de disponibilidad: primero pide reconfirmar, luego crea con el resultado actualizado', async () => {
+  const b = await validado('fija-comun', { demo: { cambioDisponibilidad: true } });
+  const clave = claveBorrador(b);
+  const r1 = await confirmarProgramacion(b, { clave });
+  assert.equal(r1.tipo, 'cambio');
+  assert.equal(r1.resumen.disponibles, 7);
+  const b2 = { ...b, disponibilidad: { ...b.disponibilidad, resultados: r1.resultados, resumen: r1.resumen } };
+  const r2 = await confirmarProgramacion(b2, { clave });
+  assert.equal(r2.tipo, 'creada');
+  assert.equal(r2.programacion.creadas, 7);
+});
+
+test('error de creación: no crea nada y el reintento sí crea', async () => {
+  const b = await validado('fija-comun', { demo: { errorCreacion: true } });
+  const clave = claveBorrador(b);
+  const r1 = await confirmarProgramacion(b, { clave });
+  assert.equal(r1.tipo, 'error');
+  assert.equal(r1.reintentable, true);
+  assert.equal(await obtenerProgramacion('PRG-2026-0001'), null);
+  const r2 = await confirmarProgramacion(b, { clave });
+  assert.equal(r2.tipo, 'creada');
+});
+
+test('sin disponibilidad no se puede crear', async () => {
+  const b = await validado('sin-disponibilidad');
+  const r = await confirmarProgramacion(b, { clave: claveBorrador(b) });
+  assert.equal(r.tipo, 'cambio'); // la revalidación no coincide con lo esperado por la UI (0 disponibles)
+});
