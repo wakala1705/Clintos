@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { borradorDeEscenario, borradorInicial, borradorReducer } from './borradorReducer';
 import { claveBorrador, confirmarProgramacion } from './multiagendamientoService';
 import { PASOS } from './pasos';
@@ -20,12 +20,19 @@ export function useMultiagendamiento({ hoy }) {
   const { borrador, pasoIdx } = estado;
   const ctx = { hoy };
 
+  // Token de la solicitud en vuelo. Solo se lee/escribe en handlers (nunca en
+  // el render): invalidar() hace que la respuesta tardía se ignore.
+  const tokenRef = useRef(0);
+  const enviandoRef = useRef(false);
+  const invalidar = () => { tokenRef.current += 1; enviandoRef.current = false; };
+
   const actualizar = useCallback((accion) => {
+    if (enviandoRef.current) { tokenRef.current += 1; enviandoRef.current = false; }
     setEstado((prev) => {
       const siguiente = borradorReducer(prev.borrador, accion);
-      if (siguiente === prev.borrador) return prev;
+      if (siguiente === prev.borrador) return prev.enviando ? { ...prev, enviando: false } : prev;
       const aviso = textoInvalidacion(prev.borrador, siguiente);
-      return { ...prev, borrador: siguiente, aviso: aviso ?? prev.aviso, cambio: null };
+      return { ...prev, borrador: siguiente, aviso: aviso ?? prev.aviso, cambio: null, enviando: false };
     });
   }, []);
 
@@ -42,8 +49,10 @@ export function useMultiagendamiento({ hoy }) {
   const aplicarEscenario = (id) => {
     const b = borradorDeEscenario(id);
     if (!b) return;
+    invalidar();
     setEstado((prev) => ({
       ...prev,
+      enviando: false,
       borrador: { ...b, demo: prev.borrador?.demo },
       pasoIdx: PASOS.findIndex((p) => p.id === 'recurrencia'),
       aviso: null,
@@ -53,9 +62,15 @@ export function useMultiagendamiento({ hoy }) {
   };
 
   const confirmar = async () => {
+    if (enviandoRef.current || estado.enviando) return;
+    enviandoRef.current = true;
+    const token = ++tokenRef.current;
+    const vigente = () => tokenRef.current === token;
     setEstado((prev) => ({ ...prev, enviando: true }));
     try {
       const r = await confirmarProgramacion(borrador, { clave: claveBorrador(borrador) });
+      if (!vigente()) return;
+      enviandoRef.current = false;
       setEstado((prev) => {
         if (r.tipo === 'creada') {
           return {
@@ -73,9 +88,11 @@ export function useMultiagendamiento({ hoy }) {
             borrador: { ...prev.borrador, disponibilidad: { ...prev.borrador?.disponibilidad, resultados: r.resultados, resumen: r.resumen } },
           };
         }
-        return { ...prev, enviando: false, resultado: { tipo: 'error', mensaje: r.mensaje } };
+        return { ...prev, enviando: false, resultado: { tipo: 'error', mensaje: r.mensaje, reintentable: r.reintentable } };
       });
     } catch {
+      if (!vigente()) return;
+      enviandoRef.current = false;
       setEstado((prev) => ({
         ...prev,
         enviando: false,
@@ -84,13 +101,17 @@ export function useMultiagendamiento({ hoy }) {
     }
   };
 
-  const volverAModificar = () => setEstado((prev) => ({
-    ...prev,
-    resultado: null,
-    cambio: null,
-    pasoIdx: PASOS.findIndex((p) => p.id === 'recurrencia'),
-  }));
-  const reiniciar = () => setEstado(estadoInicial(hoy));
+  const volverAModificar = () => {
+    invalidar();
+    setEstado((prev) => ({
+      ...prev,
+      enviando: false,
+      resultado: null,
+      cambio: null,
+      pasoIdx: PASOS.findIndex((p) => p.id === 'recurrencia'),
+    }));
+  };
+  const reiniciar = () => { invalidar(); setEstado(estadoInicial(hoy)); };
   const cerrarAviso = () => setEstado((prev) => ({ ...prev, aviso: null }));
 
   return {
