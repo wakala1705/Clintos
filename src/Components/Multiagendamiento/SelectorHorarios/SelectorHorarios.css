@@ -1,0 +1,3 @@
+.mag-horarios{display:flex;flex-direction:column;gap:12px;}
+.mag-horas-dia{display:flex;gap:16px;flex-wrap:wrap;}
+.mag-hora-campo{width:180px;}

@@ -15,6 +15,7 @@ import PasoEspecialidad from '../PasoEspecialidad/PasoEspecialidad';
 import PasoMedico from '../PasoMedico/PasoMedico';
 import PasoRegimen from '../PasoRegimen/PasoRegimen';
 import PasoServicios from '../PasoServicios/PasoServicios';
+import PasoRecurrencia from '../PasoRecurrencia/PasoRecurrencia';
 
 function contenidoPaso(a, config) {
   const props = { borrador: a.borrador, actualizar: a.actualizar, irA: a.irA, config };
@@ -24,6 +25,7 @@ function contenidoPaso(a, config) {
     case 'medico': return <PasoMedico {...props} />;
     case 'contratacion': return <PasoContratacion {...props} />;
     case 'servicios': return <PasoServicios {...props} />;
+    case 'recurrencia': return <PasoRecurrencia {...props} hoy={hoyISO()} />;
     default: return <div className="mag-card">{a.paso.titulo}</div>;
   }
 }

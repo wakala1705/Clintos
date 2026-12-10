@@ -69,3 +69,7 @@
 .mag-ro dd{margin:0;font-weight:var(--fw-medium);color:var(--ink-900);}
 
 @media (prefers-reduced-motion: reduce){ .mag-toast{transition:none;} }
+
+/* Contenedor de chips (ChipFilter no incluye el contenedor) */
+.chip-group{display:inline-flex;gap:8px;flex-wrap:wrap;}
+.chip-group.segmented{gap:2px;padding:3px;background:var(--gray-bg);border:1px solid var(--border);border-radius:24px;align-self:flex-start;}

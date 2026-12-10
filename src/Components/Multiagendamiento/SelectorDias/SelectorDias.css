@@ -1,0 +1,7 @@
+.mag-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;}
+.mag-dia{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--ink-700);cursor:pointer;font:inherit;}
+.mag-dia:hover{background:var(--bg);}
+.mag-dia:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.mag-dia.on{background:var(--primary);border-color:var(--primary);color:#fff;}
+.mag-dia-corto{font-weight:var(--fw-semibold);}
+.mag-dia-largo{font-size:var(--fs-xs);opacity:.8;}
