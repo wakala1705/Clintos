@@ -57,10 +57,6 @@
 .mag-estado p{margin:0;color:var(--ink-700);}
 .mag-estado-acciones{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px;}
 
-/* Modal (búsqueda de paciente) */
-.mag-modal-overlay{position:fixed;inset:0;background:rgba(16,24,39,.45);display:grid;place-items:center;z-index:var(--z-modal,1000);padding:24px;}
-.mag-modal{background:var(--surface-modal);border-radius:var(--radius-lg);width:min(880px,100%);max-height:calc(100vh - 48px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 48px rgba(16,24,39,.28);}
-.mag-modal-body{padding:16px 24px 24px;display:flex;flex-direction:column;gap:12px;overflow:auto;min-height:0;}
 
 /* Pares clave–valor de solo lectura */
 .mag-ro{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;margin:0;}
