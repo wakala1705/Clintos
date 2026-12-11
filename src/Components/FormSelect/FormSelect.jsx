@@ -86,14 +86,17 @@ export default function FormSelect({
 
   // Mantiene la opción resaltada visible al navegar con flechas -- el
   // listado puede ser más alto que su `max-height` (ver FormSelect.css).
+  // Depende de `coords`: el listado se monta recién cuando hay coordenadas,
+  // así que al abrir hay que esperar a ese render para llevar a la vista la
+  // opción elegida (si no, una lista larga abría siempre arriba de todo).
   useLayoutEffect(() => {
-    if (!open || activeIndex < 0 || !dropdownRef.current) return;
+    if (!open || !coords || activeIndex < 0 || !dropdownRef.current) return;
     // Por role, no por clase: la apariencia de la opción viene de
     // DropdownPanel (CSS Module, clase con hash).
     dropdownRef.current.children[activeIndex]
       ?.querySelector('[role="option"]')
       ?.scrollIntoView({ block: 'nearest' });
-  }, [open, activeIndex]);
+  }, [open, coords, activeIndex]);
 
   useEffect(() => {
     if (!open) return;

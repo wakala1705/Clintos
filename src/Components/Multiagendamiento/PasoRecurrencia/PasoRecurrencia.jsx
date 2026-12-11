@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { LuCalendar } from 'react-icons/lu';
 import './PasoRecurrencia.css';
 import ChipFilter from '@/Components/ChipFilter/ChipFilter';
 import DatePicker from '@/Components/DatePicker/DatePicker';
@@ -10,6 +11,17 @@ import ResumenRecurrencia from '../ResumenRecurrencia/ResumenRecurrencia';
 import SelectorDias from '../SelectorDias/SelectorDias';
 import SelectorFrecuencia from '../SelectorFrecuencia/SelectorFrecuencia';
 import SelectorHorarios from '../SelectorHorarios/SelectorHorarios';
+
+// Contenido del disparador de DatePicker con el formato del módulo (10.DIC.2026);
+// mismas clases que su disparador por defecto (dp-valor/dp-placeholder/dp-icono).
+function ValorFecha({ iso }) {
+  return (
+    <>
+      <span className={iso ? 'dp-valor' : 'dp-placeholder'}>{iso ? fechaLabel(iso) : 'Seleccionar'}</span>
+      <LuCalendar className="icon dp-icono" aria-hidden="true" />
+    </>
+  );
+}
 
 export default function PasoRecurrencia({ borrador, actualizar, config, hoy }) {
   const r = borrador?.recurrencia;
@@ -52,16 +64,16 @@ export default function PasoRecurrencia({ borrador, actualizar, config, hoy }) {
         <div className="mag-row">
           <div className="mag-field mag-rec-fecha">
             <span className="mag-label">Fecha inicial<span className="mag-req">*</span></span>
-            <DatePicker value={r.inicio} min={hoy} ariaLabel="Fecha inicial" invalid={!!ver('inicio', errores.inicio)} onChange={(inicio) => set({ inicio }, 'inicio')}>
-              {r.inicio ? fechaLabel(r.inicio) : 'Seleccionar'}
+            <DatePicker value={r.inicio} min={hoy} ariaLabel="Fecha inicial" triggerClassName="dp-trigger" invalid={!!ver('inicio', errores.inicio)} onChange={(inicio) => set({ inicio }, 'inicio')}>
+              <ValorFecha iso={r.inicio} />
             </DatePicker>
             {ver('inicio', errores.inicio) && <p className="mag-error" role="alert">{errores.inicio}</p>}
           </div>
           {r.fin.tipo === 'fecha' ? (
             <div className="mag-field mag-rec-fecha">
               <span className="mag-label">Fecha final<span className="mag-req">*</span></span>
-              <DatePicker value={r.fin.hasta} min={r.inicio || hoy} ariaLabel="Fecha final" invalid={!!ver('fin', errores.hasta)} onChange={(hasta) => set({ fin: { tipo: 'fecha', hasta } }, 'fin')}>
-                {r.fin.hasta ? fechaLabel(r.fin.hasta) : 'Seleccionar'}
+              <DatePicker value={r.fin.hasta} min={r.inicio || hoy} ariaLabel="Fecha final" triggerClassName="dp-trigger" invalid={!!ver('fin', errores.hasta)} onChange={(hasta) => set({ fin: { tipo: 'fecha', hasta } }, 'fin')}>
+                <ValorFecha iso={r.fin.hasta} />
               </DatePicker>
               {ver('fin', errores.hasta) && <p className="mag-error" role="alert">{errores.hasta}</p>}
             </div>

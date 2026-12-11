@@ -48,6 +48,17 @@ export function aMinutos(/** @type {string} */ hhmm) {
   return h * 60 + m;
 }
 
+/** Horas cada `pasoMin` minutos entre `desde` y `hasta` (ambas incluidas), como opciones de FormSelect. */
+export function opcionesHora(/** @type {number} */ pasoMin, desde = '00:00', hasta = '23:59') {
+  /** @type {{ value: string, label: string }[]} */
+  const opciones = [];
+  for (let m = aMinutos(desde); m <= aMinutos(hasta); m += pasoMin) {
+    const hhmm = sumarMinutos('00:00', m);
+    opciones.push({ value: hhmm, label: hhmm });
+  }
+  return opciones;
+}
+
 export function sumarMinutos(/** @type {string} */ hhmm, /** @type {number} */ n) {
   const total = aMinutos(hhmm) + n;
   const h = Math.floor(total / 60) % 24;

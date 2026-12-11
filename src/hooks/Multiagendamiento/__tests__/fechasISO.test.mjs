@@ -2,8 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   aMinutos, diaSemanaIdx, diffDias, esISOValida, fechaHoraLabel, fechaLabel,
-  lunesDe, sumarDias, sumarMinutos,
+  lunesDe, opcionesHora, sumarDias, sumarMinutos,
 } from '../fechasISO.js';
+
+test('opcionesHora va de 06:00 a 20:00 cada 15 min, ambos extremos incluidos', () => {
+  const horas = opcionesHora(15, '06:00', '20:00').map((o) => o.value);
+  assert.equal(horas.length, 57);
+  assert.equal(horas[0], '06:00');
+  assert.equal(horas[1], '06:15');
+  assert.equal(horas.at(-1), '20:00');
+});
 
 test('sumarDias cruza meses y años', () => {
   assert.equal(sumarDias('2026-12-30', 3), '2027-01-02');

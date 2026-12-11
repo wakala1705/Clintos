@@ -1,0 +1,10 @@
+/* Cuerpo de cada paso dentro de .wizard-content (WizardModal). .mag-banner*
+   está en shared/shared.css; .wizard-step-title/-hint en NuevaCitaFlow.css. */
+.mag-paso{display:flex;flex-direction:column;gap:16px;}
+.mag-paso .wizard-step-hint{margin-bottom:0;}
+.mag-paso-aviso{align-items:center;}
+.mag-aviso-x{border:0;background:none;color:inherit;cursor:pointer;border-radius:8px;padding:2px;display:grid;}
+.mag-aviso-x:focus-visible{outline:2px solid var(--primary);}
+/* Atrás en el primer paso: oculto pero sin mover "Continuar" (mismo criterio
+   que el wizard de Nueva cita, visibility:hidden). */
+.mag-oculto{visibility:hidden;}

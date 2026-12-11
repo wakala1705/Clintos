@@ -2,7 +2,12 @@
 
 import './SelectorHorarios.css';
 import ChipFilter from '@/Components/ChipFilter/ChipFilter';
-import { DIAS_NOMBRE, sumarMinutos } from '@/hooks/Multiagendamiento/fechasISO';
+import FormSelect from '@/Components/FormSelect/FormSelect';
+import { DIAS_NOMBRE, opcionesHora, sumarMinutos } from '@/hooks/Multiagendamiento/fechasISO';
+
+// Horas cada 15 min de 06:00 a 20:00 (jornada de atención; antes el
+// <input type="time"> nativo, paso de 5 min y todo el día).
+const HORAS = opcionesHora(15, '06:00', '20:00');
 
 // Horario común (misma hora para todas las fechas) u horario por día. Las
 // modalidades salen de la configuración institucional; con una sola
@@ -27,16 +32,14 @@ export default function SelectorHorarios({ horario, dias, duracionMin, config, o
       )}
 
       {modo === 'comun' ? (
-        <div className="mag-field mag-hora-campo">
+        <div className={`mag-field mag-hora-campo${errores.hora ? ' invalida' : ''}`}>
           <label htmlFor="mag-hora-comun">Hora de inicio<span className="mag-req">*</span></label>
-          <input
+          <FormSelect
             id="mag-hora-comun"
-            className="mag-input"
-            type="time"
-            step={300}
             value={horario.modo === 'comun' ? horario.hora : ''}
-            aria-invalid={!!errores.hora}
-            onChange={(e) => onChange?.({ modo: 'comun', hora: e.target.value })}
+            options={HORAS}
+            placeholder="Selecciona la hora"
+            onChange={(hora) => onChange?.({ modo: 'comun', hora })}
           />
           {errores.hora && <p className="mag-error" role="alert">{errores.hora}</p>}
           <p className="mag-hint">Termina a las {fin(horario.modo === 'comun' ? horario.hora : '')}</p>
@@ -47,16 +50,14 @@ export default function SelectorHorarios({ horario, dias, duracionMin, config, o
           {dias.map((d) => {
             const hora = horario.modo === 'por-dia' ? (horario.horas?.[d] ?? '') : '';
             return (
-              <div key={d} className="mag-field mag-hora-campo">
+              <div key={d} className={`mag-field mag-hora-campo${errores.horas?.[d] ? ' invalida' : ''}`}>
                 <label htmlFor={`mag-hora-${d}`}>{DIAS_NOMBRE[d]}<span className="mag-req">*</span></label>
-                <input
+                <FormSelect
                   id={`mag-hora-${d}`}
-                  className="mag-input"
-                  type="time"
-                  step={300}
                   value={hora}
-                  aria-invalid={!!errores.horas?.[d]}
-                  onChange={(e) => onChange?.({ modo: 'por-dia', horas: { ...(horario.modo === 'por-dia' ? horario.horas : {}), [d]: e.target.value } })}
+                  options={HORAS}
+                  placeholder="Selecciona la hora"
+                  onChange={(v) => onChange?.({ modo: 'por-dia', horas: { ...(horario.modo === 'por-dia' ? horario.horas : {}), [d]: v } })}
                 />
                 {errores.horas?.[d] ? <p className="mag-error" role="alert">{errores.horas[d]}</p> : <p className="mag-hint">Termina a las {fin(hora)}</p>}
               </div>

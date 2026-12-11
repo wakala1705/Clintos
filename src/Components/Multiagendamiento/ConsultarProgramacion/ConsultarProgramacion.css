@@ -1,5 +1,4 @@
-/* Tablas, datos y acciones: shared/shared.css; titulos .mag-main-*: WizardShell.css */
-.mag-consulta{flex:1;display:flex;flex-direction:column;gap:16px;overflow:auto;}
-.mag-consulta-h{display:flex;justify-content:space-between;align-items:flex-start;}
-.mag-consulta-tabla{max-height:360px;}
-.mag-consulta .mag-estado-acciones{justify-content:flex-start;}
+/* Tablas, datos (.mag-ro) y estados: shared/shared.css; .pc-modal*: ProgramarCita/shared/shared.css */
+.pc-modal.mag-consulta-modal{max-width:880px;display:flex;flex-direction:column;overflow:hidden;}
+.mag-consulta-modal .pc-modal-body{overflow:auto;}
+.mag-consulta-tabla{max-height:340px;}

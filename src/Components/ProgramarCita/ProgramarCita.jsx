@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import './ProgramarCita.css';
 import './shared/shared.css';
 import { initShellChrome } from '@/hooks/Shell/legacy-shell-chrome';
@@ -19,6 +20,9 @@ import NuevaCitaFlow from '@/Components/NuevaCita/NuevaCitaFlow';
 import DetalleCitaModal from '@/Components/ProgramarCita/DetalleCitaModal/DetalleCitaModal';
 import RangoDropdown from '@/Components/ProgramarCita/RangoDropdown/RangoDropdown';
 import RowHeightDropdown from '@/Components/ProgramarCita/RowHeightDropdown/RowHeightDropdown';
+import MultiagendamientoModal from '@/Components/Multiagendamiento/MultiagendamientoModal/MultiagendamientoModal';
+import ConsultarProgramacion from '@/Components/Multiagendamiento/ConsultarProgramacion/ConsultarProgramacion';
+import { pacienteDeBuscador } from '@/hooks/Multiagendamiento/pacienteDeBuscador';
 import { LuCalendarSearch, LuPlus, LuSearch, LuSettings } from 'react-icons/lu';
 
 // Vista "Por especialidad" muestra un solo día (el miércoles de la semana
@@ -74,6 +78,25 @@ export default function ProgramarCita() {
   // → "Confirmada" al accionar "Confirmar".
   function handleConfirmarCita(id) {
     setAppointmentsList((prev) => prev.map((a) => (a.id === id ? { ...a, estado: 'confirmada' } : a)));
+  }
+
+  // Multiagendamiento (ver AGENTS.md): misma página, mismo buscador de
+  // pacientes (uso puntual vía openPatientSearchFor, así "Agendar cita" sigue
+  // encadenando al wizard de Nueva cita) y su wizard en modal. La consulta de
+  // una programación creada va en la URL (?programacion=<id>) para sobrevivir a F5.
+  const router = useRouter();
+  const idProgramacion = useSearchParams().get('programacion');
+  const [multiPaciente, setMultiPaciente] = useState(null);
+
+  function abrirMultiagendamiento() {
+    window.openPatientSearchFor?.((p) => setMultiPaciente(pacienteDeBuscador(p)));
+  }
+  function consultarProgramacion(id) {
+    setMultiPaciente(null);
+    router.replace(`/programar-cita?programacion=${encodeURIComponent(id)}`, { scroll: false });
+  }
+  function cerrarConsulta() {
+    router.replace('/programar-cita', { scroll: false });
   }
 
   useEffect(() => {
@@ -233,6 +256,7 @@ export default function ProgramarCita() {
                 selectedDate={viewDate}
                 onSelectDate={handleSelectMiniCalDate}
                 onNuevaCita={() => window.ncOpen()}
+                onMultiagendamiento={abrirMultiagendamiento}
               />
             </div>
 
@@ -288,6 +312,22 @@ export default function ProgramarCita() {
       </div>
 
       <NuevaCitaFlow />
+      {multiPaciente && (
+        <MultiagendamientoModal
+          key={multiPaciente.id}
+          paciente={multiPaciente}
+          onCerrar={() => setMultiPaciente(null)}
+          onConsultar={consultarProgramacion}
+        />
+      )}
+      {idProgramacion && (
+        <ConsultarProgramacion
+          key={idProgramacion}
+          id={idProgramacion}
+          onCerrar={cerrarConsulta}
+          onNueva={() => { cerrarConsulta(); abrirMultiagendamiento(); }}
+        />
+      )}
       <DetalleCitaModal appointment={selectedAppointment} onClose={() => setSelectedAppointment(null)} onConfirmar={handleConfirmarCita} />
 
       <div className="pc-toast">

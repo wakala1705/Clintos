@@ -30,14 +30,14 @@ const ESTADO_LEYENDA = [
 // `onNuevaCita` dispara el mismo wizard que el botón "Agendar cita" del
 // header de página (ver ProgramarCita.jsx) — un atajo más cerca del
 // calendario, no un flujo distinto.
-export default function MiniCalendar({ selectedDate, onSelectDate, onNuevaCita }) {
+export default function MiniCalendar({ selectedDate, onSelectDate, onNuevaCita, onMultiagendamiento }) {
   const [collapsed, setCollapsed] = useState(false);
   const [monthDate, setMonthDate] = useState(() => new Date());
   const { dowLabels, days } = generateMonthGrid(monthDate);
 
   return (
     <div className="pc-panel pc-mini-cal">
-      <NuevaCitaDropdown onNuevaCita={onNuevaCita} />
+      <NuevaCitaDropdown onNuevaCita={onNuevaCita} onMultiagendamiento={onMultiagendamiento} />
       <div className="pc-mini-cal-divider"></div>
 
       <div className={`pc-mini-cal-head${collapsed ? ' collapsed' : ''}`}>

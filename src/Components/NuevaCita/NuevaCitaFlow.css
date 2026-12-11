@@ -223,7 +223,9 @@
 
   /* ---- Tablas de selección (Régimen / Especialidad / Médico / Contratación / Servicios) ---- */
   .wiz-table-wrap{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
-  .wiz-table-wrap table{width:100%;}
+  /* border-collapse: sin él quedaba el border-spacing por defecto (rayas
+     blancas entre celdas del encabezado). */
+  .wiz-table-wrap table{width:100%;border-collapse:collapse;}
   /* Mismo problema que .ps-table-wrap (ver comentario más abajo): sin este
      scope, la tabla dependía de selectores de elemento sin scope de
      asignacion-citas.css, que Programar Cita no carga. Se usan combinadores
@@ -247,6 +249,11 @@
     color:var(--ink-700);white-space:nowrap;
     vertical-align:middle;
   }
+  /* La columna de nombre (procedimiento, médico, contrato...) sí envuelve: con
+     nowrap un nombre largo (p. ej. "ELECTROCARDIOGRAMA DE RITMO O DE SUPERFICIE
+     AMBULATORIO" en Servicios) ensanchaba la tabla más allá del wizard y la
+     columna Valor quedaba cortada por el overflow:hidden. */
+  .wiz-table-wrap > table > tbody > tr:not(.wiz-detail-row) > td.wiz-row-name{white-space:normal;}
   .wiz-table-wrap > table > tbody > tr:not(.wiz-detail-row):hover{background:#f7f9fd;}
   .wiz-table-wrap > table > tbody > tr:not(.wiz-detail-row):last-child > td{border-bottom:none;}
   .wiz-table-wrap tbody tr{cursor:pointer;}

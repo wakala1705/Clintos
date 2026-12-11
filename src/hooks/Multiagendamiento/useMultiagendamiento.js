@@ -6,17 +6,19 @@ import { claveBorrador, confirmarProgramacion } from './multiagendamientoService
 import { PASOS } from './pasos';
 import { puedeContinuar, textoInvalidacion } from './validaciones';
 
-function estadoInicial(hoy) {
+// `paciente`: el wizard se abre ya con el paciente elegido en el buscador.
+function estadoInicial(hoy, paciente = null) {
+  const base = borradorInicial(hoy);
   return {
-    borrador: borradorInicial(hoy), pasoIdx: 0, aviso: null, resultado: null, enviando: false, cambio: null,
+    borrador: paciente ? borradorReducer(base, { type: 'paciente', valor: paciente }) : base, pasoIdx: 0, aviso: null, resultado: null, enviando: false, cambio: null,
   };
 }
 
 // Estado del asistente. El borrador se actualiza con el reducer puro
 // (borradorReducer) dentro de un único setState funcional, para que el aviso
 // de "se restablecieron…" se calcule con el estado más reciente sin efectos.
-export function useMultiagendamiento({ hoy }) {
-  const [estado, setEstado] = useState(() => estadoInicial(hoy));
+export function useMultiagendamiento({ hoy, paciente = null }) {
+  const [estado, setEstado] = useState(() => estadoInicial(hoy, paciente));
   const { borrador, pasoIdx } = estado;
   const ctx = { hoy };
 
@@ -113,7 +115,8 @@ export function useMultiagendamiento({ hoy }) {
       pasoIdx: PASOS.findIndex((p) => p.id === 'recurrencia'),
     }));
   };
-  const reiniciar = () => { invalidar(); setEstado(estadoInicial(hoy)); };
+  // "Nueva programación" vuelve al primer paso con el mismo paciente.
+  const reiniciar = () => { invalidar(); setEstado((prev) => estadoInicial(hoy, prev.borrador?.paciente)); };
   const cerrarAviso = () => setEstado((prev) => ({ ...prev, aviso: null }));
 
   return {

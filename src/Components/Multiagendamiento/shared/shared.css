@@ -1,7 +1,8 @@
-/* Estilos compartidos de Multiagendamiento: una sola vez, importado desde page.jsx. */
+/* Estilos compartidos de Multiagendamiento: una sola vez, importado desde
+   src/app/programar-cita/page.jsx (el wizard se abre en modal sobre esa página).
+   Tokens: los del :root de ProgramarCita.css. */
 .mag-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px 24px;}
 .mag-section{display:flex;flex-direction:column;gap:12px;}
-.mag-section + .mag-section{margin-top:20px;}
 .mag-section-title{margin:0;font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-900);}
 .mag-section-sub{margin:0;font-size:var(--fs-sm);color:var(--ink-500);}
 .mag-field{display:flex;flex-direction:column;gap:6px;min-width:0;}
@@ -18,19 +19,23 @@
 .mag-row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;}
 .mag-chips{display:flex;gap:8px;flex-wrap:wrap;}
 
-/* Tabla de selección (pasos de cobertura, profesionales, contratos, servicios) */
+/* Tabla de selección (pasos de cobertura, profesionales, contratos, servicios).
+   Mismos valores que .wiz-table-wrap del wizard de Nueva cita
+   (NuevaCitaFlow.css): ambos wizards conviven en Programar cita y deben verse iguales. */
 .mag-table-wrap{border:1px solid var(--border);border-radius:var(--radius);overflow:auto;background:var(--surface);}
 .mag-table{width:100%;border-collapse:collapse;font-size:var(--fs-base);}
 .mag-table th{
   position:sticky;top:0;z-index:var(--z-sticky,1);background:var(--table-header-bg);text-align:left;
-  padding:10px 14px;font-size:var(--th-fs);font-weight:var(--th-fw);color:var(--th-color);border-bottom:1px solid var(--border);
+  padding:12px 16px;font-size:var(--th-fs);font-weight:var(--th-fw);color:var(--th-color);border-bottom:1px solid var(--border);white-space:nowrap;
 }
-.mag-table td{padding:10px 14px;border-bottom:1px solid var(--border);color:var(--ink-900);vertical-align:middle;}
+.mag-table td{padding:8px 16px;border-bottom:1px solid var(--gray-bg);color:var(--ink-700);vertical-align:middle;}
 .mag-table tbody tr:last-child td{border-bottom:0;}
 .mag-table .mag-num{text-align:right;}
 .mag-table tr.mag-sel{cursor:pointer;}
 .mag-table tr.mag-sel:hover td{background:var(--bg);}
-.mag-table tr.mag-sel.on td{background:var(--primary-50);}
+.mag-table tr.mag-sel.on td{background:var(--interactive-selected-bg);}
+.mag-table tr.mag-sel.on td:first-child{box-shadow:inset 3px 0 0 var(--primary);}
+.mag-table tr.mag-sel.on .mag-strong{color:var(--primary-dark);}
 .mag-table tr.mag-sel:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
 .mag-radio{accent-color:var(--primary);width:16px;height:16px;margin:0;}
 .mag-muted{color:var(--ink-500);}
@@ -63,8 +68,6 @@
 .mag-ro > div{display:flex;flex-direction:column;gap:2px;}
 .mag-ro dt{font-size:var(--fs-sm);color:var(--ink-500);}
 .mag-ro dd{margin:0;font-weight:var(--fw-medium);color:var(--ink-900);}
-
-@media (prefers-reduced-motion: reduce){ .mag-toast{transition:none;} }
 
 /* Contenedor de chips (ChipFilter no incluye el contenedor) */
 .chip-group{display:inline-flex;gap:8px;flex-wrap:wrap;}

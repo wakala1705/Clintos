@@ -2,6 +2,8 @@
    Home.css / asignacion-citas.css / gestion-enfermeria.css (cada feature de
    nivel superior es dueña de su propia copia) — ver AGENTS.md. */
 :root{
+  /* Lo consumen los modales React de la página (DemoPanel de Multiagendamiento). */
+  --z-modal:100;
   --primary:#0065CD;
   --primary-dark:#004E9E;
   --primary-50:#eef4ff;
@@ -31,6 +33,9 @@
   --amber:#e08a00;
   --radius:8px;
   --radius-lg:12px;
+  /* Espaciado que consume ChipFilter (y otros componentes app-wide). */
+  --space-2:8px;
+  --space-3:12px;
 
   /* Variantes de tamaño para inputs/selects de una sola línea — ver mismo
      bloque en GestionEnfermeria/shared/shared.css. No aplica a textareas. */

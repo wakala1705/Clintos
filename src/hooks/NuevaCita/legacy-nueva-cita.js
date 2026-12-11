@@ -115,7 +115,13 @@ export function initNuevaCita({
   // simple, sin importar en qué modo haya quedado la última vez.
   let psAdvancedMode = false;
 
+  // Uso puntual del buscador (ver openPatientSearchFor): si está, elegir o
+  // registrar un paciente lo entrega a este callback en vez de seguir el flujo
+  // normal (onPatientConfirmed / wizard de Nueva cita). Dura una sola apertura.
+  let psOneShot = null;
+
   function openPatientSearch(){
+    psOneShot = null;
     psSelectedIdx = null;
     document.getElementById('ps-overlay').classList.add('open');
     resetPsAdvancedSearch();
@@ -127,6 +133,22 @@ export function initNuevaCita({
 
   function closePatientSearch(){
     document.getElementById('ps-overlay').classList.remove('open');
+  }
+
+  // Abre el mismo buscador para un flujo que no es "Nueva cita" en una página
+  // que sí lo usa para agendar (ej. Multiagendamiento en Programar cita): el
+  // paciente elegido (o recién registrado con "Agregar paciente") va a `cb` y
+  // el wizard de Nueva cita no se abre. Las demás aperturas no cambian.
+  function openPatientSearchFor(cb){
+    openPatientSearch();
+    psOneShot = cb;
+  }
+
+  // Cerrar el buscador a mano (X o fondo) cancela el uso puntual. Los cierres
+  // internos (elegir, "Agregar paciente") usan closePatientSearch directo.
+  function cancelPatientSearch(){
+    psOneShot = null;
+    closePatientSearch();
   }
 
   // Búsqueda simple: solo por N° de documento (encargo explícito -- antes
@@ -389,8 +411,15 @@ export function initNuevaCita({
   function confirmPatientSelection(){
     if(psSelectedIdx === null) return;
     const patient = PATIENTS[psSelectedIdx];
-    setPatient(patient);
     closePatientSearch();
+    if(psOneShot){
+      const cb = psOneShot;
+      psOneShot = null;
+      ncPendingPrefill = null;
+      cb(patient);
+      return;
+    }
+    setPatient(patient);
     const prefill = ncPendingPrefill;
     ncPendingPrefill = null;
     if(onPatientConfirmed){ onPatientConfirmed(patient); return; }
@@ -1616,9 +1645,15 @@ export function initNuevaCita({
         citasFuturas: 0,
       };
       PATIENTS.push(nuevoPaciente);
-      setPatient(nuevoPaciente);
       apClose();
       ncToast(`Paciente ${nuevoPaciente.nombre} agregado correctamente.`);
+      if(psOneShot){
+        const cb = psOneShot;
+        psOneShot = null;
+        cb(nuevoPaciente);
+        return;
+      }
+      setPatient(nuevoPaciente);
       // Mismo criterio que confirmPatientSelection(): si el consumidor pidió
       // enterarse de qué paciente quedó activo (ver onPatientConfirmed más
       // arriba), un paciente recién registrado cuenta igual que uno elegido
@@ -1633,7 +1668,9 @@ export function initNuevaCita({
   // inline (onclick="...") resuelven identificadores en el scope global, así
   // que todo lo que el HTML generado necesita llamar vive en `window`.
   const exported = {
-    openPatientSearch, closePatientSearch, filterPatients, filterPatientsAdvanced,
+    // closePatientSearch expuesto = cierre manual (X/fondo de NuevaCitaFlow.jsx):
+    // también cancela un openPatientSearchFor pendiente.
+    openPatientSearch, openPatientSearchFor, closePatientSearch: cancelPatientSearch, filterPatients, filterPatientsAdvanced,
     togglePsAdvancedSearch, setPsSelected, psPrevPage, psNextPage,
     togglePsRowMenu, psAccionEditar, psAccionHistorial, psAccionDesactivar,
     confirmPatientSelection,

@@ -1128,17 +1128,40 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
 # Multiagendamiento
 
 Programación recurrente de citas (varias fechas de un mismo servicio en un solo
-flujo). Ruta `/programar-cita/multiagendamiento`; se entra desde el dropdown
-"Nueva cita" de Programar cita (`NuevaCitaDropdown`). Con
-`?programacion=<id>` (ej. `PRG-2026-0001`) muestra la consulta de esa
-programación y sobrevive a F5. Código en `@/Components/Multiagendamiento/` y
-lógica en `@/hooks/Multiagendamiento/`; el diseño completo está en el spec, no
-se repite acá.
+flujo). **No tiene ruta propia**: es un wizard en modal sobre `/programar-cita`
+(`MultiagendamientoModal`). Se entra por el chevron del split button
+"Agendar cita" → "Multiagendamiento" (`NuevaCitaDropdown`), que abre el
+buscador único de pacientes y luego el wizard; "Agendar cita" sigue siendo la
+cita única (decisión de producto: son dos acciones distintas, la recurrencia
+no es un modo dentro del wizard de Nueva cita). La consulta de una
+programación creada es otro modal en la misma página,
+`/programar-cita?programacion=<id>` (ej. `PRG-2026-0001`), y sobrevive a F5
+(por eso `src/app/programar-cita/page.jsx` va envuelto en `Suspense`). Código en
+`@/Components/Multiagendamiento/` y lógica en `@/hooks/Multiagendamiento/`; el
+diseño de pasos y reglas está en el spec (su sección de "ruta propia" quedó
+desactualizada por esto).
+
+- **Mismo wizard que Nueva cita**: `@/Components/WizardModal/WizardModal` es la
+  versión React del `wizard-modal` de `NuevaCitaFlow`. Usa sus mismas clases
+  (riel con grupos y sub-pasos, stepper del grupo activo, "Paso X de N", pie,
+  confirmación al descartar) leyendo `NuevaCita/NuevaCitaFlow.css`; su propio
+  CSS solo agrega el overlay y el reset de `<button>`. Los grupos del riel
+  (`BLOQUES` en `pasos.js`) son los de Nueva cita (Cobertura con 5 sub-pasos,
+  Información de cita, Resumen) más Recurrencia y Disponibilidad. Las tablas
+  `.mag-table` copian los valores de `.wiz-table-wrap`. Un wizard React nuevo
+  usa `WizardModal`, no otro riel armado a mano.
+- **Buscador de pacientes para un uso puntual**: `window.openPatientSearchFor(cb)`
+  (`legacy-nueva-cita.js`) abre el mismo `.ps-modal` y entrega el paciente
+  elegido, o el recién registrado con "Agregar paciente", a `cb` sin abrir el
+  wizard de Nueva cita. Sirve para la misma página que ya usa el buscador para
+  agendar. Dura una sola apertura; cerrarlo con la X/fondo lo cancela.
+  `pacienteDeBuscador.js` traduce el registro del buscador (`eps`, `telefono`,
+  sin `id`) al paciente del módulo (`id` derivado del documento).
 
 - **Lógica pura y tests**: recurrencia, disponibilidad, formato, validaciones y
   store viven en módulos sin React ni `new Date()` (`npm test`). Tipados con
   JSDoc + `// @ts-check`; se verifican con
-  `npx -y -p typescript tsc --allowJs --noEmit --strict --target es2022 --module esnext --moduleResolution bundler --skipLibCheck --lib es2022,dom src/hooks/Multiagendamiento/fechasISO.js src/hooks/Multiagendamiento/recurrencia.js src/hooks/Multiagendamiento/disponibilidad.js src/hooks/Multiagendamiento/formato.js src/hooks/Multiagendamiento/validaciones.js src/hooks/Multiagendamiento/programacionesStore.js`.
+  `npx -y -p typescript tsc --allowJs --noEmit --strict --target es2022 --module esnext --moduleResolution bundler --skipLibCheck --lib es2022,dom src/hooks/Multiagendamiento/fechasISO.js src/hooks/Multiagendamiento/recurrencia.js src/hooks/Multiagendamiento/disponibilidad.js src/hooks/Multiagendamiento/formato.js src/hooks/Multiagendamiento/validaciones.js src/hooks/Multiagendamiento/programacionesStore.js src/hooks/Multiagendamiento/pasos.js src/hooks/Multiagendamiento/pacienteDeBuscador.js`.
 - **Servicio**: `multiagendamientoService.js` es la única puerta de la UI; para
   conectar un backend real basta reimplementarlo.
 - **"Hoy" fijo**: `HOY_DEMO = '2026-12-10'`, para que los escenarios sean
@@ -1157,14 +1180,21 @@ se repite acá.
 
   Los interruptores del panel simulan error de creación y cambio de
   disponibilidad al confirmar.
+- **Selección de paciente: el modal único del proyecto** (`.ps-modal`,
+  "Buscar afiliado"), vía `openPatientSearchFor` (ver arriba), no uno propio.
+  Los inactivos ya salen deshabilitados en el modal. Había un
+  `BuscarPacienteModal` propio: borrado, reintroducirlo es una regresión.
+  Tampoco reintroducir la ruta `/programar-cita/multiagendamiento`, ni
+  `Asistente`/`WizardShell` (reemplazados por `MultiagendamientoModal`/`WizardModal`).
 - **Límites conocidos**: solo frecuencia semanal; sin edición ni cancelación
   masiva de una programación; la deriva de revalidación es simulada; las citas
-  creadas aún no aparecen en la grilla de `/programar-cita`; `USUARIO_ACTUAL`
-  es un mock; el wizard legacy de Nueva cita sigue siendo imperativo y no
-  comparte código con este módulo.
+  creadas aún no aparecen en la grilla de `/programar-cita` (ahora es la misma
+  página: es el siguiente paso natural); `USUARIO_ACTUAL` es un mock; el wizard
+  legacy de Nueva cita sigue siendo imperativo y solo comparte con este módulo
+  el diseño (`WizardModal` lee su CSS) y el buscador de pacientes.
   Las citas creadas por una programación no ocupan la agenda: no hay chequeo
   de duplicado ni de profesional ocupado contra el store, así que otra
   programación puede crear citas solapadas. `reutilizada` (re-creación
-  idempotente que devuelve la PRG anterior) no se muestra en la UI. La tarjeta
-  del paciente en el riel está armada a mano (copia la de NuevaCitaFlow), no es
-  `PatientBanner`.
+  idempotente que devuelve la PRG anterior) no se muestra en la UI. El paciente
+  en el riel es el mismo encabezado del wizard de Nueva cita (nombre +
+  documento), no `PatientBanner`.
