@@ -23,15 +23,21 @@ export const IMPORTACIONES = [{ value: 'NA', label: 'No Aplica' }, { value: 'IMP
 // Tipos de impuesto: código → porcentaje.
 export const TIPOS_IVA = { '00': 0, '01': 5, '02': 19 };
 export const TIPOS_RETEFUENTE = { '00': 0, '01': 2.5, '02': 6, '03': 11 };
-export const TIPOS_RETECREE = { '00': 0, '01': 0.4 };
-// Las categorías de reteica / reteiva vienen del tercero.
+// Reteica / reteiva: el tipo arranca en la categoría del tercero y se puede cambiar en el ítem.
 export const CAT_RETEICA = { '00': 0, '01': 0.966 };
 export const CAT_RETEIVA = { '00': 0, '01': 15 };
 
 const aOptions = (tipos) => Object.entries(tipos).map(([value, pct]) => ({ value, label: `${value} · ${pct}%` }));
 export const IVA_OPTIONS = aOptions(TIPOS_IVA);
 export const RETEFUENTE_OPTIONS = aOptions(TIPOS_RETEFUENTE);
-export const RETECREE_OPTIONS = aOptions(TIPOS_RETECREE);
+export const RETEICA_OPTIONS = aOptions(CAT_RETEICA);
+export const RETEIVA_OPTIONS = aOptions(CAT_RETEIVA);
+
+/** Tipos de reteica / reteiva por defecto: la categoría del tercero ('00' si no es una conocida). */
+export const retencionesDeTercero = ({ catReteica, catReteiva }) => ({
+  tipoReteica: catReteica in CAT_RETEICA ? catReteica : '00',
+  tipoReteiva: catReteiva in CAT_RETEIVA ? catReteiva : '00',
+});
 
 export const gastoPorCodigo = (cod) => GASTOS.find((g) => g.codGasto === cod) ?? null;
 
@@ -63,6 +69,7 @@ export function datosTercero(id) {
 /** @param {{ idTercero?: string, cCosto?: string }} doc documento al que se agrega el ítem */
 export function itemInicial(doc = {}) {
   const idTercero = doc.idTercero ?? '';
+  const tercero = datosTercero(idTercero);
   return {
     idSede: doc.sede ?? '01',
     cia: '01',
@@ -76,18 +83,21 @@ export function itemInicial(doc = {}) {
     noActivo: '',
     noAdicion: '',
     idTercero,
-    ...datosTercero(idTercero),
+    ...tercero,
     idImportacion: 'NA',
     valorNeto: '',
     tipoIva: '00',
     tipoRtfn: '00',
-    tipoRtcree: '00',
+    ...retencionesDeTercero(tercero),
     descuento: '',
   };
 }
 
-/** Cambia el tercero y trae sus datos tributarios. */
-export const aplicarTerceroItem = (form, id) => ({ ...form, idTercero: id, ...datosTercero(id) });
+/** Cambia el tercero y trae sus datos tributarios; reteica / reteiva vuelven a sus categorías. */
+export function aplicarTerceroItem(form, id) {
+  const tercero = datosTercero(id);
+  return { ...form, idTercero: id, ...tercero, ...retencionesDeTercero(tercero) };
+}
 
 /** Porcentajes y valores calculados a partir del formulario. */
 export function calcularForm(form) {
@@ -95,16 +105,14 @@ export function calcularForm(form) {
   const pct = {
     iva: TIPOS_IVA[form.tipoIva] ?? 0,
     retefuente: TIPOS_RETEFUENTE[form.tipoRtfn] ?? 0,
-    retecree: TIPOS_RETECREE[form.tipoRtcree] ?? 0,
-    reteica: CAT_RETEICA[form.catReteica] ?? 0,
-    reteiva: CAT_RETEIVA[form.catReteiva] ?? 0,
+    reteica: CAT_RETEICA[form.tipoReteica] ?? 0,
+    reteiva: CAT_RETEIVA[form.tipoReteiva] ?? 0,
   };
   const valores = calcularItem({
     valorNeto: aNumero(form.valorNeto),
     ivaPct: pct.iva,
     descuento: aNumero(form.descuento),
     retefuentePct: pct.retefuente,
-    retecreePct: pct.retecree,
     reteicaPct: pct.reteica,
     reteivaPct: pct.reteiva,
     sobretasaPct: 0,
@@ -116,7 +124,7 @@ export function calcularForm(form) {
 /** @returns {Record<string, string>} mensaje por campo con error (vacío = válido) */
 export function validarItem(form) {
   const e = {};
-  if (!form.cCosto.trim()) e.cCosto = 'Ingresa el centro de costo.';
+  if (!form.cCosto.trim()) e.cCosto = 'Selecciona el centro de costo.';
   if (!gastoPorCodigo(form.codGasto)) e.codGasto = 'Selecciona el código de gasto.';
   if (form.esDiferido && !form.codDiferido) e.codDiferido = 'Selecciona el código diferido.';
   if (form.manejoActivoFijo && !form.noActivo) e.noActivo = 'Selecciona el activo.';
@@ -146,7 +154,8 @@ export function construirItem(form, numeroItem) {
     ivaPct: pct.iva,
     descuento: aNumero(form.descuento),
     retefuentePct: pct.retefuente,
-    retecreePct: pct.retecree,
+    // El ítem ya no maneja retecree: queda en 0 (también al editar uno que lo tuviera).
+    retecreePct: 0,
     reteicaPct: pct.reteica,
     reteivaPct: pct.reteiva,
     sobretasaPct: 0,
@@ -182,7 +191,8 @@ export function formDesdeItem(item, doc = {}) {
     valorNeto: item.valorNeto ? String(item.valorNeto) : '',
     tipoIva: codigoDePct(TIPOS_IVA, item.ivaPct ?? 0),
     tipoRtfn: codigoDePct(TIPOS_RETEFUENTE, item.retefuentePct ?? 0),
-    tipoRtcree: codigoDePct(TIPOS_RETECREE, item.retecreePct ?? 0),
+    tipoReteica: codigoDePct(CAT_RETEICA, item.reteicaPct ?? 0),
+    tipoReteiva: codigoDePct(CAT_RETEIVA, item.reteivaPct ?? 0),
     descuento: item.descuento ? String(item.descuento) : '',
   };
 }

@@ -106,3 +106,18 @@ test('editar: el formulario sale del documento y al guardar conserva número, es
   assert.equal(nuevo.estado, 'borrador');
   assert.deepEqual(nuevo.items, [{ item: 1 }]);
 });
+
+test('anticipos: se conservan con el mismo tercero y se limpian al cambiarlo', () => {
+  const f = { ...valido(), anticipos: [{ numero: '0100000412', valor: 1000 }] };
+  assert.deepEqual(aplicarTercero(f, ' 1067947228 ').anticipos, f.anticipos);
+  assert.deepEqual(aplicarTercero(f, '900123456').anticipos, []);
+});
+
+test('anticipos: el documento los guarda y el formulario de edición los recupera', async () => {
+  const { formularioDesdeDocumento } = await import('../nuevoDocumento.js');
+  const anticipos = [{ numero: '0100000412', valor: 4500000 }];
+  const doc = construirDocumento({ ...valido(), anticipos }, '0100075999');
+  assert.deepEqual(doc.anticipos, anticipos);
+  assert.deepEqual(formularioDesdeDocumento(doc, HOY).anticipos, anticipos);
+  assert.deepEqual(formularioDesdeDocumento({ ...doc, anticipos: undefined }, HOY).anticipos, []);
+});

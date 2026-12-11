@@ -47,7 +47,7 @@ export default function ComprobanteDetalleModal({ comprobante, onClose, onGuarda
           />
         </div>
         <div className="modal-footer">
-          <Button variant="secondary-accent" icon={LuPlus} disabled={sinCambios} title={motivoSinCambios(comprobante)} onClick={() => onAccion?.('nuevoDetalle', comprobante)}>Nuevo registro</Button>
+          <Button variant="secondary-accent" icon={LuPlus} disabled={sinCambios} title={motivoSinCambios(comprobante)} onClick={() => onAccion?.('nuevoDetalle', comprobante)}>Agregar detalle</Button>
           <Button variant="secondary-accent" icon={LuPencil} disabled={sinCambios} title={motivoSinCambios(comprobante)} onClick={() => onAccion?.('editar', comprobante)}>Editar</Button>
           <Button variant="secondary-accent" icon={LuPrinter} onClick={() => onAccion?.('imprimir', comprobante)}>Imprimir</Button>
           <Button icon={LuSave} disabled={!sucio} title={sucio ? undefined : 'No hay cambios por guardar'} onClick={() => onGuardar?.(comprobante)}>Guardar</Button>

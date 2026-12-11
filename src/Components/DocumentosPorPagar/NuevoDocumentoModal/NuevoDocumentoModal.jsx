@@ -7,13 +7,18 @@ import {
 import './NuevoDocumentoModal.css';
 import Button from '@/Components/Button/Button';
 import CatalogoAseguradorasModal from '@/Components/CatalogoAseguradorasModal/CatalogoAseguradorasModal';
+import AreaFuncionalPickerModal from '@/Components/AreaFuncionalPickerModal/AreaFuncionalPickerModal';
+import { AREAS_FUNCIONALES_CATALOGO } from '@/hooks/AreaFuncional/areaFuncional';
 import DescartarDocumentoModal from '../DescartarDocumentoModal/DescartarDocumentoModal';
 import DatePicker from '@/Components/DatePicker/DatePicker';
 import FormSelect from '@/Components/FormSelect/FormSelect';
 import {
   CONCEPTO_OPTIONS, CUENTA_OPTIONS, SEDE_FORM_OPTIONS, TIPO_DOC_OPTIONS,
-  aplicarTercero, aplicarTerceroRtn, datosCuenta, formularioDesdeDocumento, formularioInicial, validarFormulario,
+  aplicarTercero, aplicarTerceroRtn, buscarTercero, datosCuenta, formularioDesdeDocumento, formularioInicial, validarFormulario,
 } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
+import { anticiposDeTercero, totalAplicado } from '@/hooks/DocumentosPorPagar/anticipos';
+import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
+import AnticiposProveedorModal from '../AnticiposProveedorModal/AnticiposProveedorModal';
 
 // Campos del paso 1; el resto de los obligatorios son del paso 2. Observaciones no exige nada.
 const CAMPOS_PASO1 = ['idSede', 'cCosto', 'fecha', 'concepto', 'inicioDepreciacion', 'cuenta'];
@@ -24,8 +29,8 @@ const PASOS = [
   { value: 'observaciones', label: 'Observaciones', sub: 'Notas del documento (opcional)' },
 ];
 
-// Campo de formulario: etiqueta arriba, control y, si hay, mensaje de error.
-function Campo({ id, label, span = 4, requerido = false, error, children }) {
+// Campo de formulario: etiqueta arriba, control y, si hay, mensaje de error o texto de ayuda.
+function Campo({ id, label, span = 4, requerido = false, error, ayuda, children }) {
   return (
     <div className={`nd-field nd-span-${span}`}>
       <label htmlFor={id} className="nd-label">
@@ -33,6 +38,7 @@ function Campo({ id, label, span = 4, requerido = false, error, children }) {
       </label>
       {children}
       {error && <p className="nd-error" id={`${id}-error`} role="alert">{error}</p>}
+      {!error && ayuda && <p className="nd-help" id={`${id}-help`}>{ayuda}</p>}
     </div>
   );
 }
@@ -62,11 +68,28 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
   const [saliendo, setSaliendo] = useState(false);
   // Qué campo de tercero abrió el selector: 'emisor' | 'rtn' | null.
   const [buscandoTercero, setBuscandoTercero] = useState(null);
+  // Centro de costo: mismo picker y catálogo que el de área funcional del login.
+  const [buscandoCCosto, setBuscandoCCosto] = useState(false);
+  const [viendoAnticipos, setViendoAnticipos] = useState(false);
   const formRef = useRef(null);
 
   const errores = validarFormulario(form);
   const sucio = JSON.stringify(form) !== JSON.stringify(inicial);
   const { tipoCuenta, tipoEntidad } = datosCuenta(form.cuenta);
+  const centroCosto = AREAS_FUNCIONALES_CATALOGO.find((a) => a.id === form.cCosto.trim()) ?? null;
+  // Anticipos: lo aplicado a este documento y lo que el tercero aún tiene disponible.
+  const tercero = buscarTercero(form.idTercero);
+  const anticiposAplicados = totalAplicado(form.anticipos);
+  const saldoAnticipos = tercero ? anticiposDeTercero(tercero.id).totales.saldo : 0;
+  const disponibleAnticipos = Math.max(0, saldoAnticipos - anticiposAplicados);
+  function abrirAnticipos() {
+    if (tercero) {
+      setViendoAnticipos(true);
+      return;
+    }
+    onAviso?.('Primero indica el tercero para ver sus anticipos.');
+    document.getElementById('nd-tercero')?.focus();
+  }
   const paso = PASOS.findIndex((x) => x.value === tab);
   const ultimo = paso === PASOS.length - 1;
   const claves = Object.keys(errores);
@@ -93,7 +116,7 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
     function handleKeyDown(e) {
       if (e.key !== 'Escape' || saliendo) return;
       // Si hay un dropdown/calendario abierto, Escape es suyo.
-      if (document.querySelector('.form-select-dropdown, .dp-panel, .cam-overlay')) return;
+      if (document.querySelector('.form-select-dropdown, .dp-panel, .cam-overlay, .afp-overlay, .anp-overlay')) return;
       // Escape cierra solo este modal (capture: que no llegue al de detalle que está debajo).
       e.stopPropagation();
       if (sucio) setSaliendo(true);
@@ -150,19 +173,25 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
           </Campo>
 
           <Campo id="nd-ccosto" label="Centro de costo" span={6} requerido error={err('cCosto')}>
-            <div className="nd-group">
-              <input className="nd-input nd-input-cia" value={form.cia} readOnly aria-label="Compañía" tabIndex={-1} />
-              <div className="nd-input-wrap">
-                <input
+            {/* Se elige solo desde el selector: muestra "ID - Descripción", guarda el ID. */}
+            <div className="nd-input-wrap">
+              <input
                 id="nd-ccosto"
-                className="nd-input"
-                value={form.cCosto}
-                maxLength={10}
+                className="nd-input nd-input-picker"
+                value={centroCosto ? `${centroCosto.id} - ${centroCosto.descripcion}` : form.cCosto}
+                placeholder="Selecciona un centro de costo"
+                readOnly
+                aria-haspopup="dialog"
                 aria-invalid={!!err('cCosto')}
-                onChange={(e) => set({ cCosto: e.target.value })}
+                onClick={() => setBuscandoCCosto(true)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setBuscandoCCosto(true);
+                  }
+                }}
               />
-              <BotonBuscar label="Buscar centro de costo" onClick={buscador('centros de costo')} />
-            </div>
+              <BotonBuscar label="Buscar centro de costo" onClick={() => setBuscandoCCosto(true)} />
             </div>
           </Campo>
 
@@ -239,10 +268,30 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
             <input id="nd-razon" className="nd-input" value={form.razonSocial} readOnly />
           </Campo>
 
-          <Campo id="nd-anticipos" label="Anticipos" span={3}>
+          <Campo
+            id="nd-anticipos"
+            label="Anticipos"
+            span={3}
+            ayuda={saldoAnticipos > 0 ? `Disponible: ${formatMoneda(disponibleAnticipos)}` : undefined}
+          >
             <div className="nd-input-wrap">
-              <input id="nd-anticipos" className="nd-input nd-num" value="0,00" readOnly />
-              <BotonBuscar label="Ver anticipos del tercero" onClick={buscador('anticipos')} />
+              {/* Lo aplicado a este documento; clic/Enter/lupa abre los anticipos del tercero. */}
+              <input
+                id="nd-anticipos"
+                className="nd-input nd-num nd-input-picker"
+                value={formatMoneda(anticiposAplicados)}
+                readOnly
+                aria-haspopup="dialog"
+                aria-describedby={saldoAnticipos > 0 ? 'nd-anticipos-help' : undefined}
+                onClick={abrirAnticipos}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    abrirAnticipos();
+                  }
+                }}
+              />
+              <BotonBuscar label="Ver anticipos del tercero" onClick={abrirAnticipos} />
             </div>
           </Campo>
 
@@ -451,6 +500,33 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
           <CatalogoAseguradorasModal
             onClose={() => setBuscandoTercero(null)}
             onSelect={(id) => setForm((f) => (buscandoTercero === 'rtn' ? aplicarTerceroRtn(f, id) : aplicarTercero(f, id)))}
+          />
+        )}
+
+        {viendoAnticipos && tercero && (
+          <AnticiposProveedorModal
+            idTercero={tercero.id}
+            razonSocial={tercero.razonSocial}
+            aplicados={form.anticipos}
+            onAplicar={(lista) => {
+              set({ anticipos: lista });
+              setViendoAnticipos(false);
+              onAviso?.(lista.length
+                ? `${lista.length === 1 ? 'Se aplicó 1 anticipo' : `Se aplicaron ${lista.length} anticipos`} por ${formatMoneda(totalAplicado(lista))}.`
+                : 'Se quitaron los anticipos del documento.');
+            }}
+            onClose={() => setViendoAnticipos(false)}
+            onExportar={() => onAviso?.('Exportar anticipos (próxima iteración).')}
+          />
+        )}
+
+        {buscandoCCosto && (
+          <AreaFuncionalPickerModal
+            titulo="Seleccionar Centro de costo"
+            nombre="centro de costo"
+            area={centroCosto}
+            onClose={() => setBuscandoCCosto(false)}
+            onSelect={(a) => set({ cCosto: a.id })}
           />
         )}
 

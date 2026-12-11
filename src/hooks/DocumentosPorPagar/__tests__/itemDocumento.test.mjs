@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   aNumero, aplicarTerceroItem, calcularForm, construirItem, filtrarGastos, formDesdeItem, itemInicial,
-  quitarItem, reemplazarItem, validarItem,
+  quitarItem, reemplazarItem, retencionesDeTercero, validarItem,
 } from '../itemDocumento.js';
 
 const valido = () => ({
@@ -77,4 +77,29 @@ test('quitarItem renumera desde 1 sin mutar', () => {
   const lista = [{ item: 1 }, { item: 2 }, { item: 3 }];
   assert.deepEqual(quitarItem(lista, 2), [{ item: 1 }, { item: 2 }]);
   assert.equal(lista.length, 3);
+});
+
+test('reteica y reteiva se eligen en el ítem (como IVA y retefuente)', () => {
+  const { valores, pct } = calcularForm({ ...valido(), tipoReteica: '01', tipoReteiva: '01', tipoIva: '02' });
+  assert.equal(pct.reteica, 0.966);
+  assert.equal(valores.reteica, 7245);
+  assert.equal(pct.reteiva, 15);
+  assert.equal(valores.reteiva, 21375);
+});
+
+test('reteica y reteiva arrancan en la categoría del tercero y vuelven a ella al cambiarlo', () => {
+  assert.deepEqual(retencionesDeTercero({ catReteica: '01', catReteiva: '00' }), { tipoReteica: '01', tipoReteiva: '00' });
+  assert.deepEqual(retencionesDeTercero({ catReteica: '', catReteiva: '99' }), { tipoReteica: '00', tipoReteiva: '00' });
+  const f = aplicarTerceroItem({ ...valido(), tipoReteica: '01', tipoReteiva: '01' }, '900123456');
+  assert.deepEqual([f.tipoReteica, f.tipoReteiva], ['00', '00']);
+});
+
+test('el ítem ya no lleva retecree; editar uno que lo tenía lo deja en 0', () => {
+  assert.equal(construirItem(valido(), 1).retecreePct, 0);
+  const viejo = { ...construirItem({ ...valido(), tipoReteica: '01' }, 2), retecreePct: 0.4 };
+  const form = formDesdeItem(viejo, { cCosto: '01' });
+  assert.equal(form.tipoReteica, '01');
+  assert.equal('tipoRtcree' in form, false);
+  assert.equal(calcularForm(form).valores.retecree, 0);
+  assert.equal(construirItem(form, 2).retecreePct, 0);
 });

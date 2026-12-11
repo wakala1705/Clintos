@@ -1,0 +1,52 @@
+/* .modal-overlay / .modal-card / .modal-footer, .dpp-table*, .dpp-empty y
+   .dpp-totales / .dpp-total-cell vienen de ../shared/shared.css. */
+/* Por encima del formulario de nuevo documento (+1), debajo del aviso (+3). */
+.anp-overlay{z-index:calc(var(--z-modal) + 1);}
+.modal-card.anp-modal{width:1120px;height:min(660px,calc(100vh - 48px));}
+
+.anp-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:16px 24px;}
+
+.anp-info{
+  display:flex;align-items:flex-start;gap:10px;margin:0;padding:10px 12px;
+  border-radius:var(--radius);background:var(--status-info-bg);color:var(--status-info-fg);
+  font-size:var(--fs-sm);line-height:1.45;
+}
+.anp-info .icon{flex-shrink:0;width:16px;height:16px;margin-top:1px;}
+.anp-info strong{font-weight:var(--fw-semibold);}
+
+.anp-section-title{margin:4px 0 0;font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-900);}
+
+/* Tabla + totales en una misma tarjeta: la tabla hace scroll, los totales quedan fijos abajo. */
+.anp-table-card{
+  flex:1;min-height:0;display:flex;flex-direction:column;
+  border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface);
+}
+/* Concepto acotado (tooltip con el completo) para que las cifras quepan sin scroll. */
+.anp-concepto{display:block;max-width:180px;}
+/* Encabezados numéricos alineados con sus cifras (.dpp-table thead th fija text-align:left). */
+.anp-table thead th.dpp-num{text-align:right;}
+/* Celdas algo más angostas que las de las otras tablas: 9 columnas en el ancho del modal. */
+.anp-table thead th,.anp-table tbody td{padding-left:12px;padding-right:12px;}
+
+/* Columna de selección: mismo padding horizontal en th y td (ver AGENTS.md "Encabezados de tabla"). */
+.anp-table .anp-col-check{width:44px;padding-right:0;}
+.anp-table input[type="checkbox"]{width:16px;height:16px;margin:0;vertical-align:middle;accent-color:var(--primary);cursor:pointer;}
+.anp-table input[type="checkbox"]:disabled{cursor:default;}
+.anp-table tbody tr.anp-row-sel td{background:var(--primary-50);}
+
+/* Importe a aplicar: input compacto dentro de la celda, alineado a la derecha como las cifras. */
+.anp-table td.anp-col-importe{padding-top:6px;padding-bottom:6px;width:150px;}
+.anp-importe{
+  width:130px;height:var(--input-sm);padding:0 10px;
+  border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);
+  font-family:inherit;font-size:var(--fs-base);color:var(--ink-900);
+  text-align:right;font-variant-numeric:tabular-nums;
+}
+.anp-importe:focus{outline:2px solid var(--primary);outline-offset:1px;}
+.anp-importe.invalido{border-color:var(--red);}
+.anp-error{display:block;margin-top:2px;font-size:var(--fs-xs);color:var(--red);white-space:normal;}
+
+.dpp-totales.anp-totales{grid-template-columns:repeat(4,minmax(0,1fr));}
+
+/* Exportar a la izquierda; Cancelar y Aplicar a la derecha. */
+.anp-footer-spacer{flex:1;}

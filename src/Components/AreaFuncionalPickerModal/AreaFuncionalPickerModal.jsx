@@ -29,7 +29,15 @@ function normalizar(texto) {
 // @/Components/CatalogoAseguradorasModal (.cam-*). Sin botón "Cancelar" en
 // el footer (a diferencia de BodegaPickerModal): así lo muestra la
 // referencia, cerrar con la "X" del header cumple el mismo rol.
-export default function AreaFuncionalPickerModal({ area, onSelect, onClose }) {
+// `titulo`/`nombre` permiten reusarlo con el mismo catálogo bajo otro nombre
+// (Documentos por pagar → "Centro de costo"); por defecto, "Área Funcional".
+export default function AreaFuncionalPickerModal({
+  area,
+  onSelect,
+  onClose,
+  titulo = 'Seleccionar Área Funcional',
+  nombre = 'área funcional',
+}) {
   const [query, setQuery] = useState('');
   const [seleccion, setSeleccion] = useState(area);
 
@@ -60,14 +68,14 @@ export default function AreaFuncionalPickerModal({ area, onSelect, onClose }) {
     <div className="afp-overlay" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="afp-modal" role="dialog" aria-modal="true" aria-labelledby="afp-title">
         <ModalHeader
-          title="Seleccionar Área Funcional"
+          title={titulo}
           titleId="afp-title"
           onClose={onClose}
-          closeLabel="Cerrar selección de área funcional"
+          closeLabel={`Cerrar selección de ${nombre}`}
         />
 
         <div className="afp-body">
-          <SearchField className="afp-search" value={query} onChange={(v) => setQuery(v)} placeholder="Buscar área funcional por ID o descripción..." ariaLabel="Buscar área funcional por ID o descripción" />
+          <SearchField className="afp-search" value={query} onChange={(v) => setQuery(v)} placeholder={`Buscar ${nombre} por ID o descripción...`} ariaLabel={`Buscar ${nombre} por ID o descripción`} />
 
           <div className="afp-table">
             <div className="afp-row afp-row-head">

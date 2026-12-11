@@ -35,8 +35,11 @@
 /* Solo lectura: se ve como dato, no como campo editable. */
 .ai-input[readonly]{background:var(--bg);color:var(--ink-700);cursor:default;}
 .ai-input[readonly]:focus{outline:none;}
+/* Campo que se llena desde un selector (centro de costo): readonly, pero se ve y se enfoca
+   como un campo editable, y el clic abre el selector (igual que .nd-input-picker). */
+.ai-input.ai-input-picker{background:var(--surface);color:var(--ink-900);cursor:pointer;text-overflow:ellipsis;}
+.ai-input.ai-input-picker:focus{outline:2px solid var(--primary);outline-offset:1px;}
 .ai-num{text-align:right;font-variant-numeric:tabular-nums;}
-.ai-input-cia{flex:0 0 56px;width:56px;text-align:center;}
 
 .ai-group{display:flex;align-items:center;gap:8px;min-width:0;}
 .ai-group .ai-input-wrap{flex:1 1 0;}

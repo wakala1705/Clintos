@@ -6,10 +6,12 @@ import './ItemDocumentoModal.css';
 import Button from '@/Components/Button/Button';
 import CatalogoAseguradorasModal from '@/Components/CatalogoAseguradorasModal/CatalogoAseguradorasModal';
 import FormSelect from '@/Components/FormSelect/FormSelect';
+import AreaFuncionalPickerModal from '@/Components/AreaFuncionalPickerModal/AreaFuncionalPickerModal';
+import { AREAS_FUNCIONALES_CATALOGO } from '@/hooks/AreaFuncional/areaFuncional';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import {
-  ACTIVOS, ADICIONES, CODIGOS_DIFERIDO, IMPORTACIONES, IVA_OPTIONS, RETECREE_OPTIONS, RETEFUENTE_OPTIONS,
+  ACTIVOS, ADICIONES, CODIGOS_DIFERIDO, IMPORTACIONES, IVA_OPTIONS, RETEFUENTE_OPTIONS, RETEICA_OPTIONS, RETEIVA_OPTIONS,
   SEDE_ITEM_OPTIONS, aNumero, aplicarTerceroItem, calcularForm, construirItem, filtrarGastos, formDesdeItem,
   gastoPorCodigo, itemInicial, validarItem,
 } from '@/hooks/DocumentosPorPagar/itemDocumento';
@@ -80,13 +82,16 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
   const [form, setForm] = useState(() => (item ? formDesdeItem(item, documento) : itemInicial(documento)));
   const [intentado, setIntentado] = useState(false);
   const [buscandoTercero, setBuscandoTercero] = useState(false);
+  // Centro de costo: mismo picker y catálogo que el del nuevo documento (área funcional).
+  const [buscandoCCosto, setBuscandoCCosto] = useState(false);
   const bodyRef = useRef(null);
 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const errores = validarItem(form);
   const err = (k) => (intentado ? errores[k] : undefined);
-  const { pct, valores: v, autRet } = calcularForm(form);
+  const { valores: v, autRet } = calcularForm(form);
   const gasto = gastoPorCodigo(form.codGasto);
+  const centroCosto = AREAS_FUNCIONALES_CATALOGO.find((a) => a.id === form.cCosto.trim()) ?? null;
   const gastosOptions = filtrarGastos(form.filtrarConcepto, form.porIdGasto)
     .map((g) => ({ value: g.codGasto, label: g.gasto }));
   const avisoLupa = (nombre) => () => onAviso?.(`Buscador de ${nombre} (próxima iteración).`);
@@ -95,7 +100,7 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
   useEffect(() => {
     function handleKeyDown(e) {
       if (e.key !== 'Escape' || buscandoTercero) return;
-      if (document.querySelector('.form-select-dropdown, .cam-overlay')) return;
+      if (document.querySelector('.form-select-dropdown, .cam-overlay, .afp-overlay')) return;
       e.stopPropagation();
       onClose();
     }
@@ -144,19 +149,26 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
                 <FormSelect id="ai-sede" value={form.idSede} onChange={(x) => set({ idSede: x })} options={SEDE_ITEM_OPTIONS} />
               </Campo>
               <Campo id="ai-ccosto" label="Centro de costo" span={6} requerido error={err('cCosto')}>
-                <div className="ai-group">
-                  <input className="ai-input ai-input-cia" value={form.cia} readOnly aria-label="Compañía" tabIndex={-1} />
-                  <div className="ai-input-wrap">
-                    <input
-                      id="ai-ccosto"
-                      className="ai-input"
-                      value={form.cCosto}
-                      maxLength={10}
-                      aria-invalid={!!err('cCosto')}
-                      onChange={(e) => set({ cCosto: e.target.value })}
-                    />
-                    {lupa('Buscar centro de costo', avisoLupa('centros de costo'))}
-                  </div>
+                {/* Igual que en el nuevo documento: se elige solo desde el selector,
+                    muestra "ID - Descripción" y guarda el ID. */}
+                <div className="ai-input-wrap">
+                  <input
+                    id="ai-ccosto"
+                    className="ai-input ai-input-picker"
+                    value={centroCosto ? `${centroCosto.id} - ${centroCosto.descripcion}` : form.cCosto}
+                    placeholder="Selecciona un centro de costo"
+                    readOnly
+                    aria-haspopup="dialog"
+                    aria-invalid={!!err('cCosto')}
+                    onClick={() => setBuscandoCCosto(true)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setBuscandoCCosto(true);
+                      }
+                    }}
+                  />
+                  {lupa('Buscar centro de costo', () => setBuscandoCCosto(true))}
                 </div>
               </Campo>
 
@@ -284,17 +296,23 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
                 <output className="ai-valor" aria-label="Valor retefuente">{formatMoneda(v.retefuente)}</output>
               </div>
             </div>
+            {/* Reteica / reteiva: arrancan en la categoría del tercero y se pueden cambiar. */}
             <div className="ai-impuesto">
-              <label htmlFor="ai-tipo-rtcree" className="ai-label">Retecree</label>
+              <label htmlFor="ai-tipo-reteica" className="ai-label">Reteica</label>
               <div className="ai-impuesto-fila">
-                <FormSelect id="ai-tipo-rtcree" value={form.tipoRtcree} onChange={(x) => set({ tipoRtcree: x })} options={RETECREE_OPTIONS} />
-                <output className="ai-valor" aria-label="Valor retecree">{formatMoneda(v.retecree)}</output>
+                <FormSelect id="ai-tipo-reteica" value={form.tipoReteica} onChange={(x) => set({ tipoReteica: x })} options={RETEICA_OPTIONS} />
+                <output className="ai-valor" aria-label="Valor reteica">{formatMoneda(v.reteica)}</output>
+              </div>
+            </div>
+            <div className="ai-impuesto">
+              <label htmlFor="ai-tipo-reteiva" className="ai-label">Reteiva</label>
+              <div className="ai-impuesto-fila">
+                <FormSelect id="ai-tipo-reteiva" value={form.tipoReteiva} onChange={(x) => set({ tipoReteiva: x })} options={RETEIVA_OPTIONS} />
+                <output className="ai-valor" aria-label="Valor reteiva">{formatMoneda(v.reteiva)}</output>
               </div>
             </div>
 
             <dl className="ai-lineas">
-              <div><dt>Reteica ({pct.reteica}%)</dt><dd>{formatMoneda(v.reteica)}</dd></div>
-              <div><dt>Reteiva ({pct.reteiva}%)</dt><dd>{formatMoneda(v.reteiva)}</dd></div>
               <div><dt>Sobretasa</dt><dd>{formatMoneda(v.sobretasa)}</dd></div>
               <div><dt>Redondeo</dt><dd>1.000</dd></div>
               <div><dt>Autorretención</dt><dd>{autRet ? 'Sí' : 'No'}</dd></div>
@@ -319,6 +337,17 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
           />
         )}
       </form>
+
+      {/* Fuera del <form>: Enter en su buscador no debe enviar el ítem. */}
+      {buscandoCCosto && (
+        <AreaFuncionalPickerModal
+          titulo="Seleccionar Centro de costo"
+          nombre="centro de costo"
+          area={centroCosto}
+          onClose={() => setBuscandoCCosto(false)}
+          onSelect={(a) => set({ cCosto: a.id })}
+        />
+      )}
     </div>
   );
 }

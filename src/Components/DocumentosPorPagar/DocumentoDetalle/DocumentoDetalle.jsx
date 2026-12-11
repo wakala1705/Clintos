@@ -20,7 +20,7 @@ import { formatFecha } from '@/hooks/DocumentosPorPagar/formato';
 // `conDatosDocumento`: agrega a la banda el tipo, número y fecha del documento
 // (el modal los muestra ahí en vez de como subtítulo del encabezado).
 // `bandaAccion`: acción opcional al final de la banda, alineada a la derecha
-// (el modal pone ahí "Nuevo registro").
+// (el modal pone ahí "Agregar detalle").
 export default function DocumentoDetalle({ documento, itemsConPanel = false, conDatosDocumento = false, bandaAccion, onEditarItem, onEliminarItem }) {
   const [tab, setTab] = useState('items');
 

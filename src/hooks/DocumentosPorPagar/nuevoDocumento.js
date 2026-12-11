@@ -62,6 +62,8 @@ export function formularioInicial(hoy) {
     catReteiva: '',
     actEcon: '',
     actEconCod: '',
+    // Anticipos del tercero aplicados a este documento: [{ numero (CE), valor }] (ver anticipos.js).
+    anticipos: [],
     retecree: '0',
     tipoDoc: '',
     noDocumento: '',
@@ -96,6 +98,8 @@ export function aplicarTercero(f, idTercero) {
     catReteiva: t?.catReteiva ?? '',
     actEcon: t?.actEcon ?? '',
     actEconCod: t?.actEconCod ?? '',
+    // Los anticipos aplicados son del tercero anterior: otro tercero arranca sin ninguno.
+    anticipos: idTercero.trim() === f.idTercero.trim() ? f.anticipos : [],
   };
   if (sigueIgual) {
     next.idTerceroRtn = idTercero;
@@ -163,6 +167,7 @@ export function construirDocumento(f, numero) {
     cCosto: f.cCosto.trim(),
     idTercero: f.idTercero.trim(),
     razonSocial: f.razonSocial,
+    anticipos: f.anticipos.map((a) => ({ ...a })),
     tipoDoc: f.tipoDoc,
     noDocumento: f.noDocumento.trim(),
     fechaDoc: f.fechaDoc,
@@ -209,6 +214,8 @@ export function formularioDesdeDocumento(d, hoy) {
     pagoElectronico: Boolean(d.pagoElectronico),
     observaciones: d.observaciones ?? '',
   }, d.idTercero ?? '');
+  // Después de aplicarTercero: al pasar del tercero vacío al del documento los limpiaría.
+  f.anticipos = (d.anticipos ?? []).map((a) => ({ ...a }));
   if (d.idTerceroRtn !== undefined) f.idTerceroRtn = d.idTerceroRtn;
   if (d.razonSocialRtn !== undefined) f.razonSocialRtn = d.razonSocialRtn;
   return f;

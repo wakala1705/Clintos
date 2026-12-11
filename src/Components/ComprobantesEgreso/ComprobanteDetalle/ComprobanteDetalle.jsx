@@ -187,7 +187,7 @@ export default function ComprobanteDetalle({
             title={motivoSinCambios(comprobante)}
             onClick={() => onNuevoDetalle?.(comprobante)}
           >
-            Nuevo registro
+            Agregar detalle
           </Button>
         )}
       />

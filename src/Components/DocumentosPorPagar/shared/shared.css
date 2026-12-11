@@ -75,6 +75,22 @@ label.fp-section-title{display:block;}
 .dpp-empty .icon{width:28px;height:28px;color:var(--ink-400);}
 .dpp-empty p{margin:0;font-size:var(--fs-base);}
 
+/* ---------- Franja de totales (TotalesStrip, AnticiposProveedorModal) ----------
+   El número de columnas lo pone cada componente. */
+.dpp-totales{
+  display:grid;gap:1px;margin:0;
+  background:var(--border);border-top:1px solid var(--border);flex-shrink:0;
+}
+.dpp-total-cell{background:var(--surface);padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0;}
+.dpp-total-cell dt{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--ink-500);}
+.dpp-total-cell dd{
+  margin:0;font-size:var(--fs-base);font-weight:var(--fw-bold);color:var(--ink-900);
+  font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;
+}
+.dpp-total-cell.destacado{background:var(--primary-50);}
+.dpp-total-cell.destacado dt{color:var(--primary-dark);}
+.dpp-total-cell.destacado dd{color:var(--primary-dark);}
+
 /* ---------- Modal scaffolding (DocumentoDetalleModal) ---------- */
 .modal-overlay{
   position:fixed;inset:0;z-index:var(--z-modal);background:rgba(16,24,39,.45);

@@ -15,7 +15,7 @@ const CAMPOS = [
 // Franja de totales del documento (suma de todos sus ítems, ver calculos.js).
 export default function TotalesStrip({ totales }) {
   return (
-    <dl className="dpp-totales" aria-label="Totales del documento">
+    <dl className="dpp-totales dpp-totales-documento" aria-label="Totales del documento">
       {CAMPOS.map((c) => (
         <div key={c.key} className={`dpp-total-cell${c.destacado ? ' destacado' : ''}`}>
           <dt>{c.label}</dt>

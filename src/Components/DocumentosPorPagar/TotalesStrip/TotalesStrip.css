@@ -1,18 +1,8 @@
-.dpp-totales{
-  display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:1px;margin:0;
-  background:var(--border);border-top:1px solid var(--border);flex-shrink:0;
-}
-.dpp-total-cell{background:var(--surface);padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0;}
-.dpp-total-cell dt{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--ink-500);}
-.dpp-total-cell dd{
-  margin:0;font-size:var(--fs-base);font-weight:var(--fw-bold);color:var(--ink-900);
-  font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;
-}
-.dpp-total-cell.destacado{background:var(--primary-50);}
-.dpp-total-cell.destacado dt{color:var(--primary-dark);}
-.dpp-total-cell.destacado dd{color:var(--primary-dark);}
+/* .dpp-totales / .dpp-total-cell se estilan en ../shared/shared.css (también los usa
+   AnticiposProveedorModal); aquí solo las 8 columnas de los totales del documento. */
+.dpp-totales.dpp-totales-documento{grid-template-columns:repeat(8,minmax(0,1fr));}
 
 /* Tablet: 4 columnas × 2 filas para que las cifras no se corten. */
 @media (max-width:1024px){
-  .dpp-totales{grid-template-columns:repeat(4,minmax(0,1fr));}
+  .dpp-totales.dpp-totales-documento{grid-template-columns:repeat(4,minmax(0,1fr));}
 }

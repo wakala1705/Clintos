@@ -47,7 +47,7 @@ export default function DocumentoDetalleModal({ documento, onClose, sucio = fals
             conDatosDocumento
             bandaAccion={esBorrador && (
               <Button variant="primary" icon={LuPlus} onClick={() => onAccion?.('agregarItems', documento)}>
-                Nuevo registro
+                Agregar detalle
               </Button>
             )}
             onEditarItem={esBorrador ? (it) => onAccion?.('editarItem', documento, it) : undefined}
