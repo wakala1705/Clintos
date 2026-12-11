@@ -11,7 +11,7 @@ const MODO_KEY = 'clintos-fact-autorizaciones-vista-modo';
 const RATIO_KEY = 'clintos-fact-autorizaciones-split-ratio';
 
 export const VISTA_MODOS = ['lista', 'dividida'];
-const MODO_DEFAULT = 'dividida';
+const MODO_DEFAULT = 'lista';
 export const SPLIT_RATIO_DEFAULT = 60; // % de alto de la grilla de autorizaciones
 
 const listeners = new Set();

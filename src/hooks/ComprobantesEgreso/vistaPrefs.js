@@ -10,7 +10,7 @@ const MODO_KEY = 'clintos-comprobantes-egreso-vista-modo';
 const RATIO_KEY = 'clintos-comprobantes-egreso-split-ratio';
 
 export const VISTA_MODOS = ['lista', 'dividida'];
-const MODO_DEFAULT = 'dividida';
+const MODO_DEFAULT = 'lista';
 export const SPLIT_RATIO_DEFAULT = 50;
 
 const listeners = new Set();
