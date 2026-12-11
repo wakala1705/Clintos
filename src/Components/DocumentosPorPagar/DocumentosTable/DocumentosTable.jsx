@@ -50,7 +50,6 @@ export default function DocumentosTable({
             const vencido = estaVencido(d, hoy);
             const total = calcularTotales(d.items).total;
             const items = [
-              { id: 'ver', label: 'Ver detalle', icon: LuEye, onSelect: () => onSeleccionar(d.numero) },
               { id: 'imprimir', label: 'Imprimir', icon: LuPrinter, onSelect: () => onAccion('imprimir', d) },
             ];
             return (
@@ -91,7 +90,19 @@ export default function DocumentosTable({
                 <td><span className="dpp-ellipsis" title={d.concepto}>{d.concepto}</span></td>
                 <td className="dpp-num dpp-strong">{formatMoneda(total)}</td>
                 <td className="dpp-td-acciones" onClick={(e) => e.stopPropagation()}>
-                  <DropdownMenu label={`Más acciones para el documento ${d.numero}`} items={items} />
+                  <div className="dpp-row-actions">
+                    <Tooltip content="Ver detalle">
+                      <button
+                        type="button"
+                        className="dpp-row-action-btn"
+                        aria-label={`Ver detalle del documento ${d.numero}`}
+                        onClick={() => onSeleccionar(d.numero)}
+                      >
+                        <LuEye className="dpp-row-action-icon" aria-hidden="true" />
+                      </button>
+                    </Tooltip>
+                    <DropdownMenu label={`Más acciones para el documento ${d.numero}`} items={items} />
+                  </div>
                 </td>
               </tr>
             );

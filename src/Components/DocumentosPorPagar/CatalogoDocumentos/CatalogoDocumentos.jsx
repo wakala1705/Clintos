@@ -15,7 +15,7 @@ import ItemDocumentoModal from '../ItemDocumentoModal/ItemDocumentoModal';
 import DescartarDocumentoModal from '../DescartarDocumentoModal/DescartarDocumentoModal';
 import ConfirmarEliminarItemModal from '../ConfirmarEliminarItemModal/ConfirmarEliminarItemModal';
 import ImpresionDocumentosModal from '../ImpresionDocumentosModal/ImpresionDocumentosModal';
-import { esImprimible, imprimirDocumento, soloDigitos } from '@/hooks/DocumentosPorPagar/impresion';
+import { contabilizarDocumento, esImprimible, soloDigitos } from '@/hooks/DocumentosPorPagar/impresion';
 import { quitarItem, reemplazarItem } from '@/hooks/DocumentosPorPagar/itemDocumento';
 import { DOCUMENTOS } from '@/hooks/DocumentosPorPagar/mockCatalogo';
 import {
@@ -112,6 +112,19 @@ export default function CatalogoDocumentos({ seccion }) {
     toast(`Documento ${numero} guardado como borrador.`);
     setBorrador(null);
   }
+  // Contabiliza el borrador abierto con lo que se ve (incluye cambios sin guardar):
+  // pasa a "contabilizado" y ya no se puede modificar.
+  function contabilizarBorrador() {
+    if (!esImprimible(borrador)) {
+      toast('Agrega al menos un detalle para contabilizar.');
+      return;
+    }
+    const { numero, items } = borrador;
+    setEditados((m) => ({ ...m, [numero]: contabilizarDocumento(borrador) }));
+    setItemsPorDoc((m) => ({ ...m, [numero]: items }));
+    toast(`Documento ${numero} contabilizado.`);
+    setBorrador(null);
+  }
 
   // Conteos de los chips de estado: respetan el resto de filtros activos.
   const counts = useMemo(() => {
@@ -186,19 +199,11 @@ export default function CatalogoDocumentos({ seccion }) {
     toast(`Ítem ${item.item} eliminado del documento ${documento.numero}.`);
   }
 
-  // Se cerró el diálogo de impresión del sistema: los borradores pasan a impreso (ya no se
-  // pueden modificar), se recuerda el último número y se cierra también el detalle.
+  // Se cerró el diálogo de impresión del sistema: se recuerda el último número. Imprimir no
+  // cambia el estado (eso lo hace Contabilizar) ni guarda el borrador: el detalle sigue abierto.
   function handleImpreso(hojas, porEmail) {
-    // Imprimir confirma también el borrador abierto (el documento pasa a impreso con lo que se ve).
-    const hojaBorrador = borrador && hojas.some((h) => h.numero === borrador.numero) ? borrador : null;
-    if (hojaBorrador) setItemsPorDoc((m) => ({ ...m, [hojaBorrador.numero]: hojaBorrador.items }));
-    setEditados((m) => Object.fromEntries([
-      ...Object.entries(m),
-      ...hojas.map((h) => [h.numero, imprimirDocumento(hojaBorrador?.numero === h.numero ? hojaBorrador : m[h.numero] ?? h)]),
-    ]));
     setUltimoImpreso(soloDigitos(hojas[hojas.length - 1].numero));
     setImprimirDoc(null);
-    setBorrador(null);
     toast(`${hojas.length === 1 ? `Documento ${hojas[0].numero} enviado` : `${hojas.length} documentos enviados`} a impresión.${porEmail ? ' El envío por email está en desarrollo.' : ''}`);
   }
 
@@ -215,11 +220,13 @@ export default function CatalogoDocumentos({ seccion }) {
     } else if (accion === 'eliminarItem') {
       setEliminar({ numero: d.numero, item });
     } else if (accion === 'imprimir') {
-      // Abre la ventana "Impresión"; el borrador pasa a "impreso" al cerrarse el diálogo del sistema.
+      // Abre la ventana "Impresión" (no cambia el estado del documento).
       if (!esImprimible(d)) toast('Agrega al menos un detalle para imprimir.');
       else setImprimirDoc(d);
     } else if (accion === 'guardar') {
       guardarBorrador();
+    } else if (accion === 'contabilizar') {
+      contabilizarBorrador();
     } else {
       toast(ACCION_TOAST[accion](d));
     }

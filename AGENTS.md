@@ -1118,8 +1118,8 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
   neto + IVA − descuento − retenciones − sobretasa. Redondeo a centavos por
   concepto. La sobretasa se trata como retención (resta): confirmar con
   contabilidad.
-- **Estados**: borrador, impreso, pagado, anulado. Solo `borrador` es editable;
-  `borrador` e `impreso` se pueden anular (`mockCatalogo.js`).
+- **Estados**: borrador, contabilizado, pagado, anulado. Solo `borrador` es editable;
+  `borrador` y `contabilizado` se pueden anular (`mockCatalogo.js`).
 - **Topbar**: `pickers={false}` — Sede/Área funcional son del módulo asistencial.
 - **Datos**: `mockCatalogo.js` (en memoria). "Hoy" se fija una vez al montar
   (`hoyISO`) para "Solo del día" y vencidos; `filtros.js` no usa `Date`.

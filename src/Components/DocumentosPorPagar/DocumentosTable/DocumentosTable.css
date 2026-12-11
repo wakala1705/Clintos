@@ -10,6 +10,13 @@
 
 .dpp-th-acciones{width:1%;}
 .dpp-td-acciones{text-align:right;white-space:nowrap;}
+/* Acción rápida "Ver detalle" fuera del menú "⋯": mismo tamaño, radio y hover
+   que el disparador de DropdownMenu (tokens --dropdown-trigger-*). */
+.dpp-row-actions{display:inline-flex;align-items:center;gap:2px;}
+.dpp-row-action-btn{width:var(--dropdown-trigger-size);height:var(--dropdown-trigger-size);border-radius:var(--dropdown-trigger-radius);display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;background:transparent;color:var(--ink-500);cursor:pointer;transition:background .15s, color .15s;}
+.dpp-row-action-btn:hover{background:var(--gray-bg);color:var(--ink-900);}
+.dpp-row-action-btn:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+.dpp-row-action-icon{width:var(--dropdown-trigger-icon-size);height:var(--dropdown-trigger-icon-size);}
 
 /* Con las columnas Tipo de documento y N° documento separadas la tabla es más
    ancha: padding horizontal compacto (10px) y textos largos acotados para que no

@@ -10,9 +10,9 @@ import {
 const c133 = COMPROBANTES.find((c) => c.numero === 'C0100086133');
 const dp = documentosPagables()[0];
 
-test('solo ofrece documentos impresos', () => {
+test('solo ofrece documentos contabilizados', () => {
   assert.ok(documentosPagables().length > 0);
-  assert.ok(documentosPagables().every((d) => d.estado === 'impreso'));
+  assert.ok(documentosPagables().every((d) => d.estado === 'contabilizado'));
 });
 
 test('al elegir el documento se autollena y el pago propone el saldo', () => {

@@ -19,7 +19,9 @@ import { formatFecha } from '@/hooks/DocumentosPorPagar/formato';
 // (modal); sin él, en una tabla ancha de una fila por ítem (modo Dividida).
 // `conDatosDocumento`: agrega a la banda el tipo, número y fecha del documento
 // (el modal los muestra ahí en vez de como subtítulo del encabezado).
-export default function DocumentoDetalle({ documento, itemsConPanel = false, conDatosDocumento = false, onEditarItem, onEliminarItem }) {
+// `bandaAccion`: acción opcional al final de la banda, alineada a la derecha
+// (el modal pone ahí "Nuevo registro").
+export default function DocumentoDetalle({ documento, itemsConPanel = false, conDatosDocumento = false, bandaAccion, onEditarItem, onEliminarItem }) {
   const [tab, setTab] = useState('items');
 
   if (!documento) {
@@ -59,6 +61,7 @@ export default function DocumentoDetalle({ documento, itemsConPanel = false, con
         {documento.conDocEquivalente && (
           <Badge tone="info" dot>Con documento equivalente de factura</Badge>
         )}
+        {bandaAccion && <div className="dpp-detalle-banda-accion">{bandaAccion}</div>}
       </div>
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} ariaLabel="Detalle del documento" />

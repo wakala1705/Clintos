@@ -4,7 +4,7 @@
 
 // Un comprobante activo pasa a "contabilizado" cuando se imprime (ver impresion.js).
 export const ESTADO_LABEL = { activo: 'Activo', contabilizado: 'Contabilizado' };
-export const ESTADO_TONE = { activo: 'success', contabilizado: 'info' };
+export const ESTADO_TONE = { activo: 'neutral', contabilizado: 'success' };
 
 const T = {
   arroyo: ['1067947228', 'ARROYO BAQUERO DANYS LUCIA'],

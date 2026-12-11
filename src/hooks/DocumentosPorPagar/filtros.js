@@ -69,7 +69,7 @@ export function filtrarDocumentos(docs, f, hoy, ignorar) {
   });
 }
 
-/** Solo un documento borrador o impreso puede estar vencido. */
+/** Solo un documento borrador o contabilizado puede estar vencido. */
 export function estaVencido(d, hoy) {
-  return d.vence < hoy && (d.estado === 'borrador' || d.estado === 'impreso');
+  return d.vence < hoy && (d.estado === 'borrador' || d.estado === 'contabilizado');
 }

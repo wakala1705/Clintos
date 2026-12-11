@@ -36,7 +36,7 @@ export function validarRango(documentos, inicial, final) {
   return e;
 }
 
-/** Estado tras imprimir: un borrador pasa a "impreso"; el resto queda igual (mismo objeto). */
-export function imprimirDocumento(documento) {
-  return documento.estado === 'borrador' ? { ...documento, estado: 'impreso' } : documento;
+/** Contabilizar: un borrador pasa a "contabilizado"; el resto queda igual (mismo objeto). */
+export function contabilizarDocumento(documento) {
+  return documento.estado === 'borrador' ? { ...documento, estado: 'contabilizado' } : documento;
 }

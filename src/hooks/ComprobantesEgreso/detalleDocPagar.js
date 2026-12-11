@@ -29,9 +29,9 @@ export const aNumero = (v) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-/** Documentos del catálogo que se pueden pagar: solo los impresos (borrador no, pagado/anulado no). */
+/** Documentos del catálogo que se pueden pagar: solo los contabilizados (borrador no, pagado/anulado no). */
 export function documentosPagables(documentos = DOCUMENTOS) {
-  return documentos.filter((d) => d.estado === 'impreso');
+  return documentos.filter((d) => d.estado === 'contabilizado');
 }
 
 export function buscarDocumento(numero, documentos = DOCUMENTOS) {

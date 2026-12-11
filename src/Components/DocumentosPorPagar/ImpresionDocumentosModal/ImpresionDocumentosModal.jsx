@@ -79,7 +79,7 @@ export default function ImpresionDocumentosModal({
 
         <div className="ip-body">
           <p className="ip-info">
-            <strong>Información:</strong> Al imprimir, los documentos en borrador pasan a impreso y ya no se pueden modificar.
+            <strong>Información:</strong> Imprimir no cambia el estado de los documentos. Un borrador impreso se puede seguir modificando hasta que se contabilice.
           </p>
 
           <div className="ip-impresora">

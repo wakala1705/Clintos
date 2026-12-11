@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { LuFileText, LuPencil, LuPlus, LuPrinter, LuSave } from 'react-icons/lu';
+import { LuBookCheck, LuFileText, LuPencil, LuPlus, LuPrinter, LuSave } from 'react-icons/lu';
 import './DocumentoDetalleModal.css';
 import Badge from '@/Components/Badge/Badge';
 import Button from '@/Components/Button/Button';
@@ -23,8 +23,9 @@ export default function DocumentoDetalleModal({ documento, onClose, sucio = fals
 
   if (!documento) return null;
 
-  // En borrador se puede imprimir (una vez que tenga detalle).
+  // En borrador se puede imprimir (una vez que tenga detalle); contabilizado solo se imprime.
   const esBorrador = documento.estado === 'borrador';
+  const esContabilizado = documento.estado === 'contabilizado';
 
   return (
     <div className="modal-overlay" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -44,15 +45,17 @@ export default function DocumentoDetalleModal({ documento, onClose, sucio = fals
             documento={documento}
             itemsConPanel
             conDatosDocumento
+            bandaAccion={esBorrador && (
+              <Button variant="primary" icon={LuPlus} onClick={() => onAccion?.('agregarItems', documento)}>
+                Nuevo registro
+              </Button>
+            )}
             onEditarItem={esBorrador ? (it) => onAccion?.('editarItem', documento, it) : undefined}
             onEliminarItem={esBorrador ? (it) => onAccion?.('eliminarItem', documento, it) : undefined}
           />
         </div>
         {esBorrador && (
           <div className="modal-footer">
-            <Button variant="secondary-accent" icon={LuPlus} onClick={() => onAccion?.('agregarItems', documento)}>
-              Nuevo registro
-            </Button>
             <Button variant="secondary-accent" icon={LuPencil} onClick={() => onAccion?.('editar', documento)}>
               Editar
             </Button>
@@ -65,8 +68,24 @@ export default function DocumentoDetalleModal({ documento, onClose, sucio = fals
             >
               Imprimir
             </Button>
-            <Button variant="primary" icon={LuSave} disabled={!sucio} title={sucio ? undefined : 'No hay cambios por guardar'} onClick={() => onAccion?.('guardar', documento)}>
+            <Button variant="secondary-accent" icon={LuSave} disabled={!sucio} title={sucio ? undefined : 'No hay cambios por guardar'} onClick={() => onAccion?.('guardar', documento)}>
               Guardar
+            </Button>
+            <Button
+              variant="secondary-accent"
+              icon={LuBookCheck}
+              disabled={documento.items.length === 0}
+              title={documento.items.length === 0 ? 'Agrega al menos un detalle para contabilizar' : undefined}
+              onClick={() => onAccion?.('contabilizar', documento)}
+            >
+              Contabilizar
+            </Button>
+          </div>
+        )}
+        {esContabilizado && (
+          <div className="modal-footer">
+            <Button variant="secondary-accent" icon={LuPrinter} onClick={() => onAccion?.('imprimir', documento)}>
+              Imprimir
             </Button>
           </div>
         )}
