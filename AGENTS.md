@@ -1162,3 +1162,9 @@ se repite acá.
   creadas aún no aparecen en la grilla de `/programar-cita`; `USUARIO_ACTUAL`
   es un mock; el wizard legacy de Nueva cita sigue siendo imperativo y no
   comparte código con este módulo.
+  Las citas creadas por una programación no ocupan la agenda: no hay chequeo
+  de duplicado ni de profesional ocupado contra el store, así que otra
+  programación puede crear citas solapadas. `reutilizada` (re-creación
+  idempotente que devuelve la PRG anterior) no se muestra en la UI. La tarjeta
+  del paciente en el riel está armada a mano (copia la de NuevaCitaFlow), no es
+  `PatientBanner`.

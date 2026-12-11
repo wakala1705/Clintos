@@ -100,5 +100,10 @@ export function crearStore(storage = null) {
   };
 }
 
+/** sessionStorage si existe y es accesible (puede lanzar SecurityError); si no, null. */
+function storageSeguro() {
+  try { return typeof window !== 'undefined' ? window.sessionStorage : null; } catch { return null; }
+}
+
 /** Singleton de la app; en el servidor (SSR) no hay sessionStorage y queda en memoria. */
-export const store = crearStore(typeof sessionStorage !== 'undefined' ? sessionStorage : null);
+export const store = crearStore(storageSeguro());

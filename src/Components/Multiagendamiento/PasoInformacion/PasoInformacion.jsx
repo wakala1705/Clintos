@@ -19,7 +19,7 @@ export default function PasoInformacion({ borrador, actualizar }) {
     <>
       <div className="mag-card mag-info-form">
         <div className="form-field mag-field">
-          <label htmlFor="mag-finalidad" className="fp-section-title">Finalidad<span className="mag-req">*</span></label>
+          <label htmlFor="mag-finalidad">Finalidad<span className="mag-req">*</span></label>
           <FormSelect
             id="mag-finalidad"
             value={finalidad}
@@ -44,13 +44,13 @@ export default function PasoInformacion({ borrador, actualizar }) {
           />
           {telefonoInvalido
             ? <p className="mag-error" id="mag-telefono-hint" role="alert">Ingresa entre 7 y 10 dígitos.</p>
-            : <p className="mag-hint" id="mag-telefono-hint">10 dígitos, sin indicativo (ej: 310 842 9173)</p>}
+            : <p className="mag-hint" id="mag-telefono-hint">Entre 7 y 10 dígitos, sin indicativo (ej: 310 842 9173)</p>}
         </div>
       </div>
       <div className="mag-banner info" role="note">
         <LuInfo className="icon" aria-hidden="true" />
         <div className="mag-banner-body">
-          Estos datos se aplican a las {n} citas disponibles de la programación. Cada cita se crea como un registro independiente.
+          {n === 1 ? 'Estos datos se aplican a la única cita disponible de la programación.' : `Estos datos se aplican a las ${n} citas disponibles de la programación.`} Cada cita se crea como un registro independiente.
         </div>
       </div>
     </>

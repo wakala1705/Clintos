@@ -49,6 +49,7 @@ function motivoProfesional(c, p, agenda) {
   const dur = aMinutos(c.horaFin) - aMinutos(c.hora);
   /** @type {{inicio: string, fin: string}[]} */
   const bloques = p.horarioSemanal[c.diaIdx] ?? [];
+  if (aMinutos(c.hora) >= aMinutos(c.horaFin)) return 'fuera-horario';
   const dentro = bloques.some((b) => aMinutos(c.hora) >= aMinutos(b.inicio) && aMinutos(c.horaFin) <= aMinutos(b.fin));
   if (!dentro) return 'fuera-horario';
   if (agenda.citasOcupadas.some((o) => o.profesionalId === p.id && o.fecha === c.fecha && solapa(c.hora, dur, o.hora, o.duracionMin))) {

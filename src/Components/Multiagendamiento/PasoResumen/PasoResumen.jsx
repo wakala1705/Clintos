@@ -24,7 +24,7 @@ export default function PasoResumen({ borrador, cambio, onEditar, enviando = fal
       {!cambio && conflictos > 0 && (
         <div className="mag-banner info" role="note">
           <LuInfo className="icon" aria-hidden="true" />
-          <div className="mag-banner-body">{conflictos} fechas con conflicto no se crearán. Las demás citas se crean al confirmar.</div>
+          <div className="mag-banner-body">{conflictos === 1 ? '1 fecha con conflicto no se creará' : `${conflictos} fechas con conflicto no se crearán`}. Las demás citas se crean al confirmar.</div>
         </div>
       )}
       <ResumenProgramacion borrador={borrador} onEditar={onEditar} deshabilitado={enviando} />

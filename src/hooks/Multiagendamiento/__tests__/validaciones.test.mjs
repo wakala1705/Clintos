@@ -163,3 +163,17 @@ test('camposInvalidados y texto del aviso', () => {
   );
   assert.equal(textoInvalidacion(antes, antes), null);
 });
+
+test('la cita no puede cruzar la medianoche (hora común)', () => {
+  const r = validarRecurrencia({ ...ok, horario: { modo: 'comun', hora: '23:45' } }, HOY);
+  assert.equal(r.ok, false);
+  assert.ok(r.errores.hora);
+  assert.equal(validarRecurrencia({ ...ok, horario: { modo: 'comun', hora: '23:30' } }, HOY).ok, true);
+});
+
+test('la cita no puede cruzar la medianoche (horario por día)', () => {
+  const r = validarRecurrencia({ ...ok, horario: { modo: 'por-dia', horas: { 1: '07:00', 3: '23:45' } } }, HOY);
+  assert.equal(r.ok, false);
+  assert.ok(r.errores.horas?.[3]);
+  assert.equal(r.errores.horas?.[1], undefined);
+});

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import './PasoDisponibilidad.css';
-import { LuCalendarX, LuPencil } from 'react-icons/lu';
+import { LuCalendarX, LuPencil, LuTriangleAlert } from 'react-icons/lu';
 import Button from '@/Components/Button/Button';
 import { resultadosPendientes } from '@/hooks/Multiagendamiento/disponibilidad';
 import { validarDisponibilidadServicio } from '@/hooks/Multiagendamiento/multiagendamientoService';
@@ -20,26 +20,46 @@ const IDX_RECURRENCIA = PASOS.findIndex((p) => p.id === 'recurrencia');
 // candidatas como "pendiente de validación".
 export default function PasoDisponibilidad({ borrador, actualizar, irA }) {
   const [filtro, setFiltro] = useState('todas');
+  const [error, setError] = useState(false);
+  const [intento, setIntento] = useState(0);
   const vigente = disponibilidadVigente(borrador);
   const firma = firmaDisponibilidad(borrador);
 
   useEffect(() => {
     if (vigente) return undefined;
     let cancelado = false;
-    validarDisponibilidadServicio(borrador).then(({ resultados, resumen }) => {
-      if (!cancelado) actualizar?.({ type: 'disponibilidad', valor: { firma, resultados, resumen } });
-    });
+    validarDisponibilidadServicio(borrador)
+      .then(({ resultados, resumen }) => {
+        if (!cancelado) actualizar?.({ type: 'disponibilidad', valor: { firma, resultados, resumen } });
+      })
+      .catch(() => { if (!cancelado) setError(true); });
     return () => { cancelado = true; };
-  }, [vigente, firma, borrador, actualizar]);
+    // `intento` fuerza una nueva consulta al pulsar "Reintentar".
+  }, [vigente, firma, borrador, actualizar, intento]);
+
+  const reintentar = () => { setError(false); setIntento((n) => n + 1); };
 
   const modificar = () => irA?.(IDX_RECURRENCIA);
+
+  if (!vigente && error) {
+    return (
+      <EstadoExcepcion
+        icono={LuTriangleAlert}
+        tono="danger"
+        titulo="No se pudo validar la disponibilidad"
+        acciones={[{ label: 'Reintentar', onClick: reintentar }]}
+      >
+        Ocurrió un error al consultar la agenda. Inténtalo de nuevo.
+      </EstadoExcepcion>
+    );
+  }
 
   if (!vigente) {
     const pendientes = resultadosPendientes(generarFechas(borrador?.recurrencia));
     return (
       <>
-        <IndicadoresDisponibilidad resumen={{ solicitadas: pendientes.length, disponibles: 0, conflictos: 0, estado: 'validando' }} />
-        <p className="mag-hint" role="status">Validando disponibilidad de {pendientes.length} fechas…</p>
+        <IndicadoresDisponibilidad silencioso resumen={{ solicitadas: pendientes.length, disponibles: 0, conflictos: 0, estado: 'validando' }} />
+        <p className="mag-hint" role="status">{pendientes.length === 1 ? 'Validando disponibilidad de 1 fecha…' : `Validando disponibilidad de ${pendientes.length} fechas…`}</p>
         <TablaDisponibilidad resultados={pendientes} filtro="todas" />
       </>
     );
@@ -56,7 +76,7 @@ export default function PasoDisponibilidad({ borrador, actualizar, irA }) {
           titulo="Ninguna fecha disponible"
           acciones={[{ label: 'Modificar recurrencia', icon: LuPencil, onClick: modificar }]}
         >
-          Ninguna de las {resumen.solicitadas} fechas se puede programar. Cambia el profesional, los días, el horario o el periodo.
+          {resumen.solicitadas === 1 ? 'La única fecha solicitada no se puede programar.' : `Ninguna de las ${resumen.solicitadas} fechas se puede programar.`} Cambia el profesional, los días, el horario o el periodo.
         </EstadoExcepcion>
         <TablaDisponibilidad resultados={resultados} filtro={filtro} onFiltro={setFiltro} />
       </>

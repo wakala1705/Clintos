@@ -47,7 +47,7 @@ function VistaAsistente({ a, usuario, config }) {
   if (!validarPermisos(usuario)) {
     return (
       <div className="mag-card mag-asistente-estado">
-        <EstadoExcepcion icono={LuLock} tono="danger" titulo="Sin permisos para multiagendar" acciones={[{ label: 'Volver a Programar cita', variant: 'outline', onClick: () => { window.location.assign('/programar-cita'); } }]}>
+        <EstadoExcepcion icono={LuLock} tono="danger" titulo="Sin permisos para multiagendar" acciones={[{ label: 'Volver a Programar cita', variant: 'outline', onClick: () => router.push('/programar-cita') }]}>
           Tu rol no tiene habilitado el multiagendamiento. Solicita el permiso al administrador de la agenda.
         </EstadoExcepcion>
       </div>
@@ -105,7 +105,7 @@ function VistaAsistente({ a, usuario, config }) {
         footer={{
           onAtras: a.atras,
           onContinuar: esResumen ? a.confirmar : a.continuar,
-          puede: esResumen ? !a.enviando : a.puede,
+          puede: esResumen ? !a.enviando && a.alcanzable(a.pasoIdx) : a.puede,
           cargando: esResumen && a.enviando,
           textoContinuar: esResumen ? (a.enviando ? 'Creando citas…' : 'Confirmar y crear citas') : undefined,
         }}

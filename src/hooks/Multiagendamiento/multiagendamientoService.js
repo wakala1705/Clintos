@@ -15,8 +15,7 @@ import { store } from './programacionesStore.js';
 import { firmaDisponibilidad } from './validaciones.js';
 
 let latenciaMs = 250;
-/** Claves cuyo cambio de disponibilidad / error de creación ya se simuló una vez. */
-const cambiosAplicados = new Set();
+/** Claves cuyo error de creación ya se simuló una vez. */
 const fallosAplicados = new Set();
 
 export function configurarServicio(/** @type {{latenciaMs?: number}} */ opciones) {
@@ -26,7 +25,6 @@ export function configurarServicio(/** @type {{latenciaMs?: number}} */ opciones
 /** Para pruebas: vacía el store y la memoria de la simulación. */
 export function reiniciarServicio() {
   store.reiniciar();
-  cambiosAplicados.clear();
   fallosAplicados.clear();
 }
 
@@ -119,10 +117,9 @@ export async function validarDisponibilidadServicio(borrador) {
 export async function confirmarProgramacion(borrador, /** @type {{clave: string}} */ { clave }) {
   await esperar();
   let { resultados } = calcular(borrador);
-  // El cambio simulado ocurre una vez y se mantiene para esa clave: tras
-  // reconfirmar, la agenda ya "cambió" y la revalidación debe ser estable.
+  // El cambio simulado se aplica de forma determinista en cada llamada
+  // (depende solo de la clave), así la revalidación es estable al reintentar.
   if (borrador.demo?.cambioDisponibilidad) {
-    cambiosAplicados.add(clave);
     resultados = aplicarCambioSimulado(resultados, clave);
   }
   const resumen = resumir(resultados);

@@ -3,7 +3,7 @@ import Multiagendamiento from '@/Components/Multiagendamiento/Multiagendamiento/
 import '@/Components/Multiagendamiento/shared/shared.css';
 
 export default function MultiagendamientoPage() {
-  // Suspense: la pantalla lee ?programacion= (useSearchParams) en la Task 17.
+  // Suspense: la pantalla lee ?programacion= (useSearchParams) para consultar una programación creada.
   return (
     <Suspense fallback={null}>
       <Multiagendamiento />

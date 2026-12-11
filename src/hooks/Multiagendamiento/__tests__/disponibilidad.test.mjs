@@ -139,3 +139,16 @@ test('MOTIVOS tiene texto en español para cada código', () => {
   assert.equal(MOTIVOS['profesional-ocupado'], 'Profesional ocupado');
   assert.equal(Object.keys(MOTIVOS).length, 7);
 });
+
+test('una candidata que cruza la medianoche no queda disponible', () => {
+  const asignacion = { modo: 'automatica', profesional: null };
+  const r = validarDisponibilidad({
+    candidatas: [{ fecha: '2026-12-15', diaIdx: 1, hora: '23:45', horaFin: '00:15' }],
+    modo: 'automatica',
+    profesionales: profesionalesElegibles(asignacion, 'MI', PROFESIONALES),
+    agenda: AGENDA,
+    servicioCodigo: '890302C',
+    pacienteId: 'pac-001',
+  });
+  assert.equal(r.resumen.disponibles, 0);
+});

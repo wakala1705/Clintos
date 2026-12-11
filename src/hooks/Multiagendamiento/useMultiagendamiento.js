@@ -63,6 +63,7 @@ export function useMultiagendamiento({ hoy }) {
 
   const confirmar = async () => {
     if (enviandoRef.current || estado.enviando) return;
+    if (!alcanzable(pasoIdx)) return;
     enviandoRef.current = true;
     const token = ++tokenRef.current;
     const vigente = () => tokenRef.current === token;

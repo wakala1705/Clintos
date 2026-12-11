@@ -1,5 +1,5 @@
 // @ts-check
-import { esISOValida, diffDias } from './fechasISO.js';
+import { aMinutos, esISOValida, diffDias } from './fechasISO.js';
 import { generarFechas, TOPE_CITAS, TOPE_DIAS } from './recurrencia.js';
 
 const HORA_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -23,11 +23,14 @@ export function validarRecurrencia(cfg, hoy) {
 
   if (cfg.horario.modo === 'comun') {
     if (!HORA_RE.test(cfg.horario.hora)) errores.hora = 'Indica la hora de inicio.';
+    else if (aMinutos(cfg.horario.hora) + cfg.duracionMin > 1440) errores.hora = 'La cita debe terminar el mismo día (antes de las 24:00).';
   } else {
     /** @type {Record<number,string>} */
     const faltan = {};
     for (const d of cfg.dias) {
-      if (!HORA_RE.test(cfg.horario.horas?.[d] ?? '')) faltan[d] = 'Falta la hora.';
+      const h = cfg.horario.horas?.[d] ?? '';
+      if (!HORA_RE.test(h)) faltan[d] = 'Falta la hora.';
+      else if (aMinutos(h) + cfg.duracionMin > 1440) faltan[d] = 'Debe terminar antes de las 24:00.';
     }
     if (Object.keys(faltan).length > 0) errores.horas = faltan;
   }

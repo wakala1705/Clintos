@@ -49,7 +49,7 @@ export default function ResumenProgramacion({ borrador, onEditar, deshabilitado 
         <Par k="Fecha inicial">{fechaLabel(r.inicio)}</Par>
         {r.fin.tipo === 'fecha'
           ? <Par k="Fecha final">{fechaLabel(r.fin.hasta)}</Par>
-          : <Par k="Cantidad solicitada">{r.fin.n} citas</Par>}
+          : <Par k="Cantidad solicitada">{r.fin.n} {r.fin.n === 1 ? 'cita' : 'citas'}</Par>}
         <Par k="Finalidad · Teléfono">{informacion?.finalidad} · {informacion?.telefono}</Par>
       </Grupo>
       {resumen && (
