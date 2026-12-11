@@ -1123,3 +1123,42 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
 - **Topbar**: `pickers={false}` — Sede/Área funcional son del módulo asistencial.
 - **Datos**: `mockCatalogo.js` (en memoria). "Hoy" se fija una vez al montar
   (`hoyISO`) para "Solo del día" y vencidos; `filtros.js` no usa `Date`.
+
+
+# Multiagendamiento
+
+Programación recurrente de citas (varias fechas de un mismo servicio en un solo
+flujo). Ruta `/programar-cita/multiagendamiento`; se entra desde el dropdown
+"Nueva cita" de Programar cita (`NuevaCitaDropdown`). Con
+`?programacion=<id>` (ej. `PRG-2026-0001`) muestra la consulta de esa
+programación y sobrevive a F5. Código en `@/Components/Multiagendamiento/` y
+lógica en `@/hooks/Multiagendamiento/`; el diseño completo está en el spec, no
+se repite acá.
+
+- **Lógica pura y tests**: recurrencia, disponibilidad, formato, validaciones y
+  store viven en módulos sin React ni `new Date()` (`npm test`). Tipados con
+  JSDoc + `// @ts-check`; se verifican con
+  `npx -y -p typescript tsc --allowJs --noEmit --strict --target es2022 --module esnext --moduleResolution bundler --skipLibCheck --lib es2022,dom src/hooks/Multiagendamiento/fechasISO.js src/hooks/Multiagendamiento/recurrencia.js src/hooks/Multiagendamiento/disponibilidad.js src/hooks/Multiagendamiento/formato.js src/hooks/Multiagendamiento/validaciones.js src/hooks/Multiagendamiento/programacionesStore.js`.
+- **Servicio**: `multiagendamientoService.js` es la única puerta de la UI; para
+  conectar un backend real basta reimplementarlo.
+- **"Hoy" fijo**: `HOY_DEMO = '2026-12-10'`, para que los escenarios sean
+  reproducibles.
+- **Store**: `sessionStorage`, con idempotencia por clave (reintentar tras un
+  error no duplica citas).
+- **Escenarios de demo** (`DemoPanel`, "Escenario de demo"; no es producto):
+
+  | Escenario | Solicitadas · disponibles · conflictos | Resultado |
+  |---|---|---|
+  | fija-comun | 8 · 8 · 0 | "Programación creada", 8 citas |
+  | fija-por-dia | 14 · 7 · 7 | "creada parcialmente", 7 creadas / 7 omitidas |
+  | auto-completa | 8 · 8 · 0 (22.DIC.2026 con Dr. Julián Torres) | "Programación creada" |
+  | auto-parcial | 9 · 6 · 3 | "creada parcialmente" |
+  | sin-disponibilidad | 4 · 0 · 4 | "Ninguna fecha disponible", Continuar deshabilitado |
+
+  Los interruptores del panel simulan error de creación y cambio de
+  disponibilidad al confirmar.
+- **Límites conocidos**: solo frecuencia semanal; sin edición ni cancelación
+  masiva de una programación; la deriva de revalidación es simulada; las citas
+  creadas aún no aparecen en la grilla de `/programar-cita`; `USUARIO_ACTUAL`
+  es un mock; el wizard legacy de Nueva cita sigue siendo imperativo y no
+  comparte código con este módulo.
