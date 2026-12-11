@@ -181,6 +181,8 @@ html[data-theme="dark"] *::-webkit-scrollbar-thumb:hover{background:#454e60;}
 .pc-agenda-empty-icon .icon{width:22px;height:22px;}
 .pc-agenda-empty-title{font-size:var(--fs-lg);font-weight:var(--fw-semibold);color:var(--ink-900);}
 .pc-agenda-empty-sub{font-size:var(--fs-base);color:var(--ink-500);max-width:360px;}
+/* CTA que abre el mismo selector de AgendaToolbar (Button, ver AGENTS.md "Botones"). */
+.pc-agenda-empty-cta{margin-top:16px;}
 
 /* ---------- WORKSPACE (2 columnas) ---------- */
 .pc-workspace{display:flex;gap:16px;flex:1;min-height:0;}

@@ -23,7 +23,8 @@ import RowHeightDropdown from '@/Components/ProgramarCita/RowHeightDropdown/RowH
 import MultiagendamientoModal from '@/Components/Multiagendamiento/MultiagendamientoModal/MultiagendamientoModal';
 import ConsultarProgramacion from '@/Components/Multiagendamiento/ConsultarProgramacion/ConsultarProgramacion';
 import { pacienteDeBuscador } from '@/hooks/Multiagendamiento/pacienteDeBuscador';
-import { LuCalendarSearch, LuPlus, LuSearch, LuSettings } from 'react-icons/lu';
+import Button from '@/Components/Button/Button';
+import { LuCalendarSearch, LuPlus, LuSearch, LuSettings, LuSlidersHorizontal } from 'react-icons/lu';
 
 // Vista "Por especialidad" muestra un solo día (el miércoles de la semana
 // visible), igual que el mockup de referencia — el usuario ya filtró a una
@@ -114,7 +115,7 @@ export default function ProgramarCita() {
   }, []);
 
   const [vista, setVista] = useState('medico');
-  const [rango, setRango] = useState('dia');
+  const [rango, setRango] = useState('semana');
   // Arrancan sin elegir (a diferencia de antes, que precargaba DOCTORS[0]/
   // SPECIALTIES[0]): la agenda solo se pinta una vez que el usuario configura
   // especialidad (+ médico en vista "Por médico") desde AgendaToolbar — ver
@@ -134,12 +135,25 @@ export default function ProgramarCita() {
   // (selector de médico "relacionado" a la especialidad, ver AgendaToolbar):
   // si la nueva especialidad no incluye al médico actual, se cae al primero
   // de la lista en vez de dejar un médico de otra especialidad seleccionado.
+  //
+  // La agenda depende del médico y el médico de la especialidad: al cambiar la
+  // especialidad en vista "Por médico" se abre de inmediato el selector de
+  // médico para completar la cadena (con médicos que elegir). SelectorModal
+  // llama onSelect y después onClose en el mismo batch: por eso
+  // cerrarSelector solo cierra si sigue abierto el selector que se cierra,
+  // y no pisa el 'medico' recién abierto.
+  const [selectorAbierto, setSelectorAbierto] = useState(null); // 'especialidad' | 'medico' | null
+  function cerrarSelector(cual) {
+    setSelectorAbierto((abierto) => (abierto === cual ? null : abierto));
+  }
   function handleChangeEspecialidad(id) {
+    const cambio = id !== especialidadId;
     setEspecialidadId(id);
     const doctoresDeEsp = DOCTORS.filter((d) => d.especialidadId === id);
     if (!doctoresDeEsp.some((d) => d.id === doctorId)) {
-      setDoctorId(doctoresDeEsp[0]?.id ?? doctorId);
+      setDoctorId(doctoresDeEsp[0]?.id ?? null);
     }
+    if (cambio && vista === 'medico' && doctoresDeEsp.length > 0) setSelectorAbierto('medico');
   }
 
   const esDia = vista === 'medico' && rango === 'dia';
@@ -169,6 +183,11 @@ export default function ProgramarCita() {
   // necesita uno solo elegido). Antes de eso no hay columns/appointments que
   // calcular — se muestra el empty state en vez del grid (ver más abajo).
   const agendaLista = vista === 'medico' ? Boolean(doctorId) : Boolean(especialidadId);
+  // Único caso de "especialidad elegida sin médico" en vista "Por médico":
+  // handleChangeEspecialidad ya asigna el primer médico de la especialidad,
+  // así que solo queda vacío si la especialidad no tiene ninguno.
+  const especialidadActual = SPECIALTIES.find((s) => s.id === especialidadId);
+  const especialidadSinMedicos = vista === 'medico' && Boolean(especialidadActual) && !doctorId;
 
   let columns = [], appointments = [], resolveColId = () => null, showNow = false, slotMinutes = SLOT_MINUTES;
   if (agendaLista && vista === 'medico') {
@@ -272,6 +291,9 @@ export default function ProgramarCita() {
                 dateLabel={toolbarDateLabel}
                 onPrevDate={handlePrevDate}
                 onNextDate={handleNextDate}
+                selectorAbierto={selectorAbierto}
+                onAbrirSelector={setSelectorAbierto}
+                onCerrarSelector={cerrarSelector}
               />
               {agendaLista ? (
                 <>
@@ -299,10 +321,24 @@ export default function ProgramarCita() {
               ) : (
                 <div className="pc-agenda-empty">
                   <div className="pc-agenda-empty-icon"><LuCalendarSearch className="icon" aria-hidden="true" /></div>
-                  <div className="pc-agenda-empty-title">Configura la agenda para continuar</div>
-                  <div className="pc-agenda-empty-sub">
-                    Elegí una especialidad{vista === 'medico' ? ' y un médico' : ''} arriba para ver su disponibilidad.
-                  </div>
+                  {especialidadSinMedicos ? (
+                    <>
+                      <div className="pc-agenda-empty-title">Esta especialidad no tiene médicos</div>
+                      <div className="pc-agenda-empty-sub">
+                        {especialidadActual.nombre} no tiene médicos con agenda. Elige otra especialidad para ver su disponibilidad.
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="pc-agenda-empty-title">Configura la agenda para continuar</div>
+                      <div className="pc-agenda-empty-sub">
+                        Elige una especialidad{vista === 'medico' ? ' y un médico' : ''} para ver su disponibilidad.
+                      </div>
+                    </>
+                  )}
+                  <Button className="pc-agenda-empty-cta" icon={LuSlidersHorizontal} onClick={() => setSelectorAbierto('especialidad')}>
+                    {especialidadSinMedicos ? 'Cambiar especialidad' : vista === 'medico' ? 'Configurar agenda' : 'Seleccionar especialidad'}
+                  </Button>
                 </div>
               )}
             </div>
