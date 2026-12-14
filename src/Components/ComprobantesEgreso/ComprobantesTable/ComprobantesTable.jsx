@@ -8,7 +8,7 @@ import { ESTADO_LABEL, ESTADO_TONE } from '@/hooks/ComprobantesEgreso/mockCompro
 import { calcularTotales } from '@/hooks/ComprobantesEgreso/totales';
 import { admiteCambios } from '@/hooks/ComprobantesEgreso/estados';
 import {
-  COLUMNAS_DEFAULT, lineaUbicacion, mostrarFechaPago, tieneCheque,
+  COLUMNAS_DEFAULT, lineaUbicacion, tieneCheque,
 } from '@/hooks/ComprobantesEgreso/columnas';
 
 // Lista maestra de comprobantes. Click / Enter en una fila la selecciona (el
@@ -18,8 +18,8 @@ import {
 // Orden: la fila se lee como una frase (qué → cuándo → a quién → por qué → cómo se
 // pagó → cuánto → estado → acciones). Lo secundario va en la segunda línea de cada
 // celda. `columnas` (ver hooks/ComprobantesEgreso/columnas.js) dice qué partes
-// opcionales se ven: Cia/Sede/C. costo bajo el número, fecha de pago bajo la fecha
-// (solo si difiere), la columna Desembolso y la columna Control CP.
+// opcionales se ven: Cia/Sede/C. costo bajo el número y las columnas Fecha pago
+// (junto a Fecha), Desembolso y Control CP.
 export default function ComprobantesTable({
   comprobantes, seleccionadoId, onSeleccionar, onAccion, columnas = COLUMNAS_DEFAULT,
 }) {
@@ -39,6 +39,7 @@ export default function ComprobantesTable({
           <tr>
             <th>Número</th>
             <th>Fecha</th>
+            {columnas.fechaPago && <th>Fecha pago</th>}
             <th>Tercero</th>
             <th className="ce-col-concepto">Concepto</th>
             {columnas.desembolso && <th>Desembolso</th>}
@@ -72,14 +73,8 @@ export default function ComprobantesTable({
                     {ubicacion && <span className="ce-sub">{ubicacion}</span>}
                   </div>
                 </td>
-                <td>
-                  <div className="ce-cell-2">
-                    <span>{formatFecha(c.fecha)}</span>
-                    {mostrarFechaPago(c, columnas) && (
-                      <span className="ce-sub">Pago {formatFecha(c.fechaPago)}</span>
-                    )}
-                  </div>
-                </td>
+                <td>{formatFecha(c.fecha)}</td>
+                {columnas.fechaPago && <td>{formatFecha(c.fechaPago)}</td>}
                 <td>
                   <div className="ce-cell-2">
                     <span className="ce-main ce-ellipsis ce-tercero" title={c.razonSocial}>{c.razonSocial}</span>

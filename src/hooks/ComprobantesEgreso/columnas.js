@@ -3,7 +3,7 @@
 // Columnas opcionales de la lista de comprobantes (menú ⚙ "Configuración de vista").
 // Número, Fecha, Tercero, Concepto, Total, Estado y Acciones son fijas: sin ellas la
 // fila no se entiende. Cia / Sede / C. costo no son columnas: son la línea secundaria
-// bajo el número. Fecha de pago es la línea secundaria bajo la fecha (solo si difiere).
+// bajo el número. Fecha de pago es una columna propia, junto a Fecha.
 // Sin React ni Date, para poder probarlo con node --test.
 
 /** @typedef {'cia' | 'sede' | 'cCosto' | 'fechaPago' | 'desembolso' | 'controlCP'} ColumnaId */
@@ -72,15 +72,6 @@ export function lineaUbicacion(c, visibles) {
     visibles.sede && c.sede ? `Sede ${c.sede}` : null,
     visibles.cCosto && c.cCosto ? `C. costo ${c.cCosto}` : null,
   ].filter(Boolean).join(' · ');
-}
-
-/**
- * La fecha de pago solo se muestra cuando aporta algo: visible y distinta de la fecha.
- * @param {{ fecha?: string, fechaPago?: string }} c
- * @param {ColumnasVisibles} visibles
- */
-export function mostrarFechaPago(c, visibles) {
-  return Boolean(visibles.fechaPago && c.fechaPago && c.fechaPago !== c.fecha);
 }
 
 /**

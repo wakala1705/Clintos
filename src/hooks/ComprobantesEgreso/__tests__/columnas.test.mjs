@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  COLUMNAS_DEFAULT, lineaUbicacion, mostrarFechaPago, parseColumnas, tieneCheque, toggleColumna,
+  COLUMNAS_DEFAULT, lineaUbicacion, parseColumnas, tieneCheque, toggleColumna,
 } from '../columnas.js';
 
 test('sin nada guardado o con JSON corrupto usa los defaults', () => {
@@ -36,12 +36,6 @@ test('la línea de ubicación solo lleva las partes visibles', () => {
   assert.equal(lineaUbicacion(c, COLUMNAS_DEFAULT), 'C. costo 111801');
   assert.equal(lineaUbicacion(c, { ...COLUMNAS_DEFAULT, cia: true, sede: true }), 'Cia 01 · Sede 01 · C. costo 111801');
   assert.equal(lineaUbicacion(c, { ...COLUMNAS_DEFAULT, cCosto: false }), '');
-});
-
-test('la fecha de pago solo se muestra si está visible y difiere de la fecha', () => {
-  assert.equal(mostrarFechaPago({ fecha: '2026-12-01', fechaPago: '2026-12-01' }, COLUMNAS_DEFAULT), false);
-  assert.equal(mostrarFechaPago({ fecha: '2026-12-01', fechaPago: '2026-12-15' }, COLUMNAS_DEFAULT), true);
-  assert.equal(mostrarFechaPago({ fecha: '2026-12-01', fechaPago: '2026-12-15' }, { ...COLUMNAS_DEFAULT, fechaPago: false }), false);
 });
 
 test('cheque 0 o vacío es "sin cheque"', () => {
