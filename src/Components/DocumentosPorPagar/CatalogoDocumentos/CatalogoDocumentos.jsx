@@ -23,6 +23,7 @@ import {
   ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, filtrarDocumentos,
 } from '@/hooks/DocumentosPorPagar/filtros';
 import { hoyISO } from '@/hooks/DocumentosPorPagar/formato';
+import { documentosACsv, nombreArchivoCsv } from '@/hooks/DocumentosPorPagar/exportar';
 import { actualizarDocumento, construirDocumento, siguienteNumero } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
 import {
   SPLIT_RATIO_DEFAULT, setColumnasVisibles, setSplitRatio, setVistaModo,
@@ -145,6 +146,17 @@ export default function CatalogoDocumentos({ seccion }) {
   }, [todos, filtros, hoy]);
 
   const documentos = useMemo(() => filtrarDocumentos(todos, filtros, hoy), [todos, filtros, hoy]);
+
+  // Exporta a CSV los documentos filtrados (todas las páginas, todas las columnas).
+  function handleExportar() {
+    const url = URL.createObjectURL(new Blob([documentosACsv(documentos, hoy)], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nombreArchivoCsv(hoy);
+    a.click();
+    URL.revokeObjectURL(url);
+    toast(documentos.length === 1 ? 'Se exportó 1 documento.' : `Se exportaron ${documentos.length} documentos.`);
+  }
 
   // Cualquier cambio de filtro vuelve a la primera página.
   function handleFiltroChange(patch) {
@@ -272,7 +284,7 @@ export default function CatalogoDocumentos({ seccion }) {
           <p>{seccion.description}</p>
         </div>
         <div className="dpp-page-head-actions">
-          <Button variant="secondary" icon={LuDownload} onClick={() => toast('Exportar el catálogo (en desarrollo).')}>
+          <Button variant="secondary" icon={LuDownload} onClick={handleExportar} disabled={documentos.length === 0}>
             Exportar
           </Button>
           <Button icon={LuPlus} onClick={() => setNuevoAbierto(true)}>

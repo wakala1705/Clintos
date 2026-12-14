@@ -1120,6 +1120,9 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
   contabilidad.
 - **Estados**: borrador, contabilizado, pagado, anulado. Solo `borrador` es editable;
   `borrador` y `contabilizado` se pueden anular (`mockCatalogo.js`).
+- **Exportar**: CSV (`exportar.js`, con tests) de los documentos filtrados, todas
+  las páginas y todas las columnas (también las opcionales ocultas). Mismo formato
+  que el resto del proyecto: UTF-8 con BOM, coma y todo entre comillas.
 - **Topbar**: `pickers={false}` — Sede/Área funcional son del módulo asistencial.
 - **Datos**: `mockCatalogo.js` (en memoria). "Hoy" se fija una vez al montar
   (`hoyISO`) para "Solo del día" y vencidos; `filtros.js` no usa `Date`.
