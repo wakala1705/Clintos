@@ -104,20 +104,32 @@ test('el ítem ya no lleva retecree; editar uno que lo tenía lo deja en 0', () 
   assert.equal(construirItem(form, 2).retecreePct, 0);
 });
 
-test('IVA asociado al tercero: el detalle de 1067947228 arranca en 19% y lo calcula al poner el neto', () => {
+test('impuestos asociados al tercero: el detalle de 1067947228 arranca en IVA 19% y retefuente 2,5% y los calcula al poner el neto', () => {
   const f = itemInicial({ idTercero: '1067947228', cCosto: '01' });
   assert.equal(f.tipoIva, '02');
-  assert.equal(calcularForm({ ...f, valorNeto: '1000000' }).valores.iva, 190000);
+  assert.equal(f.tipoRtfn, '01');
+  const { valores } = calcularForm({ ...f, valorNeto: '1000000' });
+  assert.equal(valores.iva, 190000);
+  assert.equal(valores.retefuente, 25000);
 });
 
-test('IVA asociado al tercero: sin IVA asociado arranca en 0%; cambiar de tercero lo actualiza', () => {
+test('impuestos asociados al tercero: sin impuestos asociados arranca en 0%; cambiar de tercero los actualiza', () => {
   const f = itemInicial({ idTercero: '900123456', cCosto: '01' });
   assert.equal(f.tipoIva, '00');
-  assert.equal(aplicarTerceroItem(f, '1067947228').tipoIva, '02');
-  assert.equal(aplicarTerceroItem({ ...f, tipoIva: '02' }, '900123456').tipoIva, '00');
+  assert.equal(f.tipoRtfn, '00');
+  const g = aplicarTerceroItem(f, '1067947228');
+  assert.deepEqual([g.tipoIva, g.tipoRtfn], ['02', '01']);
+  const h = aplicarTerceroItem(g, '900123456');
+  assert.deepEqual([h.tipoIva, h.tipoRtfn], ['00', '00']);
 });
 
-test('IVA asociado al tercero: editar un ítem conserva su propio IVA', () => {
-  const f = formDesdeItem({ item: 1, idTercero: '1067947228', ivaPct: 5 }, { idTercero: '1067947228' });
-  assert.equal(f.tipoIva, '01');
+test('impuestos asociados al tercero: editar un ítem conserva su propio IVA y retefuente', () => {
+  const f = formDesdeItem({ item: 1, idTercero: '1067947228', ivaPct: 5, retefuentePct: 6 }, { idTercero: '1067947228' });
+  assert.deepEqual([f.tipoIva, f.tipoRtfn], ['01', '02']);
+});
+
+test('opciones de impuestos: el porcentaje se muestra con coma decimal', async () => {
+  const { RETEFUENTE_OPTIONS, RETEICA_OPTIONS } = await import('../itemDocumento.js');
+  assert.deepEqual(RETEFUENTE_OPTIONS.map((o) => o.label), ['0%', '2,5%', '6%', '11%']);
+  assert.deepEqual(RETEICA_OPTIONS.map((o) => o.label), ['0%', '0,966%']);
 });

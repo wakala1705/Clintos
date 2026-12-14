@@ -27,7 +27,7 @@ export const TIPOS_RETEFUENTE = { '00': 0, '01': 2.5, '02': 6, '03': 11 };
 export const CAT_RETEICA = { '00': 0, '01': 0.966 };
 export const CAT_RETEIVA = { '00': 0, '01': 15 };
 
-const aOptions = (tipos) => Object.entries(tipos).map(([value, pct]) => ({ value, label: `${pct}%` }));
+const aOptions = (tipos) => Object.entries(tipos).map(([value, pct]) => ({ value, label: `${String(pct).replace('.', ',')}%` }));
 export const IVA_OPTIONS = aOptions(TIPOS_IVA);
 export const RETEFUENTE_OPTIONS = aOptions(TIPOS_RETEFUENTE);
 export const RETEICA_OPTIONS = aOptions(CAT_RETEICA);
@@ -42,8 +42,14 @@ export const retencionesDeTercero = ({ catReteica, catReteiva }) => ({
 /** Código de un tipo de impuesto a partir de su porcentaje ('00' si no coincide). */
 const codigoDePct = (tipos, pct) => Object.keys(tipos).find((k) => tipos[k] === pct) ?? '00';
 
-/** Tipo de IVA por defecto: el que tiene asociado el tercero ('00' = 0% si no tiene o no existe). */
-export const ivaDeTercero = (id) => codigoDePct(TIPOS_IVA, buscarTercero(id)?.ivaPct ?? 0);
+/** Tipos de IVA y retefuente por defecto: los que tiene asociados el tercero ('00' = 0% si no tiene o no existe). */
+export function impuestosDeTercero(id) {
+  const t = buscarTercero(id);
+  return {
+    tipoIva: codigoDePct(TIPOS_IVA, t?.ivaPct ?? 0),
+    tipoRtfn: codigoDePct(TIPOS_RETEFUENTE, t?.retefuentePct ?? 0),
+  };
+}
 
 export const gastoPorCodigo =(cod) => GASTOS.find((g) => g.codGasto === cod) ?? null;
 
@@ -92,17 +98,16 @@ export function itemInicial(doc = {}) {
     ...tercero,
     idImportacion: 'NA',
     valorNeto: '',
-    tipoIva: ivaDeTercero(idTercero),
-    tipoRtfn: '00',
+    ...impuestosDeTercero(idTercero),
     ...retencionesDeTercero(tercero),
     descuento: '',
   };
 }
 
-/** Cambia el tercero y trae sus datos tributarios; IVA, reteica y reteiva vuelven a los del tercero. */
+/** Cambia el tercero y trae sus datos tributarios; IVA, retefuente, reteica y reteiva vuelven a los del tercero. */
 export function aplicarTerceroItem(form, id) {
   const tercero = datosTercero(id);
-  return { ...form, idTercero: id, ...tercero, tipoIva: ivaDeTercero(id), ...retencionesDeTercero(tercero) };
+  return { ...form, idTercero: id, ...tercero, ...impuestosDeTercero(id), ...retencionesDeTercero(tercero) };
 }
 
 /** Porcentajes y valores calculados a partir del formulario. */
