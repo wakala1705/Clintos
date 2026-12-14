@@ -10,8 +10,9 @@ import Button from '@/Components/Button/Button';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import {
-  NOMBRE_PLANTILLA, analizarImportacion, construirImportados, plantillaCsv,
+  NOMBRE_PLANTILLA, RUTA_PLANTILLA, analizarImportacion, construirImportados,
 } from '@/hooks/DocumentosPorPagar/importar';
+import { leerXlsx } from '@/hooks/DocumentosPorPagar/leerXlsx';
 
 const ESTADO_FILA = {
   nuevo: { tone: 'success', label: 'Se importa' },
@@ -19,21 +20,30 @@ const ESTADO_FILA = {
   error: { tone: 'danger', label: 'Con errores' },
 };
 
-function descargar(contenido, nombre) {
-  const url = URL.createObjectURL(new Blob([contenido], { type: 'text/csv;charset=utf-8' }));
+// La plantilla es un archivo estático (public/plantillas/), generado desde las columnas de importar.js.
+function descargarPlantilla() {
   const a = document.createElement('a');
-  a.href = url;
-  a.download = nombre;
+  a.href = RUTA_PLANTILLA;
+  a.download = NOMBRE_PLANTILLA;
   a.click();
-  URL.revokeObjectURL(url);
 }
 
-// Importar documentos por pagar desde CSV (formato en hooks/DocumentosPorPagar/importar.js).
+/** Hojas del .xlsx analizadas contra el catálogo; un archivo que no se puede leer vuelve como error. */
+async function analizarArchivo(file, existentes) {
+  try {
+    return analizarImportacion(await leerXlsx(await file.arrayBuffer()), existentes);
+  } catch {
+    return { error: 'No se pudo leer el archivo. Usa la plantilla de Excel (.xlsx), guardada como libro de Excel.', documentos: [] };
+  }
+}
+
+// Importar documentos por pagar desde la plantilla de Excel: hoja Encabezado (una fila por
+// documento) + hoja Detalle (una fila por ítem). Formato en hooks/DocumentosPorPagar/importar.js.
 // Dos pasos: elegir el archivo → vista previa con lo que se importa, lo que ya existe y lo que
 // tiene errores, ANTES de tocar el catálogo. Solo entran los documentos sin errores y que no
 // existan: como borradores. `existentes`: documentos actuales del catálogo.
 // .modal-overlay / .modal-card / .modal-footer y .dpp-table* en ../shared/shared.css.
-export default function ImportarDocumentosModal({ existentes, hoy, onClose, onImportar }) {
+export default function ImportarDocumentosModal({ existentes, onClose, onImportar }) {
   const [archivo, setArchivo] = useState(null); // { nombre, resultado }
   const [arrastrando, setArrastrando] = useState(false);
   const inputRef = useRef(null);
@@ -46,8 +56,7 @@ export default function ImportarDocumentosModal({ existentes, hoy, onClose, onIm
 
   async function leer(file) {
     if (!file) return;
-    const texto = await file.text();
-    setArchivo({ nombre: file.name, resultado: analizarImportacion(texto, existentes) });
+    setArchivo({ nombre: file.name, resultado: await analizarArchivo(file, existentes) });
   }
 
   function elegirOtro() {
@@ -72,14 +81,14 @@ export default function ImportarDocumentosModal({ existentes, hoy, onClose, onIm
           tone="primary"
           title="Importar documentos"
           titleId="imd-title"
-          subtitle="Crea borradores desde un archivo CSV, una fila por ítem."
+          subtitle="Crea borradores desde la plantilla de Excel: encabezado y detalle."
           onClose={onClose}
         />
 
         <input
           ref={inputRef}
           type="file"
-          accept=".csv,text/csv"
+          accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           className="sr-only"
           id="imd-input"
           tabIndex={-1}
@@ -97,7 +106,7 @@ export default function ImportarDocumentosModal({ existentes, hoy, onClose, onIm
               <LuFileUp className="imd-drop-icon" aria-hidden="true" />
               <p className="imd-drop-text">Arrastra el archivo aquí o selecciónalo desde tu equipo.</p>
               <Button variant="secondary" size="sm" onClick={() => inputRef.current?.click()}>Seleccionar archivo</Button>
-              <span className="imd-drop-hint">Formato permitido: CSV (.csv)</span>
+              <span className="imd-drop-hint">Formato permitido: Excel (.xlsx)</span>
             </div>
 
             {resultado?.error && (
@@ -109,12 +118,13 @@ export default function ImportarDocumentosModal({ existentes, hoy, onClose, onIm
 
             <div className="imd-ayuda">
               <p>
-                Cada fila es un ítem. Las filas con el mismo <strong>Id tercero</strong> y <strong>N° documento</strong> forman
-                un documento, que se crea como borrador con sus impuestos calculados. Si dejas vacíos los porcentajes de
-                IVA y retenciones, se usan los del tercero.
+                La plantilla tiene dos hojas: <strong>Encabezado</strong>, una fila por documento, y <strong>Detalle</strong>,
+                una fila por ítem. Cada ítem se une a su documento por <strong>Id tercero</strong> y <strong>N° documento</strong>.
+                Los documentos se crean como borrador con sus impuestos calculados; si dejas vacíos los porcentajes de IVA y
+                retenciones, se usan los del tercero.
               </p>
               <p>No se importan los documentos que ya existen en el catálogo ni los que tengan errores; antes de confirmar verás cuáles son.</p>
-              <Button variant="outline" size="sm" icon={LuDownload} onClick={() => descargar(plantillaCsv(hoy), NOMBRE_PLANTILLA)}>
+              <Button variant="outline" size="sm" icon={LuDownload} onClick={descargarPlantilla}>
                 Descargar plantilla
               </Button>
             </div>
@@ -166,9 +176,9 @@ export default function ImportarDocumentosModal({ existentes, hoy, onClose, onIm
                             <span className="dpp-sub">Id: {d.idTercero || '—'}</span>
                           </div>
                         </td>
-                        <td>{/^\d{4}-/.test(d.fecha) ? formatFecha(d.fecha) : d.fecha}</td>
-                        <td>{/^\d{4}-/.test(d.vence) ? formatFecha(d.vence) : d.vence}</td>
-                        <td className="dpp-num">{d.items.length}</td>
+                        <td>{d.fecha ? formatFecha(d.fecha) : '—'}</td>
+                        <td>{d.vence ? formatFecha(d.vence) : '—'}</td>
+                        <td className="dpp-num">{d.nItems}</td>
                         <td className="dpp-num dpp-strong">{d.estado === 'error' ? '—' : formatMoneda(d.total)}</td>
                         <td>
                           <Badge tone={ESTADO_FILA[d.estado].tone}>{ESTADO_FILA[d.estado].label}</Badge>

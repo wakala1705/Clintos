@@ -3,29 +3,41 @@ import assert from 'node:assert/strict';
 import { DOCUMENTOS } from '../mockCatalogo.js';
 import { calcularTotales } from '../calculos.js';
 import {
-  COLUMNAS_IMPORTAR, analizarImportacion, construirImportados, parsearCsv, parsearFecha,
-  parsearNumero, plantillaCsv,
+  COLUMNAS_DETALLE, COLUMNAS_ENCABEZADO, analizarImportacion, construirImportados, parsearFecha,
+  parsearNumero, parsearSiNo,
 } from '../importar.js';
 
-const HOY = '2026-12-14';
-const CAB = COLUMNAS_IMPORTAR.map((c) => c.label);
-const csv = (filas, sep = ',') => [CAB, ...filas].map((f) => f.map((c) => `"${c}"`).join(sep)).join('\r\n');
-const fila = (patch = {}) => {
+// Libro como el que entrega leerXlsx: [{ nombre, filas }]. Las fechas van como número de
+// serie de Excel (46357 = 01/12/2026), igual que una celda con formato de fecha.
+const SERIE = { '2026-11-01': 46327, '2026-12-01': 46357, '2026-12-31': 46387 };
+const encabezado = (patch = {}) => {
   const base = {
-    idTercero: '900123456', tipoDoc: 'Factura', noDocumento: 'FE-90001', fecha: '01/12/2026', vence: '31/12/2026',
-    concepto: 'Compra de insumos médicos', cCosto: '01', codGasto: '1010201', valorNeto: '1.000.000,00',
-    ivaPct: '19', descuento: '', retefuentePct: '2,5', reteicaPct: '', reteivaPct: '',
+    idSede: '01', cCosto: '01', fecha: SERIE['2026-12-01'], inicioDepreciacion: '', concepto: 'Compra de insumos médicos',
+    referencia: '', cuenta: '900049238PLUSCO', idTercero: '900123456', retecree: '', tipoDoc: 'Factura',
+    noDocumento: 'FE-90001', fechaDoc: SERIE['2026-12-01'], vence: SERIE['2026-12-31'], pagoElectronico: '',
+    idTerceroRtn: '', observaciones: '',
   };
   const v = { ...base, ...patch };
-  return COLUMNAS_IMPORTAR.map((c) => v[c.key]);
+  return COLUMNAS_ENCABEZADO.map((c) => v[c.key]);
 };
+const detalle = (patch = {}) => {
+  const base = {
+    idTercero: '900123456', noDocumento: 'FE-90001', cCosto: '01', codGasto: '1010201', esDiferido: '', codDiferido: '',
+    manejoActivoFijo: '', noActivo: '', noAdicion: '', idTerceroItem: '', idImportacion: '', valorNeto: 1000000,
+    descuento: '', ivaPct: 19, retefuentePct: 2.5, reteicaPct: '', reteivaPct: '',
+  };
+  const v = { ...base, ...patch };
+  return COLUMNAS_DETALLE.map((c) => v[c.key]);
+};
+const libro = (encs, dets) => [
+  { nombre: 'Encabezado', filas: [COLUMNAS_ENCABEZADO.map((c) => c.label), ...encs] },
+  { nombre: 'Detalle', filas: [COLUMNAS_DETALLE.map((c) => c.label), ...dets] },
+  { nombre: 'Instrucciones', filas: [['Plantilla']] },
+];
+const analizar = (encs, dets) => analizarImportacion(libro(encs, dets), DOCUMENTOS);
 
-test('parsearCsv: comillas, comillas escapadas, punto y coma y BOM', () => {
-  assert.deepEqual(parsearCsv('﻿"a";"b ""x""";c\r\n1;"2;3";4'), [['a', 'b "x"', 'c'], ['1', '2;3', '4']]);
-  assert.deepEqual(parsearCsv('a,b\n1,2\n'), [['a', 'b'], ['1', '2']]);
-});
-
-test('parsearNumero acepta formato colombiano y punto decimal', () => {
+test('parsearNumero acepta números de Excel, formato colombiano y punto decimal', () => {
+  assert.equal(parsearNumero(1250000.5), 1250000.5);
   assert.equal(parsearNumero('1.250.000,50'), 1250000.5);
   assert.equal(parsearNumero('1250000.50'), 1250000.5);
   assert.equal(parsearNumero('1250000,5'), 1250000.5);
@@ -39,7 +51,11 @@ test('parsearNumero acepta formato colombiano y punto decimal', () => {
   assert.equal(parsearNumero(''), null);
 });
 
-test('parsearFecha valida días reales', () => {
+test('parsearFecha: número de serie de Excel o texto, con días reales', () => {
+  assert.equal(parsearFecha(46357), '2026-12-01');
+  assert.equal(parsearFecha(46357.75), '2026-12-01');
+  assert.equal(parsearFecha(61), '1900-03-01');
+  assert.equal(parsearFecha(0), null);
   assert.equal(parsearFecha('01/12/2026'), '2026-12-01');
   assert.equal(parsearFecha('2026-12-01'), '2026-12-01');
   assert.equal(parsearFecha('29/02/2028'), '2028-02-29');
@@ -48,81 +64,159 @@ test('parsearFecha valida días reales', () => {
   assert.equal(parsearFecha('12-2026'), null);
 });
 
-test('agrupa filas del mismo tercero + N° documento y calcula el total con sus impuestos', () => {
-  const r = analizarImportacion(csv([fila(), fila({ valorNeto: '500000', descuento: '10.000' })]), DOCUMENTOS);
+test('parsearSiNo', () => {
+  assert.equal(parsearSiNo(''), false);
+  assert.equal(parsearSiNo('No'), false);
+  assert.equal(parsearSiNo('Sí'), true);
+  assert.equal(parsearSiNo('si'), true);
+  assert.equal(parsearSiNo(true), true);
+  assert.equal(parsearSiNo('tal vez'), null);
+});
+
+test('une los ítems de Detalle con su documento y calcula el total con sus impuestos', () => {
+  const r = analizar([encabezado()], [detalle(), detalle({ valorNeto: '500.000', descuento: 10000 })]);
   assert.equal(r.error, null);
   assert.equal(r.documentos.length, 1);
   const [d] = r.documentos;
+  assert.deepEqual(d.errores, []);
   assert.equal(d.estado, 'nuevo');
   assert.equal(d.items.length, 2);
   assert.equal(d.items[0].ivaPct, 19);
+  assert.equal(d.items[0].retefuentePct, 2.5);
   assert.equal(d.items[1].descuento, 10000);
   assert.equal(d.total, calcularTotales(d.items).total);
   assert.equal(d.razonSocial, 'DISTRIBUIDORA MEDICA DEL CARIBE S.A.S.');
+  assert.equal(d.fecha, '2026-12-01');
+  assert.equal(d.vence, '2026-12-31');
 });
 
-test('acepta separador punto y coma y columnas en otro orden', () => {
-  const cab = [...CAB].reverse();
-  const f = [...fila()].reverse();
-  const texto = [cab, f].map((x) => x.join(';')).join('\n');
-  const r = analizarImportacion(texto, DOCUMENTOS);
+test('total calculado a mano: 1.000.000 + 19% IVA − 2,5% retefuente − 0,966% reteica', () => {
+  const r = analizar([encabezado()], [detalle({ reteicaPct: 0.966 })]);
+  assert.equal(r.documentos[0].total, 1000000 + 190000 - 25000 - 9660);
+});
+
+test('columnas en otro orden y fechas como texto', () => {
+  const cabE = COLUMNAS_ENCABEZADO.map((c) => c.label).reverse();
+  const cabD = COLUMNAS_DETALLE.map((c) => c.label).reverse();
+  const r = analizarImportacion([
+    { nombre: 'encabezado', filas: [cabE, encabezado({ fecha: '01/12/2026', fechaDoc: '01/12/2026', vence: '31/12/2026' }).reverse()] },
+    { nombre: 'DETALLE', filas: [cabD, detalle().reverse()] },
+  ], DOCUMENTOS);
   assert.equal(r.error, null);
   assert.equal(r.documentos[0].estado, 'nuevo');
 });
 
-test('porcentajes vacíos toman los del tercero', () => {
-  const r = analizarImportacion(csv([fila({ idTercero: '1067947228', ivaPct: '', retefuentePct: '' })]), DOCUMENTOS);
-  const [it] = r.documentos[0].items;
-  assert.equal(it.ivaPct, 19);
-  assert.equal(it.retefuentePct, 2.5);
+test('porcentajes vacíos toman los del tercero; Id tercero ítem cambia el tercero del ítem', () => {
+  const r = analizar([encabezado({ idTercero: '1067947228' })], [
+    detalle({ idTercero: '1067947228', ivaPct: '', retefuentePct: '' }),
+    detalle({ idTercero: '1067947228', idTerceroItem: '900123456', ivaPct: '', retefuentePct: '' }),
+  ]);
+  const [a, b] = r.documentos[0].items;
+  assert.equal(a.ivaPct, 19);
+  assert.equal(a.retefuentePct, 2.5);
+  assert.equal(b.idTercero, '900123456');
+  assert.equal(b.ivaPct, 0);
+});
+
+test('diferido y activo fijo', () => {
+  const r = analizar([encabezado()], [
+    detalle({ esDiferido: 'Sí', codDiferido: 'DF-12' }),
+    detalle({ manejoActivoFijo: 'Sí', noActivo: 'AF-00002', noAdicion: '01' }),
+  ]);
+  const [a, b] = r.documentos[0].items;
+  assert.equal(a.diferido, true);
+  assert.equal(a.codDiferido, 'DF-12');
+  assert.equal(b.noActivo, 'AF-00002');
+  assert.equal(b.noAdicion, '01');
+
+  const mal = analizar([encabezado()], [detalle({ esDiferido: 'Sí' }), detalle({ manejoActivoFijo: 'x' })]);
+  assert.deepEqual(mal.documentos[0].errores, [
+    'Detalle, fila 2: falta Código diferido (Es diferido = Sí).',
+    'Detalle, fila 3: falta No. activo (Manejo activo fijo = Sí).',
+  ]);
 });
 
 test('un documento que ya existe se marca como duplicado con su número', () => {
-  const r = analizarImportacion(csv([fila({ noDocumento: 'fe-48812' })]), DOCUMENTOS);
+  const r = analizar([encabezado({ noDocumento: 'fe-48812' })], [detalle({ noDocumento: 'FE-48812' })]);
   assert.equal(r.documentos[0].estado, 'duplicado');
   assert.equal(r.documentos[0].numeroExistente, '0100075930');
 });
 
-test('reporta errores por fila y no importa ese documento', () => {
-  const r = analizarImportacion(csv([
-    fila({ idTercero: '123', noDocumento: 'X-1' }),
-    fila({ noDocumento: 'X-2', fecha: '31/02/2026', ivaPct: '7', codGasto: '999' }),
-    fila({ noDocumento: 'X-3', valorNeto: '0' }),
-    fila({ noDocumento: 'X-4', vence: '01/11/2026' }),
-  ]), DOCUMENTOS);
+test('errores del encabezado, con hoja y fila', () => {
+  const r = analizar([
+    encabezado({ idTercero: '123', noDocumento: 'X-1' }),
+    encabezado({ noDocumento: 'X-2', fecha: '31/02/2026', concepto: 'Otro', cuenta: '' }),
+    encabezado({ noDocumento: 'X-3', vence: SERIE['2026-11-01'] }),
+  ], [
+    detalle({ idTercero: '123', noDocumento: 'X-1' }), detalle({ noDocumento: 'X-2' }), detalle({ noDocumento: 'X-3' }),
+  ]);
   const porDoc = Object.fromEntries(r.documentos.map((d) => [d.noDocumento, d]));
   assert.ok(r.documentos.every((d) => d.estado === 'error'));
-  assert.match(porDoc['X-1'].errores[0], /^Fila 2: no existe un tercero/);
-  assert.equal(porDoc['X-2'].errores.length, 3);
-  assert.match(porDoc['X-3'].errores[0], /Valor neto/);
-  assert.match(porDoc['X-4'].errores[0], /Vence no puede ser anterior/);
+  assert.match(porDoc['X-1'].errores[0], /^Encabezado, fila 2: no existe un tercero con id 123/);
+  assert.deepEqual(porDoc['X-2'].errores.map((e) => e.replace(/ \(.*/, '')), [
+    'Encabezado, fila 3: falta Cuenta.',
+    'Encabezado, fila 3: Fecha "31/02/2026" no es una fecha válida',
+    'Encabezado, fila 3: Concepto "Otro" no válido',
+  ]);
+  assert.match(porDoc['X-3'].errores[0], /Fecha vence no puede ser anterior a Fecha doc\./);
 });
 
-test('encabezado distinto entre filas del mismo documento es error', () => {
-  const r = analizarImportacion(csv([fila(), fila({ vence: '30/12/2026' })]), DOCUMENTOS);
-  assert.equal(r.documentos[0].estado, 'error');
-  assert.match(r.documentos[0].errores[0], /Fila 3: Vence distinto al de la fila 2/);
+test('errores del detalle, con hoja y fila', () => {
+  const r = analizar([encabezado()], [
+    detalle({ codGasto: '999', ivaPct: 7 }),
+    detalle({ valorNeto: 0 }),
+    detalle({ valorNeto: 100, descuento: 200 }),
+  ]);
+  const [d] = r.documentos;
+  assert.equal(d.estado, 'error');
+  assert.equal(d.items.length, 0);
+  assert.equal(d.nItems, 3);
+  assert.match(d.errores[0], /^Detalle, fila 2: no existe el Código gasto 999/);
+  assert.match(d.errores[1], /^Detalle, fila 2: % IVA "7" no válido/);
+  assert.match(d.errores[2], /^Detalle, fila 3: Valor neto "0" debe ser un número mayor que cero\./);
+  assert.match(d.errores[3], /^Detalle, fila 4: el Descuento no puede superar el Valor neto\./);
 });
 
-test('cabecera incompleta, archivo vacío o sin datos', () => {
-  assert.match(analizarImportacion('"Id tercero","Fecha"\n"1","2"', DOCUMENTOS).error, /Faltan columnas/);
-  assert.equal(analizarImportacion('', DOCUMENTOS).error, 'El archivo está vacío.');
-  assert.equal(analizarImportacion(csv([]), DOCUMENTOS).error, 'El archivo no tiene filas de datos.');
+test('documento sin ítems, ítem sin documento y documento repetido', () => {
+  const r = analizar(
+    [encabezado({ noDocumento: 'A-1' }), encabezado({ noDocumento: 'A-2' }), encabezado({ noDocumento: 'A-2' })],
+    [detalle({ noDocumento: 'A-2' }), detalle({ noDocumento: 'B-9' })],
+  );
+  const porDoc = Object.fromEntries(r.documentos.map((d) => [d.noDocumento, d]));
+  assert.deepEqual(porDoc['A-1'].errores, ['Encabezado, fila 2: el documento no tiene ítems en la hoja Detalle.']);
+  assert.deepEqual(porDoc['A-2'].errores, ['Encabezado, fila 4: el documento A-2 de este tercero ya está en la fila 3.']);
+  assert.deepEqual(porDoc['B-9'].errores, ['Detalle, fila 3: no hay un documento con Id tercero 900123456 y N° documento B-9 en la hoja Encabezado.']);
+  assert.ok(r.documentos.every((d) => d.estado === 'error'));
 });
 
-test('construirImportados: solo los nuevos, como borradores con números consecutivos', () => {
-  const r = analizarImportacion(csv([
-    fila({ noDocumento: 'A-1' }), fila({ noDocumento: 'A-2' }), fila({ noDocumento: 'FE-48812' }),
-  ]), DOCUMENTOS);
+test('hojas o columnas faltantes, o sin documentos', () => {
+  assert.match(analizarImportacion([{ nombre: 'Hoja1', filas: [] }], DOCUMENTOS).error, /no tiene la hoja "Encabezado"/);
+  assert.match(analizarImportacion(libro([], []).slice(0, 1), DOCUMENTOS).error, /no tiene la hoja "Detalle"/);
+  const sinCuenta = libro([], []);
+  sinCuenta[0].filas[0] = sinCuenta[0].filas[0].filter((h) => h !== 'Cuenta');
+  assert.match(analizarImportacion(sinCuenta, DOCUMENTOS).error, /Faltan columnas en la hoja "Encabezado": Cuenta\./);
+  assert.equal(analizar([['', '']], []).error, 'La hoja "Encabezado" no tiene documentos.');
+});
+
+test('construirImportados: solo los nuevos, como borradores con el encabezado completo', () => {
+  const r = analizar(
+    [
+      encabezado({ noDocumento: 'A-1', referencia: 'REF-9', pagoElectronico: 'Sí', observaciones: 'Desde Excel', retecree: '1,5' }),
+      encabezado({ noDocumento: 'A-2' }),
+      encabezado({ noDocumento: 'FE-48812' }),
+    ],
+    [detalle({ noDocumento: 'A-1' }), detalle({ noDocumento: 'A-2' }), detalle({ noDocumento: 'FE-48812' })],
+  );
   const nuevos = construirImportados(r.documentos, DOCUMENTOS);
   const max = Math.max(...DOCUMENTOS.map((d) => Number(d.numero)));
   assert.deepEqual(nuevos.map((d) => d.numero), [max + 1, max + 2].map((n) => String(n).padStart(10, '0')));
   assert.ok(nuevos.every((d) => d.estado === 'borrador' && d.items.length === 1));
-});
-
-test('la plantilla se importa sin errores', () => {
-  const r = analizarImportacion(plantillaCsv(HOY), DOCUMENTOS);
-  assert.equal(r.error, null);
-  assert.deepEqual(r.documentos.map((d) => [d.noDocumento, d.estado, d.items.length]), [['FE-50001', 'nuevo', 2], ['PS-3400', 'nuevo', 1]]);
-  assert.equal(r.documentos[0].vence, '2027-01-13');
+  const [a] = nuevos;
+  assert.equal(a.cuenta, '900049238PLUSCO');
+  assert.equal(a.referencia, 'REF-9');
+  assert.equal(a.pagoElectronico, true);
+  assert.equal(a.observaciones, 'Desde Excel');
+  assert.equal(a.retecree, '1.5');
+  assert.equal(a.idTerceroRtn, '900123456');
+  assert.equal(a.razonSocialRtn, 'DISTRIBUIDORA MEDICA DEL CARIBE S.A.S.');
 });

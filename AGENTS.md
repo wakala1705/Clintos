@@ -1123,14 +1123,25 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
 - **Exportar**: CSV (`exportar.js`, con tests) de los documentos filtrados, todas
   las páginas y todas las columnas (también las opcionales ocultas). Mismo formato
   que el resto del proyecto: UTF-8 con BOM, coma y todo entre comillas.
-- **Importar** (`ImportarDocumentosModal` + `importar.js`, con tests): CSV con
-  **una fila por ítem**; las filas con el mismo Id tercero + N° documento forman
-  un documento, que entra como **borrador** con el total calculado por
-  `calculos.js`. Plantilla descargable desde el modal. Acepta `,` o `;`,
-  columnas en cualquier orden y números `1.250.000,50`/`1250000.50`. % de
-  IVA/retenciones vacíos = los del tercero; si vienen, deben ser del catálogo.
-  Vista previa antes de confirmar: un documento que ya existe (mismo tercero y
-  N° documento) o con algún error **se omite**; nunca se pisa el catálogo.
+- **Importar** (`ImportarDocumentosModal` + `importar.js` + `leerXlsx.js`, con tests):
+  la plantilla de Excel (`.xlsx`, ya no CSV) con dos hojas: **Encabezado** (una
+  fila por documento, campos de Nuevo documento) y **Detalle** (una fila por ítem,
+  campos de Agregar ítem), unidas por Id tercero + N° documento. Se arma con las
+  mismas funciones que los formularios (`aplicarTercero`/`construirDocumento`,
+  `itemInicial`/`construirItem`) y entra como **borrador**. Columnas por nombre
+  en cualquier orden; fechas como fecha de Excel o `DD/MM/AAAA`; % de
+  IVA/retenciones vacíos = los del tercero del ítem; si vienen, deben ser del
+  catálogo. Errores con hoja y fila ("Detalle, fila 6: …"). Vista previa antes de
+  confirmar: un documento que ya existe (mismo tercero y N° documento) o con algún
+  error **se omite**; nunca se pisa el catálogo.
+  - **`leerXlsx.js`**: lector propio sin dependencias (ZIP con
+    `DecompressionStream('deflate-raw')` + XML por regex); solo valores, no estilos.
+    No agregar una librería de Excel para esto.
+  - **Plantilla**: archivo estático `public/plantillas/plantilla-documentos-por-pagar.xlsx`,
+    generado por `scripts/plantilla-documentos-por-pagar.mjs` desde
+    `COLUMNAS_ENCABEZADO`/`COLUMNAS_DETALLE` (`npm i --no-save exceljs` y correrlo).
+    Si cambian las columnas, regenerarla: `leerXlsx.test.mjs` falla si no coinciden.
+    La Sede del ítem no está en la plantilla porque `construirItem` no la guarda.
 - **Topbar**: `pickers={false}` — Sede/Área funcional son del módulo asistencial.
 - **Datos**: `mockCatalogo.js` (en memoria). "Hoy" se fija una vez al montar
   (`hoyISO`) para "Solo del día" y vencidos; `filtros.js` no usa `Date`.

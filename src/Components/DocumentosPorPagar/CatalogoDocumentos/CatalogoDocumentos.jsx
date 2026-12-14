@@ -357,7 +357,6 @@ export default function CatalogoDocumentos({ seccion }) {
       {importarAbierto && (
         <ImportarDocumentosModal
           existentes={todos}
-          hoy={hoy}
           onClose={() => setImportarAbierto(false)}
           onImportar={handleImportar}
         />

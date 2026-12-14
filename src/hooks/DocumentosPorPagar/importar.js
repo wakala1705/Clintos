@@ -1,91 +1,91 @@
-// Importación de documentos por pagar desde CSV — lógica pura (sin React), probada en
-// __tests__/importar.test.mjs.
+// Importación de documentos por pagar desde la plantilla de Excel — lógica pura (sin React),
+// probada en __tests__/importar.test.mjs. El .xlsx lo lee leerXlsx.js; acá llegan sus hojas.
 //
-// Formato (plantilla descargable, ver plantillaCsv): una fila por ítem. Las filas con el
-// mismo Id tercero + N° documento forman un solo documento, que entra como borrador con
-// esos ítems; el total se calcula igual que al crearlo a mano (calculos.js).
-//  - Separador coma o punto y coma (se detecta en la cabecera); UTF-8, con o sin BOM.
-//  - Columnas por nombre, en cualquier orden (sin importar tildes ni mayúsculas).
-//  - % IVA / % Retefuente / % Reteica / % Reteiva vacíos toman los del tercero, como en
-//    el formulario de ítem; si vienen, deben ser uno de los porcentajes del catálogo.
+// Formato (plantilla en public/plantillas/, ver RUTA_PLANTILLA): dos hojas.
+//  - "Encabezado": una fila por documento, con los campos del formulario Nuevo documento.
+//  - "Detalle": una fila por ítem, con los campos del formulario Agregar ítem. Cada ítem se
+//    une a su documento por Id tercero + N° documento.
+// Columnas por nombre, en cualquier orden (sin importar tildes ni mayúsculas). Los documentos
+// se arman con las mismas funciones que los formularios (aplicarTercero, construirDocumento,
+// itemInicial, construirItem), así que un importado queda igual que uno creado a mano.
+//  - % IVA / % Retefuente / % Reteica / % Reteiva vacíos toman los del tercero del ítem, como
+//    en el formulario; si vienen, deben ser uno de los porcentajes del catálogo.
 //  - Un documento que ya existe (mismo tercero y N° documento) se omite; uno con algún
 //    error no se importa. Nunca se pisa nada del catálogo.
 
 import { calcularTotales } from './calculos.js';
-import { formatMoneda, sumarDias } from './formato.js';
 import {
-  CAT_RETEICA, CAT_RETEIVA, GASTOS, TIPOS_IVA, TIPOS_RETEFUENTE,
-  gastoPorCodigo, impuestosDeTercero, retencionesDeTercero, datosTercero,
+  ACTIVOS, ADICIONES, CAT_RETEICA, CAT_RETEIVA, CODIGOS_DIFERIDO, GASTOS, IMPORTACIONES, TIPOS_IVA,
+  TIPOS_RETEFUENTE, aplicarTerceroItem, construirItem, gastoPorCodigo, itemInicial,
 } from './itemDocumento.js';
-import { TIPO_DOC_OPTIONS, buscarTercero, siguienteNumero } from './nuevoDocumento.js';
+import {
+  CONCEPTO_OPTIONS, CUENTA_OPTIONS, SEDE_FORM_OPTIONS, TIPO_DOC_OPTIONS, aplicarTercero, aplicarTerceroRtn,
+  buscarTercero, construirDocumento, formularioInicial, siguienteNumero,
+} from './nuevoDocumento.js';
 
-/** Columnas de la plantilla, en orden. `req`: obligatoria en la cabecera y en cada fila. */
-export const COLUMNAS_IMPORTAR = [
+export const HOJA_ENCABEZADO = 'Encabezado';
+export const HOJA_DETALLE = 'Detalle';
+export const NOMBRE_PLANTILLA = 'plantilla-documentos-por-pagar.xlsx';
+export const RUTA_PLANTILLA = `/plantillas/${NOMBRE_PLANTILLA}`;
+
+/** Columnas de la hoja Encabezado, en el orden de la plantilla. `req`: obligatoria. */
+export const COLUMNAS_ENCABEZADO = [
+  { key: 'idSede', label: 'Id sede', req: true },
+  { key: 'cCosto', label: 'Centro de costo', req: true },
+  { key: 'fecha', label: 'Fecha', req: true },
+  { key: 'inicioDepreciacion', label: 'Inicio depreciación', req: false },
+  { key: 'concepto', label: 'Concepto', req: true },
+  { key: 'referencia', label: 'Referencia', req: false },
+  { key: 'cuenta', label: 'Cuenta', req: true },
   { key: 'idTercero', label: 'Id tercero', req: true },
+  { key: 'retecree', label: '% retecree', req: false },
   { key: 'tipoDoc', label: 'Tipo de documento', req: true },
   { key: 'noDocumento', label: 'N° documento', req: true },
-  { key: 'fecha', label: 'Fecha', req: true },
-  { key: 'vence', label: 'Vence', req: true },
-  { key: 'concepto', label: 'Concepto', req: true },
-  { key: 'cCosto', label: 'C. costo', req: true },
-  { key: 'codGasto', label: 'Cód. gasto', req: true },
+  { key: 'fechaDoc', label: 'Fecha doc.', req: true },
+  { key: 'vence', label: 'Fecha vence', req: true },
+  { key: 'pagoElectronico', label: 'Pago electrónico', req: false },
+  { key: 'idTerceroRtn', label: 'Id tercero Rtn.', req: false },
+  { key: 'observaciones', label: 'Observaciones', req: false },
+];
+
+/** Columnas de la hoja Detalle, en el orden de la plantilla. */
+export const COLUMNAS_DETALLE = [
+  { key: 'idTercero', label: 'Id tercero', req: true },
+  { key: 'noDocumento', label: 'N° documento', req: true },
+  { key: 'cCosto', label: 'Centro de costo', req: true },
+  { key: 'codGasto', label: 'Código gasto', req: true },
+  { key: 'esDiferido', label: 'Es diferido', req: false },
+  { key: 'codDiferido', label: 'Código diferido', req: false },
+  { key: 'manejoActivoFijo', label: 'Manejo activo fijo', req: false },
+  { key: 'noActivo', label: 'No. activo', req: false },
+  { key: 'noAdicion', label: 'No. adición', req: false },
+  { key: 'idTerceroItem', label: 'Id tercero ítem', req: false },
+  { key: 'idImportacion', label: 'Id importación', req: false },
   { key: 'valorNeto', label: 'Valor neto', req: true },
-  { key: 'ivaPct', label: '% IVA', req: false },
   { key: 'descuento', label: 'Descuento', req: false },
+  { key: 'ivaPct', label: '% IVA', req: false },
   { key: 'retefuentePct', label: '% Retefuente', req: false },
   { key: 'reteicaPct', label: '% Reteica', req: false },
   { key: 'reteivaPct', label: '% Reteiva', req: false },
 ];
 
 const normalizar = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
-const COLUMNA_POR_NOMBRE = Object.fromEntries(COLUMNAS_IMPORTAR.map((c) => [normalizar(c.label), c.key]));
-
-// ---------- CSV ----------
-
-/** Separador de la cabecera: el que más aparece fuera de comillas entre ',' y ';'. */
-function detectarSeparador(texto) {
-  const fin = texto.search(/\r?\n/);
-  const cabecera = fin === -1 ? texto : texto.slice(0, fin);
-  let comas = 0; let puntoComas = 0; let enComillas = false;
-  for (const ch of cabecera) {
-    if (ch === '"') enComillas = !enComillas;
-    else if (!enComillas && ch === ',') comas += 1;
-    else if (!enComillas && ch === ';') puntoComas += 1;
-  }
-  return puntoComas > comas ? ';' : ',';
-}
-
-/** Filas de celdas (RFC 4180: comillas dobles, "" escapadas, saltos de línea dentro de comillas). */
-export function parsearCsv(texto) {
-  const t = String(texto).replace(/^﻿/, '');
-  const sep = detectarSeparador(t);
-  const filas = [];
-  let fila = []; let celda = ''; let enComillas = false;
-  for (let i = 0; i < t.length; i += 1) {
-    const ch = t[i];
-    if (enComillas) {
-      if (ch === '"' && t[i + 1] === '"') { celda += '"'; i += 1; }
-      else if (ch === '"') enComillas = false;
-      else celda += ch;
-    } else if (ch === '"') enComillas = true;
-    else if (ch === sep) { fila.push(celda); celda = ''; }
-    else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && t[i + 1] === '\n') i += 1;
-      fila.push(celda); filas.push(fila); fila = []; celda = '';
-    } else celda += ch;
-  }
-  if (celda !== '' || fila.length) { fila.push(celda); filas.push(fila); }
-  return filas;
-}
 
 // ---------- Valores ----------
 
+/** Celda → texto: números tal cual (ids, códigos), booleanos como Sí/No. */
+const aTexto = (v) => {
+  if (typeof v === 'boolean') return v ? 'Sí' : 'No';
+  return String(v ?? '').trim();
+};
+
 /**
- * '1.250.000,50' / '1250000.50' / '1250000,5' / '19%' → número; null si no se entiende.
+ * '1.250.000,50' / '1250000.50' / '1250000,5' / '19%' / 19 → número; null si no se entiende.
  * Con '.' y ',' el último es el decimal; con solo '.', grupos de 3 = miles, salvo que
- * empiece por 0 ('0.966' = 0,966: así escribe Excel el % de reteica de la lista).
+ * empiece por 0 ('0.966' = 0,966).
  */
 export function parsearNumero(s) {
+  if (typeof s === 'number') return Number.isFinite(s) ? s : null;
   let v = String(s ?? '').trim().replace(/[\s$%]/g, '');
   if (!v) return null;
   const ultPunto = v.lastIndexOf('.'); const ultComa = v.lastIndexOf(',');
@@ -101,9 +101,18 @@ export function parsearNumero(s) {
 }
 
 const diasDelMes = (y, m) => [31, (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+const p2 = (n) => String(n).padStart(2, '0');
 
-/** 'DD/MM/AAAA' (o con '-') o 'AAAA-MM-DD' → 'AAAA-MM-DD'; null si no es una fecha real. */
+/**
+ * Fecha de Excel (número de serie, como la guarda una celda con formato de fecha),
+ * 'DD/MM/AAAA' (o con '-') o 'AAAA-MM-DD' → 'AAAA-MM-DD'; null si no es una fecha real.
+ */
 export function parsearFecha(s) {
+  if (typeof s === 'number') {
+    if (!Number.isFinite(s) || s < 1) return null;
+    // Excel cuenta un 29/02/1900 que no existió: por eso la base es 1899-12-30 (serie 61 = 1900-03-01).
+    return new Date(Date.UTC(1899, 11, 30) + Math.floor(s) * 86400000).toISOString().slice(0, 10);
+  }
   const v = String(s ?? '').trim();
   let y; let m; let d;
   let r = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
@@ -114,176 +123,275 @@ export function parsearFecha(s) {
     [, d, m, y] = r.map(Number);
   }
   if (m < 1 || m > 12 || d < 1 || d > diasDelMes(y, m)) return null;
-  const p = (n) => String(n).padStart(2, '0');
-  return `${y}-${p(m)}-${p(d)}`;
+  return `${y}-${p2(m)}-${p2(d)}`;
 }
 
-/** Porcentaje permitido de un catálogo de tipos ({ '01': 19, ... }); null si no está. */
-function pctPermitido(tipos, n) {
-  return Object.values(tipos).find((p) => Math.abs(p - n) < 1e-9) ?? null;
+/** Sí/No (también x, 1, verdadero) → boolean; vacío = false; null si no se entiende. */
+export function parsearSiNo(s) {
+  if (typeof s === 'boolean') return s;
+  const v = normalizar(aTexto(s));
+  if (['', 'no', 'n', '0', 'false', 'falso'].includes(v)) return false;
+  if (['si', 's', 'x', '1', 'true', 'verdadero'].includes(v)) return true;
+  return null;
 }
-const listaPct = (tipos) => Object.values(tipos).map((p) => `${String(p).replace('.', ',')}%`).join(', ');
 
-const claveDoc = (idTercero, noDocumento) => `${String(idTercero).trim()}|${String(noDocumento).trim().toUpperCase()}`;
+/** Valor de una lista de opciones ({ value, label }) que coincide con el texto, sin importar tildes ni mayúsculas. */
+const enLista = (opciones, texto) => opciones.find((o) => normalizar(o.value) === normalizar(texto) || normalizar(o.label) === normalizar(texto))?.value ?? null;
 
-// ---------- Análisis ----------
+/** Código del tipo de impuesto con ese porcentaje ({ '01': 19, ... }); null si no está. */
+const codigoDePct = (tipos, n) => Object.keys(tipos).find((k) => Math.abs(tipos[k] - n) < 1e-9) ?? null;
+const listaPct = (tipos) => [...new Set(Object.values(tipos))].map((p) => `${String(p).replace('.', ',')}%`).join(', ');
+const listaValores = (opciones) => opciones.map((o) => o.value).join(', ');
 
-const CAMPOS_DOC = [
-  ['tipoDoc', 'Tipo de documento'], ['fecha', 'Fecha'], ['vence', 'Vence'], ['concepto', 'Concepto'], ['cCosto', 'C. costo'],
-];
+const claveDoc = (idTercero, noDocumento) => `${aTexto(idTercero)}|${aTexto(noDocumento).toUpperCase()}`;
 
-/** Lee una fila: { valores, errores } con los valores ya convertidos. */
-function leerFila(celdas, indices, nFila) {
-  const raw = Object.fromEntries(COLUMNAS_IMPORTAR.map((c) => [c.key, indices[c.key] === undefined ? '' : String(celdas[indices[c.key]] ?? '').trim()]));
+// ---------- Hojas ----------
+
+/** Busca la hoja por nombre y ubica sus columnas: { filas, indices } o { error }. */
+function prepararHoja(hojas, nombre, columnas) {
+  const hoja = hojas.find((h) => normalizar(h.nombre) === normalizar(nombre));
+  if (!hoja) return { error: `El archivo no tiene la hoja "${nombre}". Descarga la plantilla para ver el formato.` };
+  const indices = {};
+  (hoja.filas[0] ?? []).forEach((h, i) => {
+    const c = columnas.find((col) => normalizar(col.label) === normalizar(h));
+    if (c && indices[c.key] === undefined) indices[c.key] = i;
+  });
+  const faltan = columnas.filter((c) => c.req && indices[c.key] === undefined).map((c) => c.label);
+  if (faltan.length) return { error: `Faltan columnas en la hoja "${nombre}": ${faltan.join(', ')}. Descarga la plantilla para ver el formato.` };
+  return { filas: hoja.filas, indices };
+}
+
+const filaVacia = (f) => f.every((c) => aTexto(c) === '');
+
+/** Filas con datos: [{ nFila, celda(key) → valor crudo, texto(key) → string }]. */
+function filasDe({ filas, indices }) {
+  return filas.slice(1)
+    .map((celdas, i) => ({ celdas, nFila: i + 2 }))
+    .filter(({ celdas }) => !filaVacia(celdas))
+    .map(({ celdas, nFila }) => {
+      const celda = (key) => (indices[key] === undefined ? '' : celdas[indices[key]] ?? '');
+      return { nFila, celda, texto: (key) => aTexto(celda(key)) };
+    });
+}
+
+/** Lectores de una fila que acumulan sus errores con el prefijo "Hoja, fila N:". */
+function lectores(f, hoja) {
   const errores = [];
-  const err = (msg) => errores.push(`Fila ${nFila}: ${msg}`);
-
-  for (const c of COLUMNAS_IMPORTAR) if (c.req && !raw[c.key]) err(`falta ${c.label}.`);
-
-  const tercero = raw.idTercero ? buscarTercero(raw.idTercero) : null;
-  if (raw.idTercero && !tercero) err(`no existe un tercero con id ${raw.idTercero}.`);
-
-  const tipo = TIPO_DOC_OPTIONS.find((o) => normalizar(o.value) === normalizar(raw.tipoDoc));
-  if (raw.tipoDoc && !tipo) err(`Tipo de documento "${raw.tipoDoc}" no válido (${TIPO_DOC_OPTIONS.map((o) => o.label).join(' o ')}).`);
-
-  const fecha = raw.fecha ? parsearFecha(raw.fecha) : null;
-  if (raw.fecha && !fecha) err(`Fecha "${raw.fecha}" no válida (usa DD/MM/AAAA).`);
-  const vence = raw.vence ? parsearFecha(raw.vence) : null;
-  if (raw.vence && !vence) err(`Vence "${raw.vence}" no válida (usa DD/MM/AAAA).`);
-  if (fecha && vence && vence < fecha) err('Vence no puede ser anterior a la Fecha.');
-
-  const gasto = raw.codGasto ? gastoPorCodigo(raw.codGasto) : null;
-  if (raw.codGasto && !gasto) err(`no existe el código de gasto ${raw.codGasto}.`);
-
-  const neto = raw.valorNeto ? parsearNumero(raw.valorNeto) : null;
-  if (raw.valorNeto && (neto === null || neto <= 0)) err(`Valor neto "${raw.valorNeto}" debe ser un número mayor que cero.`);
-  const descuento = raw.descuento ? parsearNumero(raw.descuento) : 0;
-  if (descuento === null || descuento < 0) err(`Descuento "${raw.descuento}" no es un valor válido.`);
-  else if (neto && descuento > neto) err('el Descuento no puede superar el Valor neto.');
-
-  // Porcentajes: vacíos = los del tercero (mismos defaults que el formulario de ítem).
-  const deTercero = tercero ? { ...impuestosDeTercero(tercero.id), ...retencionesDeTercero(datosTercero(tercero.id)) } : null;
-  const pcts = {};
-  for (const [key, label, tipos, codigoTercero] of [
-    ['ivaPct', '% IVA', TIPOS_IVA, 'tipoIva'],
-    ['retefuentePct', '% Retefuente', TIPOS_RETEFUENTE, 'tipoRtfn'],
-    ['reteicaPct', '% Reteica', CAT_RETEICA, 'tipoReteica'],
-    ['reteivaPct', '% Reteiva', CAT_RETEIVA, 'tipoReteiva'],
-  ]) {
-    if (!raw[key]) { pcts[key] = deTercero ? tipos[deTercero[codigoTercero]] ?? 0 : 0; continue; }
-    const n = parsearNumero(raw[key]);
-    const p = n === null ? null : pctPermitido(tipos, n);
-    if (p === null) err(`${label} "${raw[key]}" no válido (${listaPct(tipos)}).`);
-    else pcts[key] = p;
-  }
-
+  const err = (msg) => errores.push(`${hoja}, fila ${f.nFila}: ${msg}`);
   return {
     errores,
-    valores: {
-      idTercero: raw.idTercero,
-      razonSocial: tercero?.razonSocial ?? '',
-      autRet: tercero?.autorretenedor === 'Sí',
-      tipoDoc: tipo?.value ?? raw.tipoDoc,
-      noDocumento: raw.noDocumento,
-      fecha: fecha ?? raw.fecha,
-      vence: vence ?? raw.vence,
-      concepto: raw.concepto,
-      cCosto: raw.cCosto,
-      gasto,
-      valorNeto: neto ?? 0,
-      descuento: descuento ?? 0,
-      ...pcts,
+    err,
+    lista(key, label, opciones) {
+      const t = f.texto(key);
+      if (!t) return '';
+      const v = enLista(opciones, t);
+      if (v === null) err(`${label} "${t}" no válido (${listaValores(opciones)}).`);
+      return v ?? '';
+    },
+    fecha(key, label) {
+      if (!f.texto(key)) return '';
+      const v = parsearFecha(f.celda(key));
+      if (!v) err(`${label} "${f.texto(key)}" no es una fecha válida (usa DD/MM/AAAA).`);
+      return v ?? '';
+    },
+    siNo(key, label) {
+      const v = parsearSiNo(f.celda(key));
+      if (v === null) err(`${label} "${f.texto(key)}" debe ser Sí o No.`);
+      return Boolean(v);
     },
   };
 }
 
-function construirItemImportado(v, n) {
-  return {
-    item: n,
-    codGasto: v.gasto?.codGasto ?? '',
-    gasto: v.gasto?.gasto ?? '',
-    cia: '01',
-    diferido: false,
-    cCosto: v.cCosto,
-    egrCont: v.gasto?.egrCont ?? '',
-    detalle: v.gasto?.gasto ?? '',
-    naturaleza: v.gasto?.naturaleza ?? 1,
-    valorNeto: v.valorNeto,
-    ivaPct: v.ivaPct ?? 0,
-    descuento: v.descuento,
-    retefuentePct: v.retefuentePct ?? 0,
-    retecreePct: 0,
-    reteicaPct: v.reteicaPct ?? 0,
-    reteivaPct: v.reteivaPct ?? 0,
-    sobretasaPct: 0,
-    autRet: v.autRet,
-    codDiferido: '',
-    noActivo: '',
-    noAdicion: '',
-    idTercero: v.idTercero,
-    idImportacion: 'NA',
-  };
-}
+// ---------- Encabezado ----------
 
-/**
- * Analiza el CSV contra el catálogo actual, sin modificar nada.
- * @returns {{ error: string | null, documentos: Array<{
- *   clave: string, idTercero: string, razonSocial: string, tipoDoc: string, noDocumento: string,
- *   fecha: string, vence: string, concepto: string, cCosto: string, items: object[], total: number,
- *   estado: 'nuevo' | 'duplicado' | 'error', errores: string[], numeroExistente: string | null }> }}
- */
-export function analizarImportacion(texto, existentes) {
-  const filas = parsearCsv(texto);
-  const vacia = (f) => f.every((c) => !String(c).trim());
-  if (!filas.length || vacia(filas[0])) return { error: 'El archivo está vacío.', documentos: [] };
+/** Formulario de Nuevo documento a partir de una fila de Encabezado. */
+function leerEncabezado(f) {
+  const { errores, err, lista, fecha, siNo } = lectores(f, HOJA_ENCABEZADO);
+  for (const c of COLUMNAS_ENCABEZADO) if (c.req && !f.texto(c.key)) err(`falta ${c.label}.`);
 
-  const indices = {};
-  filas[0].forEach((h, i) => {
-    const key = COLUMNA_POR_NOMBRE[normalizar(h)];
-    if (key && indices[key] === undefined) indices[key] = i;
-  });
-  const faltan = COLUMNAS_IMPORTAR.filter((c) => c.req && indices[c.key] === undefined).map((c) => c.label);
-  if (faltan.length) {
-    return { error: `Faltan columnas en la cabecera: ${faltan.join(', ')}. Descarga la plantilla para ver el formato.`, documentos: [] };
+  const idTercero = f.texto('idTercero');
+  if (idTercero && !buscarTercero(idTercero)) err(`no existe un tercero con id ${idTercero}.`);
+  const idTerceroRtn = f.texto('idTerceroRtn');
+  if (idTerceroRtn && !buscarTercero(idTerceroRtn)) err(`Id tercero Rtn.: no existe un tercero con id ${idTerceroRtn}.`);
+
+  const fechaReg = fecha('fecha', 'Fecha');
+  const inicioDepreciacion = fecha('inicioDepreciacion', 'Inicio depreciación');
+  const fechaDoc = fecha('fechaDoc', 'Fecha doc.');
+  const vence = fecha('vence', 'Fecha vence');
+  if (fechaDoc && vence && vence < fechaDoc) err('Fecha vence no puede ser anterior a Fecha doc.');
+  if (fechaReg && inicioDepreciacion && inicioDepreciacion < fechaReg) err('Inicio depreciación no puede ser anterior a Fecha.');
+
+  let retecree = '0';
+  if (f.texto('retecree')) {
+    const n = parsearNumero(f.celda('retecree'));
+    if (n === null || n < 0 || n > 100) err(`% retecree "${f.texto('retecree')}" debe estar entre 0 y 100.`);
+    else retecree = String(n);
   }
 
+  let form = aplicarTercero(formularioInicial(fechaReg), idTercero);
+  if (idTerceroRtn) form = aplicarTerceroRtn(form, idTerceroRtn);
+  form = {
+    ...form,
+    idSede: lista('idSede', 'Id sede', SEDE_FORM_OPTIONS),
+    cCosto: f.texto('cCosto'),
+    fecha: fechaReg,
+    inicioDepreciacion,
+    concepto: lista('concepto', 'Concepto', CONCEPTO_OPTIONS),
+    referencia: f.texto('referencia'),
+    cuenta: lista('cuenta', 'Cuenta', CUENTA_OPTIONS),
+    retecree,
+    tipoDoc: lista('tipoDoc', 'Tipo de documento', TIPO_DOC_OPTIONS),
+    noDocumento: f.texto('noDocumento'),
+    fechaDoc,
+    vence,
+    pagoElectronico: siNo('pagoElectronico', 'Pago electrónico'),
+    observaciones: f.texto('observaciones'),
+  };
+  return { form, errores };
+}
+
+// ---------- Detalle ----------
+
+const PCTS = [
+  ['ivaPct', '% IVA', TIPOS_IVA, 'tipoIva'],
+  ['retefuentePct', '% Retefuente', TIPOS_RETEFUENTE, 'tipoRtfn'],
+  ['reteicaPct', '% Reteica', CAT_RETEICA, 'tipoReteica'],
+  ['reteivaPct', '% Reteiva', CAT_RETEIVA, 'tipoReteiva'],
+];
+
+/** Formulario de Agregar ítem a partir de una fila de Detalle. `doc`: formulario de su documento. */
+function leerItem(f, doc) {
+  const { errores, err, lista, siNo } = lectores(f, HOJA_DETALLE);
+  for (const c of COLUMNAS_DETALLE) if (c.req && !f.texto(c.key)) err(`falta ${c.label}.`);
+
+  let form = itemInicial({ idTercero: doc.idTercero, sede: doc.idSede, cCosto: f.texto('cCosto') });
+  const idTerceroItem = f.texto('idTerceroItem');
+  if (idTerceroItem) {
+    if (!buscarTercero(idTerceroItem)) err(`Id tercero ítem: no existe un tercero con id ${idTerceroItem}.`);
+    else form = aplicarTerceroItem(form, idTerceroItem);
+  }
+
+  const codGasto = f.texto('codGasto');
+  if (codGasto && !gastoPorCodigo(codGasto)) err(`no existe el Código gasto ${codGasto} (${GASTOS.map((g) => g.codGasto).join(', ')}).`);
+
+  const esDiferido = siNo('esDiferido', 'Es diferido');
+  const codDiferido = lista('codDiferido', 'Código diferido', CODIGOS_DIFERIDO);
+  if (esDiferido && !f.texto('codDiferido')) err('falta Código diferido (Es diferido = Sí).');
+  const manejoActivoFijo = siNo('manejoActivoFijo', 'Manejo activo fijo');
+  const noActivo = lista('noActivo', 'No. activo', ACTIVOS);
+  if (manejoActivoFijo && !f.texto('noActivo')) err('falta No. activo (Manejo activo fijo = Sí).');
+  const noAdicion = lista('noAdicion', 'No. adición', ADICIONES);
+  const idImportacion = lista('idImportacion', 'Id importación', IMPORTACIONES) || 'NA';
+
+  const neto = f.texto('valorNeto') ? parsearNumero(f.celda('valorNeto')) : null;
+  if (f.texto('valorNeto') && (neto === null || neto <= 0)) err(`Valor neto "${f.texto('valorNeto')}" debe ser un número mayor que cero.`);
+  const descuento = f.texto('descuento') ? parsearNumero(f.celda('descuento')) : 0;
+  if (descuento === null || descuento < 0) err(`Descuento "${f.texto('descuento')}" no es un valor válido.`);
+  else if (neto && descuento > neto) err('el Descuento no puede superar el Valor neto.');
+
+  // Porcentajes: vacíos = los del tercero (ya vienen en el formulario inicial).
+  const tipos = {};
+  for (const [key, label, catalogo, campo] of PCTS) {
+    if (!f.texto(key)) continue;
+    const n = parsearNumero(f.celda(key));
+    const codigo = n === null ? null : codigoDePct(catalogo, n);
+    if (codigo === null) err(`${label} "${f.texto(key)}" no válido (${listaPct(catalogo)}).`);
+    else tipos[campo] = codigo;
+  }
+
+  form = {
+    ...form,
+    cCosto: f.texto('cCosto'),
+    codGasto,
+    esDiferido,
+    codDiferido,
+    manejoActivoFijo,
+    noActivo,
+    noAdicion,
+    idImportacion,
+    valorNeto: neto ? String(neto) : '',
+    descuento: descuento ? String(descuento) : '',
+    ...tipos,
+  };
+  return { form, errores };
+}
+
+// ---------- Análisis ----------
+
+/**
+ * Analiza las hojas del libro (salida de leerXlsx) contra el catálogo actual, sin modificar nada.
+ * @param {Array<{ nombre: string, filas: unknown[][] }>} hojas
+ * @param {Array<{ numero: string, idTercero: string, noDocumento: string }>} existentes
+ * @returns {{ error: string | null, documentos: Array<{
+ *   clave: string, idTercero: string, razonSocial: string, tipoDoc: string, noDocumento: string,
+ *   fecha: string, vence: string, form: object | null, nItems: number, items: object[], total: number,
+ *   estado: 'nuevo' | 'duplicado' | 'error', errores: string[], numeroExistente: string | null }> }}
+ */
+export function analizarImportacion(hojas, existentes) {
+  const enc = prepararHoja(hojas, HOJA_ENCABEZADO, COLUMNAS_ENCABEZADO);
+  if (enc.error) return { error: enc.error, documentos: [] };
+  const det = prepararHoja(hojas, HOJA_DETALLE, COLUMNAS_DETALLE);
+  if (det.error) return { error: det.error, documentos: [] };
+
+  const filasEnc = filasDe(enc);
+  if (!filasEnc.length) return { error: `La hoja "${HOJA_ENCABEZADO}" no tiene documentos.`, documentos: [] };
+
   const porClave = new Map();
-  const existentesPorClave = new Map(existentes.map((d) => [claveDoc(d.idTercero, d.noDocumento), d.numero]));
-
-  filas.slice(1).forEach((celdas, i) => {
-    if (vacia(celdas)) return;
-    const nFila = i + 2;
-    const { valores: v, errores } = leerFila(celdas, indices, nFila);
-    const clave = claveDoc(v.idTercero, v.noDocumento);
-    let doc = porClave.get(clave);
-    if (!doc) {
-      doc = {
-        clave, idTercero: v.idTercero, razonSocial: v.razonSocial, tipoDoc: v.tipoDoc, noDocumento: v.noDocumento,
-        fecha: v.fecha, vence: v.vence, concepto: v.concepto, cCosto: v.cCosto,
-        filaInicial: nFila, filasItems: [], errores: [],
-      };
-      porClave.set(clave, doc);
+  for (const f of filasEnc) {
+    const { form, errores } = leerEncabezado(f);
+    const clave = claveDoc(form.idTercero, form.noDocumento);
+    const previo = porClave.get(clave);
+    if (previo) {
+      previo.errores.push(`${HOJA_ENCABEZADO}, fila ${f.nFila}: el documento ${form.noDocumento} de este tercero ya está en la fila ${previo.nFila}.`);
     } else {
-      // Los datos del encabezado deben coincidir en todas las filas del mismo documento.
-      for (const [key, label] of CAMPOS_DOC) {
-        if (normalizar(v[key]) !== normalizar(doc[key])) {
-          errores.push(`Fila ${nFila}: ${label} distinto al de la fila ${doc.filaInicial} (mismo documento).`);
-        }
-      }
+      porClave.set(clave, { clave, nFila: f.nFila, form, errores, items: [] });
     }
+  }
+
+  for (const f of filasDe(det)) {
+    const idTercero = f.texto('idTercero');
+    const noDocumento = f.texto('noDocumento');
+    const clave = claveDoc(idTercero, noDocumento);
+    let doc = porClave.get(clave);
+    if (!doc?.form) {
+      // Ítem sin documento: se muestra como un documento con error para que se vea en la vista previa.
+      if (!doc) {
+        doc = { clave, form: null, idTercero, noDocumento, errores: [], items: [] };
+        porClave.set(clave, doc);
+      }
+      doc.errores.push(`${HOJA_DETALLE}, fila ${f.nFila}: no hay un documento con Id tercero ${idTercero || '—'} y N° documento ${noDocumento || '—'} en la hoja ${HOJA_ENCABEZADO}.`);
+      continue;
+    }
+    const { form, errores } = leerItem(f, doc.form);
     doc.errores.push(...errores);
-    doc.filasItems.push(v);
-  });
+    doc.items.push(form);
+  }
 
-  if (!porClave.size) return { error: 'El archivo no tiene filas de datos.', documentos: [] };
-
-  const documentos = [...porClave.values()].map(({ filaInicial, filasItems, ...d }) => {
-    const items = filasItems.map((v, i) => construirItemImportado(v, i + 1));
+  const existentesPorClave = new Map(existentes.map((d) => [claveDoc(d.idTercero, d.noDocumento), d.numero]));
+  const documentos = [...porClave.values()].map((d) => {
+    if (d.form && !d.items.length) d.errores.push(`${HOJA_ENCABEZADO}, fila ${d.nFila}: el documento no tiene ítems en la hoja ${HOJA_DETALLE}.`);
+    const conErrores = d.errores.length > 0;
+    const items = conErrores ? [] : d.items.map((form, i) => construirItem(form, i + 1));
     const numeroExistente = existentesPorClave.get(d.clave) ?? null;
     let estado = 'nuevo';
-    if (d.errores.length) estado = 'error';
+    if (conErrores) estado = 'error';
     else if (numeroExistente) estado = 'duplicado';
-    return { ...d, items, total: calcularTotales(items).total, estado, numeroExistente };
+    return {
+      clave: d.clave,
+      idTercero: d.form?.idTercero ?? d.idTercero,
+      razonSocial: d.form?.razonSocial ?? '',
+      tipoDoc: d.form?.tipoDoc ?? '',
+      noDocumento: d.form?.noDocumento ?? d.noDocumento,
+      fecha: d.form?.fechaDoc ?? '',
+      vence: d.form?.vence ?? '',
+      form: d.form,
+      nItems: d.items.length,
+      items,
+      total: calcularTotales(items).total,
+      estado,
+      errores: d.errores,
+      numeroExistente,
+    };
   });
   return { error: null, documentos };
 }
@@ -294,54 +402,6 @@ export function construirImportados(documentos, existentes) {
   return documentos.filter((d) => d.estado === 'nuevo').map((d) => {
     const numero = String(siguiente).padStart(10, '0');
     siguiente += 1;
-    return {
-      numero,
-      fecha: d.fecha,
-      cia: '01',
-      sede: '01',
-      cCosto: d.cCosto,
-      idTercero: d.idTercero,
-      razonSocial: d.razonSocial,
-      anticipos: [],
-      tipoDoc: d.tipoDoc,
-      noDocumento: d.noDocumento,
-      fechaDoc: d.fecha,
-      retecree: '0',
-      vence: d.vence,
-      concepto: d.concepto,
-      estado: 'borrador',
-      pagoElectronico: false,
-      conDocEquivalente: false,
-      items: d.items.map((it) => ({ ...it })),
-      comprobantes: [],
-      cajaMenor: [],
-      referencia: '',
-      cuenta: '',
-      inicioDepreciacion: '',
-      idTerceroRtn: d.idTercero,
-      razonSocialRtn: d.razonSocial,
-      observaciones: '',
-    };
+    return { ...construirDocumento(d.form, numero), items: d.items.map((it) => ({ ...it })) };
   });
 }
-
-// ---------- Plantilla ----------
-
-const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-const fechaCsv = (iso) => iso.split('-').reverse().join('/');
-
-/** Plantilla CSV (con BOM, mismo formato que Exportar) con 3 ítems de ejemplo en 2 documentos. */
-export function plantillaCsv(hoy) {
-  const fecha = fechaCsv(hoy);
-  const vence = fechaCsv(sumarDias(hoy, 30));
-  const insumos = GASTOS.find((g) => g.codGasto === '1010201');
-  const papeleria = GASTOS.find((g) => g.codGasto === '1020301');
-  const filas = [
-    ['900123456', 'Factura', 'FE-50001', fecha, vence, 'Compra de insumos médicos', '01', insumos.codGasto, formatMoneda(1250000), '19', '', '2,5', '', ''],
-    ['900123456', 'Factura', 'FE-50001', fecha, vence, 'Compra de insumos médicos', '01', insumos.codGasto, formatMoneda(480000), '19', formatMoneda(20000), '2,5', '', ''],
-    ['830045678', 'Factura', 'PS-3400', fecha, vence, 'Papelería y útiles', '01', papeleria.codGasto, formatMoneda(320000), '', '', '', '', ''],
-  ];
-  return `﻿${[COLUMNAS_IMPORTAR.map((c) => c.label), ...filas].map((f) => f.map(esc).join(',')).join('\r\n')}`;
-}
-
-export const NOMBRE_PLANTILLA = 'plantilla-documentos-por-pagar.csv';
