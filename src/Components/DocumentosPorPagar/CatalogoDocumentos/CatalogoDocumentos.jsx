@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LuDownload, LuPlus } from 'react-icons/lu';
+import { LuDownload, LuPlus, LuUpload } from 'react-icons/lu';
 import './CatalogoDocumentos.css';
 import Button from '@/Components/Button/Button';
 import SplitPane from '@/Components/SplitPane/SplitPane';
@@ -16,6 +16,7 @@ import DescartarDocumentoModal from '../DescartarDocumentoModal/DescartarDocumen
 import ConfirmarEliminarItemModal from '../ConfirmarEliminarItemModal/ConfirmarEliminarItemModal';
 import ContabilizarDocumentoModal from '../ContabilizarDocumentoModal/ContabilizarDocumentoModal';
 import ImpresionDocumentosModal from '../ImpresionDocumentosModal/ImpresionDocumentosModal';
+import ImportarDocumentosModal from '../ImportarDocumentosModal/ImportarDocumentosModal';
 import { contabilizarDocumento, esImprimible, soloDigitos } from '@/hooks/DocumentosPorPagar/impresion';
 import { quitarItem, reemplazarItem } from '@/hooks/DocumentosPorPagar/itemDocumento';
 import { DOCUMENTOS } from '@/hooks/DocumentosPorPagar/mockCatalogo';
@@ -68,6 +69,7 @@ export default function CatalogoDocumentos({ seccion }) {
   // Borradores creados en esta sesión (sin backend: viven solo en memoria).
   const [creados, setCreados] = useState([]);
   const [nuevoAbierto, setNuevoAbierto] = useState(false);
+  const [importarAbierto, setImportarAbierto] = useState(false);
   // Borradores editados en esta sesión, por número (reemplazan al original).
   const [editados, setEditados] = useState({});
   const [editarNumero, setEditarNumero] = useState(null);
@@ -195,6 +197,16 @@ export default function CatalogoDocumentos({ seccion }) {
     toast(`Documento ${nuevo.numero} guardado como borrador.`);
   }
 
+  // Borradores importados desde CSV: quedan primero en la lista, sin filtros.
+  function handleImportar(nuevos) {
+    setCreados((c) => [...nuevos, ...c]);
+    setFiltros(FILTROS_INICIALES);
+    setPage(1);
+    setSeleccionadoId(nuevos[0]?.numero ?? null);
+    setImportarAbierto(false);
+    toast(nuevos.length === 1 ? 'Se importó 1 documento como borrador.' : `Se importaron ${nuevos.length} documentos como borrador.`);
+  }
+
   function handleGuardarEdicion(form) {
     if (borrador?.numero === editarDoc.numero) setBorrador(actualizarDocumento(borrador, form));
     else setEditados((m) => ({ ...m, [editarDoc.numero]: actualizarDocumento(editarDoc, form) }));
@@ -284,6 +296,9 @@ export default function CatalogoDocumentos({ seccion }) {
           <p>{seccion.description}</p>
         </div>
         <div className="dpp-page-head-actions">
+          <Button variant="secondary" icon={LuUpload} onClick={() => setImportarAbierto(true)}>
+            Importar
+          </Button>
           <Button variant="secondary" icon={LuDownload} onClick={handleExportar} disabled={documentos.length === 0}>
             Exportar
           </Button>
@@ -336,6 +351,15 @@ export default function CatalogoDocumentos({ seccion }) {
           descripcion={`El documento ${borrador.numero} tiene cambios sin guardar. Si cierras, se perderán.`}
           onSeguir={() => setConfirmarCierre(false)}
           onDescartar={descartarBorrador}
+        />
+      )}
+
+      {importarAbierto && (
+        <ImportarDocumentosModal
+          existentes={todos}
+          hoy={hoy}
+          onClose={() => setImportarAbierto(false)}
+          onImportar={handleImportar}
         />
       )}
 

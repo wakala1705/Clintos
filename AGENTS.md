@@ -1123,6 +1123,14 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
 - **Exportar**: CSV (`exportar.js`, con tests) de los documentos filtrados, todas
   las páginas y todas las columnas (también las opcionales ocultas). Mismo formato
   que el resto del proyecto: UTF-8 con BOM, coma y todo entre comillas.
+- **Importar** (`ImportarDocumentosModal` + `importar.js`, con tests): CSV con
+  **una fila por ítem**; las filas con el mismo Id tercero + N° documento forman
+  un documento, que entra como **borrador** con el total calculado por
+  `calculos.js`. Plantilla descargable desde el modal. Acepta `,` o `;`,
+  columnas en cualquier orden y números `1.250.000,50`/`1250000.50`. % de
+  IVA/retenciones vacíos = los del tercero; si vienen, deben ser del catálogo.
+  Vista previa antes de confirmar: un documento que ya existe (mismo tercero y
+  N° documento) o con algún error **se omite**; nunca se pisa el catálogo.
 - **Topbar**: `pickers={false}` — Sede/Área funcional son del módulo asistencial.
 - **Datos**: `mockCatalogo.js` (en memoria). "Hoy" se fija una vez al montar
   (`hoyISO`) para "Solo del día" y vencidos; `filtros.js` no usa `Date`.

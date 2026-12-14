@@ -20,6 +20,12 @@ export function diasEntre(desde, hasta) {
   return Math.round((utc(hasta) - utc(desde)) / 86400000);
 }
 
+/** 'YYYY-MM-DD' + n días → 'YYYY-MM-DD' (vía UTC: sin horario de verano). */
+export function sumarDias(iso, n) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
 /**
  * Vencimiento relativo a hoy, para la línea bajo la fecha de "Vence":
  * "Vence hoy", "Vence mañana", "En 17 días", "Venció ayer", "Vencido hace 4 días".
