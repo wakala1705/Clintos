@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LuPencil, LuPlus, LuPrinter } from 'react-icons/lu';
+import { LuPlus } from 'react-icons/lu';
 import './PagosCuentasPorPagar.css';
 import Button from '@/Components/Button/Button';
 import SplitPane from '@/Components/SplitPane/SplitPane';
@@ -15,12 +15,12 @@ import DetalleDocPagarModal from '../DetalleDocPagarModal/DetalleDocPagarModal';
 import ConfirmarDescartarCambiosModal from '../ConfirmarDescartarCambiosModal/ConfirmarDescartarCambiosModal';
 import ConfirmarEliminarDetalleModal from '../ConfirmarEliminarDetalleModal/ConfirmarEliminarDetalleModal';
 import ImpresionComprobantesModal from '../ImpresionComprobantesModal/ImpresionComprobantesModal';
+import ConfirmarContabilizarModal from '../ConfirmarContabilizarModal/ConfirmarContabilizarModal';
 import { COMPROBANTES } from '@/hooks/ComprobantesEgreso/mockComprobantes';
 import {
   ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, filtrarComprobantes,
 } from '@/hooks/ComprobantesEgreso/filtros';
 import { eliminarFilaDetalle } from '@/hooks/ComprobantesEgreso/eliminarDetalle';
-import { admiteCambios, motivoSinCambios } from '@/hooks/ComprobantesEgreso/estados';
 import { contabilizar, soloDigitos } from '@/hooks/ComprobantesEgreso/impresion';
 import {
   FORMULARIO_VACIO, agregarFilaDocPagar, claveDoc, formularioDesdeFila, reemplazarFilaDocPagar,
@@ -51,7 +51,7 @@ const ACCION_TOAST = {
 // ocupa todo y "Ver detalle" / click en la fila abre un modal) y "dividida" (lista
 // arriba y detalle del seleccionado abajo, con divisor arrastrable). En ambos la
 // página no scrollea: cada panel maneja su propio scroll. Solo lectura (datos en
-// memoria); Nuevo / Editar / Imprimir son placeholders con aviso.
+// memoria). Imprimir / Editar viven en el menú de cada fila y en el detalle.
 export default function PagosCuentasPorPagar({ seccion }) {
   const [filtros, setFiltros] = useState(FILTROS_INICIALES);
   const [page, setPage] = useState(1);
@@ -126,8 +126,6 @@ export default function PagosCuentasPorPagar({ seccion }) {
     toast(`Comprobante ${borrador.numero} guardado.`);
     setBorrador(null);
   }
-  // Los botones del encabezado actúan sobre el seleccionado: solo existe en el modo dividido.
-  const activo = dividida ? seleccionado : null;
 
   // En lista, seleccionar = abrir el detalle en un modal; en dividida, mostrarlo abajo.
   function handleSeleccionar(numero) {
@@ -168,6 +166,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
   // `detalle` = { tab, fila } en las acciones por fila del detalle.
   function handleAccion(accion, c, detalle) {
     if (accion === 'imprimir') setImprimir(c);
+    else if (accion === 'contabilizar') setContabilizarNum(c.numero);
     else if (accion === 'editar') setEditando(c);
     else if (accion === 'eliminarDetalle') setEliminar({ comprobante: c, ...detalle });
     else if (accion === 'nuevoDetalle') setFormDetalle({ comprobante: c, item: null, inicial: FORMULARIO_VACIO });
@@ -177,6 +176,18 @@ export default function PagosCuentasPorPagar({ seccion }) {
       const fila = c[origen].find((f) => f.item === itemOrigen);
       setFormDetalle({ comprobante: c, item: fila.item, inicial: formularioDesdeFila(fila, origen) });
     } else toast(ACCION_TOAST[accion](c, detalle));
+  }
+  // Contabilizar pide confirmación primero (el cambio de estado es definitivo). Se contabiliza
+  // lo que se ve: si es el del modal de detalle, incluye sus cambios sin guardar.
+  const [contabilizarNum, setContabilizarNum] = useState(null);
+  const porContabilizar = contabilizarNum
+    ? (borrador?.numero === contabilizarNum ? borrador : todos.find((c) => c.numero === contabilizarNum) ?? null)
+    : null;
+  function confirmarContabilizar(c) {
+    setEditados((e) => ({ ...e, [c.numero]: contabilizar(c) }));
+    setContabilizarNum(null);
+    if (borrador?.numero === c.numero) setBorrador(null);
+    toast(`Comprobante ${c.numero} contabilizado.`);
   }
   // Quita la fila del comprobante; los totales salen de calcularTotales y se recalculan solos.
   function confirmarEliminar() {
@@ -251,12 +262,6 @@ export default function PagosCuentasPorPagar({ seccion }) {
           <p>{seccion.description}</p>
         </div>
         <div className="ce-page-head-actions">
-          <Button variant="secondary" icon={LuPrinter} disabled={!activo} title={activo ? undefined : 'Selecciona un comprobante en la vista dividida'} onClick={() => handleAccion('imprimir', activo)}>
-            Imprimir
-          </Button>
-          <Button variant="secondary" icon={LuPencil} disabled={!activo || !admiteCambios(activo)} title={activo ? motivoSinCambios(activo) : 'Selecciona un comprobante en la vista dividida'} onClick={() => handleAccion('editar', activo)}>
-            Editar
-          </Button>
           <Button icon={LuPlus} onClick={abrirNuevo}>
             Nuevo
           </Button>
@@ -317,6 +322,13 @@ export default function PagosCuentasPorPagar({ seccion }) {
         fila={eliminar?.fila}
         onConfirm={confirmarEliminar}
         onClose={() => setEliminar(null)}
+      />
+
+      <ConfirmarContabilizarModal
+        comprobante={porContabilizar}
+        sucio={borradorSucio && borrador?.numero === contabilizarNum}
+        onConfirm={confirmarContabilizar}
+        onClose={() => setContabilizarNum(null)}
       />
 
       {imprimir && (

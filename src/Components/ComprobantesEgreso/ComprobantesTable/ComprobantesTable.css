@@ -7,6 +7,27 @@
 
 .ce-th-acciones{width:1%;}
 .ce-td-acciones{text-align:right;white-space:nowrap;}
+/* Acciones fijas a la derecha: no se pierden con el scroll horizontal (mismo patrón que
+   DetalleGrid). La celda necesita fondo propio y lo toma del estado de la fila. */
+.ce-comp-table thead th.ce-th-acciones{
+  position:sticky;right:0;z-index:calc(var(--z-sticky) + 1);
+  background:var(--table-header-bg);box-shadow:inset 1px 0 0 var(--border);
+}
+.ce-comp-table tbody td.ce-td-acciones{
+  position:sticky;right:0;background:var(--surface);box-shadow:inset 1px 0 0 var(--border);
+}
+.ce-comp-table tbody tr:hover td.ce-td-acciones{background:var(--bg);}
+/* --primary-50 es translúcido en tema oscuro: se pinta sobre --surface para que no se
+   transparente lo que pasa por debajo al hacer scroll. */
+.ce-comp-table tbody tr.selected td.ce-td-acciones{
+  background:linear-gradient(var(--primary-50),var(--primary-50)),var(--surface);
+}
+/* "Ver detalle" (ojo) + menú "⋯": mismo tamaño que el botón del DropdownMenu. */
+.ce-row-actions{display:inline-flex;align-items:center;gap:2px;}
+.ce-row-action-btn{width:var(--dropdown-trigger-size);height:var(--dropdown-trigger-size);border-radius:var(--dropdown-trigger-radius);display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;background:transparent;color:var(--ink-500);cursor:pointer;transition:background .15s, color .15s;}
+.ce-row-action-btn:hover{background:var(--gray-bg);color:var(--ink-900);}
+.ce-row-action-btn:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+.ce-row-action-icon{width:var(--dropdown-trigger-icon-size);height:var(--dropdown-trigger-icon-size);}
 
 /* La razón social es el dato más largo y el que más se necesita leer completo. */
 .ce-comp-table .ce-ellipsis.ce-tercero{max-width:300px;}

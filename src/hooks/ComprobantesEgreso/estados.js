@@ -11,3 +11,19 @@ export function motivoSinCambios(comprobante) {
   if (comprobante.estado === 'contabilizado') return 'Un comprobante contabilizado no admite cambios';
   return undefined;
 }
+
+/** Filas de detalle del comprobante, sumando todas sus pestañas. */
+export function cantidadDetalles(c) {
+  return c.liquidaciones.length + c.docsPorPagar.length + c.facturas.length
+    + c.detalleDocs.length + c.pagosTerceros.length;
+}
+
+/**
+ * Por qué no se puede contabilizar (para el `title` del botón deshabilitado); undefined si se
+ * puede: tiene que estar activo y tener al menos un detalle.
+ */
+export function motivoNoContabilizable(c) {
+  if (!admiteCambios(c)) return 'El comprobante ya está contabilizado';
+  if (cantidadDetalles(c) === 0) return 'Agrega al menos un detalle para contabilizar';
+  return undefined;
+}

@@ -2,6 +2,7 @@ import { LuEye, LuPencil, LuPrinter, LuSearchX } from 'react-icons/lu';
 import './ComprobantesTable.css';
 import Badge from '@/Components/Badge/Badge';
 import DropdownMenu from '@/Components/DropdownMenu/DropdownMenu';
+import Tooltip from '@/Components/Tooltip/Tooltip';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import { ESTADO_LABEL, ESTADO_TONE } from '@/hooks/ComprobantesEgreso/mockComprobantes';
 import { calcularTotales } from '@/hooks/ComprobantesEgreso/totales';
@@ -50,7 +51,6 @@ export default function ComprobantesTable({
             const seleccionado = c.numero === seleccionadoId;
             const sinCambios = !admiteCambios(c);
             const items = [
-              { id: 'ver', label: 'Ver detalle', icon: LuEye, onSelect: () => onSeleccionar(c.numero) },
               { id: 'imprimir', label: 'Imprimir', icon: LuPrinter, onSelect: () => onAccion('imprimir', c) },
               { id: 'editar', label: 'Editar', icon: LuPencil, disabled: sinCambios, onSelect: () => onAccion('editar', c) },
             ];
@@ -84,7 +84,19 @@ export default function ComprobantesTable({
                 <td>{c.apertura}</td>
                 <td className="ce-num">{c.controlCP}</td>
                 <td className="ce-td-acciones" onClick={(e) => e.stopPropagation()}>
-                  <DropdownMenu label={`Más acciones para el comprobante ${c.numero}`} items={items} />
+                  <div className="ce-row-actions">
+                    <Tooltip content="Ver detalle">
+                      <button
+                        type="button"
+                        className="ce-row-action-btn"
+                        aria-label={`Ver detalle del comprobante ${c.numero}`}
+                        onClick={() => onSeleccionar(c.numero)}
+                      >
+                        <LuEye className="ce-row-action-icon" aria-hidden="true" />
+                      </button>
+                    </Tooltip>
+                    <DropdownMenu label={`Más acciones para el comprobante ${c.numero}`} items={items} />
+                  </div>
                 </td>
               </tr>
             );

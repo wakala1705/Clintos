@@ -10,11 +10,15 @@ import CatalogoAseguradorasModal from '@/Components/CatalogoAseguradorasModal/Ca
 import DatePicker from '@/Components/DatePicker/DatePicker';
 import FormSelect from '@/Components/FormSelect/FormSelect';
 import DescartarDocumentoModal from '@/Components/DocumentosPorPagar/DescartarDocumentoModal/DescartarDocumentoModal';
+import ElegirAperturaCajaModal from '../ElegirAperturaCajaModal/ElegirAperturaCajaModal';
+import AreaFuncionalPickerModal from '@/Components/AreaFuncionalPickerModal/AreaFuncionalPickerModal';
+import { AREAS_FUNCIONALES_CATALOGO } from '@/hooks/AreaFuncional/areaFuncional';
 import {
   CONCEPTO_OPTIONS, CUENTA_OPTIONS, DEPENDENCIA_OPTIONS, PAGO_ELECTRONICO_OPTIONS, SEDE_FORM_OPTIONS,
   TIPO_OPERACION_OPTIONS, aplicarPostfechado, aplicarTercero, aplicarTerceroContable, datosCuenta,
   formularioDesdeComprobante, formularioInicial, validarFormulario,
 } from '@/hooks/ComprobantesEgreso/nuevoComprobante';
+import { transaccionDeApertura } from '@/hooks/ComprobantesEgreso/aperturasCaja';
 import { ESTADO_LABEL } from '@/hooks/ComprobantesEgreso/mockComprobantes';
 
 const PASOS = [
@@ -52,8 +56,6 @@ function BotonBuscar({ label, onClick }) {
 // Con `comprobante` el mismo formulario abre en modo edición, precargado.
 export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, onClose, onGuardar, onAviso }) {
   const edicion = !!comprobante;
-  // Lo que aún no tiene catálogo propio: la lupa avisa en vez de no hacer nada.
-  const buscador = (nombre) => () => onAviso?.(`Buscador de ${nombre} (próxima iteración).`);
 
   const [inicial] = useState(() => (comprobante ? formularioDesdeComprobante(comprobante, hoy, hora) : formularioInicial(hoy, hora)));
   const [form, setForm] = useState(inicial);
@@ -62,12 +64,15 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
   const [saliendo, setSaliendo] = useState(false);
   // Qué campo de tercero abrió el selector: 'tercero' | 'contable' | null.
   const [buscandoTercero, setBuscandoTercero] = useState(null);
+  const [buscandoApertura, setBuscandoApertura] = useState(false);
+  const [buscandoCCosto, setBuscandoCCosto] = useState(false);
   const formRef = useRef(null);
 
   const errores = validarFormulario(form);
   const sucio = JSON.stringify(form) !== JSON.stringify(inicial);
   const cuenta = datosCuenta(form.ctaDesembolso);
   const destino = datosCuenta(form.cntDestino);
+  const centroCosto = AREAS_FUNCIONALES_CATALOGO.find((a) => a.id === form.cCosto.trim()) ?? null;
   const paso = PASOS.findIndex((x) => x.value === tab);
   const ultimo = paso === PASOS.length - 1;
   const claves = Object.keys(errores);
@@ -89,7 +94,7 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
     function handleKeyDown(e) {
       if (e.key !== 'Escape' || saliendo) return;
       // Si hay un dropdown/calendario/catálogo abierto, Escape es suyo.
-      if (document.querySelector('.form-select-dropdown, .dp-panel, .cam-overlay')) return;
+      if (document.querySelector('.form-select-dropdown, .dp-panel, .cam-overlay, .ac-overlay, .afp-overlay')) return;
       if (sucio) setSaliendo(true);
       else onClose();
     }
@@ -148,7 +153,7 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
             <input className="cf-input cf-input-pref" value={form.prefijoTrans} maxLength={3} aria-label="Prefijo de la transacción" onChange={(e) => set({ prefijoTrans: e.target.value })} />
             <div className="cf-input-wrap">
               <input id="cf-trans" className="cf-input" value={form.idTrans} onChange={(e) => set({ idTrans: e.target.value })} />
-              <BotonBuscar label="Buscar transacción" onClick={buscador('transacciones')} />
+              <BotonBuscar label="Buscar transacción" onClick={() => setBuscandoApertura(true)} />
             </div>
           </div>
         </Campo>
@@ -158,19 +163,26 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
         </Campo>
 
         <Campo id="cf-ccosto" label="Centro de costo" span={6} requerido error={err('cCosto')}>
-          <div className="cf-group">
-            <input className="cf-input cf-input-cia" value={form.cia} readOnly aria-label="Compañía" tabIndex={-1} />
-            <div className="cf-input-wrap">
-              <input
-                id="cf-ccosto"
-                className="cf-input"
-                value={form.cCosto}
-                maxLength={10}
-                aria-invalid={!!err('cCosto')}
-                onChange={(e) => set({ cCosto: e.target.value })}
-              />
-              <BotonBuscar label="Buscar centro de costo" onClick={buscador('centros de costo')} />
-            </div>
+          {/* Se elige solo desde el selector (el mismo de Documentos por pagar): muestra
+              "ID - Descripción", guarda el ID. */}
+          <div className="cf-input-wrap">
+            <input
+              id="cf-ccosto"
+              className="cf-input cf-input-picker"
+              value={centroCosto ? `${centroCosto.id} - ${centroCosto.descripcion}` : form.cCosto}
+              placeholder="Selecciona un centro de costo"
+              readOnly
+              aria-haspopup="dialog"
+              aria-invalid={!!err('cCosto')}
+              onClick={() => setBuscandoCCosto(true)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setBuscandoCCosto(true);
+                }
+              }}
+            />
+            <BotonBuscar label="Buscar centro de costo" onClick={() => setBuscandoCCosto(true)} />
           </div>
         </Campo>
 
@@ -450,6 +462,23 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
           <CatalogoAseguradorasModal
             onClose={() => setBuscandoTercero(null)}
             onSelect={(id) => setForm((f) => (buscandoTercero === 'contable' ? aplicarTerceroContable(f, id) : aplicarTercero(f, id)))}
+          />
+        )}
+
+        {buscandoApertura && (
+          <ElegirAperturaCajaModal
+            onClose={() => setBuscandoApertura(false)}
+            onSelect={(a) => { set(transaccionDeApertura(a)); setBuscandoApertura(false); }}
+          />
+        )}
+
+        {buscandoCCosto && (
+          <AreaFuncionalPickerModal
+            titulo="Seleccionar Centro de costo"
+            nombre="centro de costo"
+            area={centroCosto}
+            onClose={() => setBuscandoCCosto(false)}
+            onSelect={(a) => set({ cCosto: a.id })}
           />
         )}
 

@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect } from 'react';
-import { LuFileText, LuPencil, LuPlus, LuPrinter, LuSave } from 'react-icons/lu';
+import { LuBookCheck, LuFileText, LuPencil, LuPrinter, LuSave } from 'react-icons/lu';
 import './ComprobanteDetalleModal.css';
 import Badge from '@/Components/Badge/Badge';
 import Button from '@/Components/Button/Button';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import ComprobanteDetalle from '../ComprobanteDetalle/ComprobanteDetalle';
-import { admiteCambios, motivoSinCambios } from '@/hooks/ComprobantesEgreso/estados';
+import { admiteCambios, motivoNoContabilizable, motivoSinCambios } from '@/hooks/ComprobantesEgreso/estados';
 import { ESTADO_LABEL, ESTADO_TONE } from '@/hooks/ComprobantesEgreso/mockComprobantes';
 
 // Modal de "Ver detalle" del modo Lista (en el modo Dividida el mismo contenido
@@ -42,15 +42,19 @@ export default function ComprobanteDetalleModal({ comprobante, onClose, onGuarda
         <div className="ce-detalle-modal-body">
           <ComprobanteDetalle
             comprobante={comprobante}
+            onNuevoDetalle={(c) => onAccion?.('nuevoDetalle', c)}
             onEditarDetalle={(c, detalle) => onAccion?.('editarDetalle', c, detalle)}
             onEliminarDetalle={(c, detalle) => onAccion?.('eliminarDetalle', c, detalle)}
           />
         </div>
-        <div className="modal-footer">
-          <Button variant="secondary-accent" icon={LuPlus} disabled={sinCambios} title={motivoSinCambios(comprobante)} onClick={() => onAccion?.('nuevoDetalle', comprobante)}>Agregar detalle</Button>
-          <Button variant="secondary-accent" icon={LuPencil} disabled={sinCambios} title={motivoSinCambios(comprobante)} onClick={() => onAccion?.('editar', comprobante)}>Editar</Button>
+        {/* Imprimir a la izquierda, separado de las acciones que cambian el comprobante. */}
+        <div className="modal-footer ce-detalle-modal-footer">
           <Button variant="secondary-accent" icon={LuPrinter} onClick={() => onAccion?.('imprimir', comprobante)}>Imprimir</Button>
-          <Button icon={LuSave} disabled={!sucio} title={sucio ? undefined : 'No hay cambios por guardar'} onClick={() => onGuardar?.(comprobante)}>Guardar</Button>
+          <div className="ce-detalle-modal-acciones">
+            <Button variant="secondary-accent" icon={LuPencil} disabled={sinCambios} title={motivoSinCambios(comprobante)} onClick={() => onAccion?.('editar', comprobante)}>Editar</Button>
+            <Button variant="secondary-accent" icon={LuSave} disabled={!sucio} title={sucio ? undefined : 'No hay cambios por guardar'} onClick={() => onGuardar?.(comprobante)}>Guardar</Button>
+            <Button variant="secondary-accent" icon={LuBookCheck} disabled={!!motivoNoContabilizable(comprobante)} title={motivoNoContabilizable(comprobante)} onClick={() => onAccion?.('contabilizar', comprobante)}>Contabilizar</Button>
+          </div>
         </div>
       </div>
     </div>

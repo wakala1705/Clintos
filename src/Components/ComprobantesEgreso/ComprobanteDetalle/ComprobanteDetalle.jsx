@@ -121,7 +121,7 @@ const COL_PAGOS_TERCEROS = [
 
 // Detalle del comprobante seleccionado: banda con razón social, fecha y cheque,
 // pestañas (liquidaciones + docs por pagar / facturas / detalle de documentos /
-// pagos a terceros), botón "Nuevo detalle", editar/eliminar por fila y franja de totales. El padre lo monta con
+// pagos a terceros), botón "Agregar detalle" en la banda, editar/eliminar por fila y franja de totales. El padre lo monta con
 // `key={comprobante.numero}` para que la pestaña vuelva a la primera al cambiar.
 export default function ComprobanteDetalle({
   comprobante, onNuevoDetalle, onEditarDetalle, onEliminarDetalle,
@@ -172,6 +172,18 @@ export default function ComprobanteDetalle({
           <span className="ce-detalle-label">N° cheque</span>
           <span className="ce-detalle-valor">{comprobante.noCheque}</span>
         </div>
+        {onNuevoDetalle && (
+          <Button
+            className="ce-detalle-banda-accion"
+            size="sm"
+            icon={LuPlus}
+            disabled={sinCambios}
+            title={motivoSinCambios(comprobante)}
+            onClick={() => onNuevoDetalle(comprobante)}
+          >
+            Agregar detalle
+          </Button>
+        )}
       </div>
 
       <Tabs
@@ -179,17 +191,6 @@ export default function ComprobanteDetalle({
         value={tab}
         onChange={setTab}
         ariaLabel="Detalle del comprobante"
-        trailing={onNuevoDetalle && (
-          <Button
-            size="sm"
-            icon={LuPlus}
-            disabled={sinCambios}
-            title={motivoSinCambios(comprobante)}
-            onClick={() => onNuevoDetalle?.(comprobante)}
-          >
-            Agregar detalle
-          </Button>
-        )}
       />
 
       <div className="ce-detalle-panel" role="tabpanel">
