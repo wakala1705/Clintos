@@ -23,8 +23,6 @@
 }
 /* Concepto acotado (tooltip con el completo) para que las cifras quepan sin scroll. */
 .anp-concepto{display:block;max-width:180px;}
-/* Encabezados numéricos alineados con sus cifras (.dpp-table thead th fija text-align:left). */
-.anp-table thead th.dpp-num{text-align:right;}
 /* Celdas algo más angostas que las de las otras tablas: 9 columnas en el ancho del modal. */
 .anp-table thead th,.anp-table tbody td{padding-left:12px;padding-right:12px;}
 

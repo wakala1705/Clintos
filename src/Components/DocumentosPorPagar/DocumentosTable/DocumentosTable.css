@@ -10,8 +10,6 @@
 /* "Vencido hace N días" bajo la fecha: mismo rojo que la fecha, sin el semibold. */
 .dpp-sub.dpp-vencido-sub{color:var(--red);}
 
-/* "Total" alineado con sus cifras (.dpp-table thead th fija text-align:left). */
-.dpp-docs-table thead th.dpp-num{text-align:right;}
 .dpp-th-acciones{width:1%;}
 .dpp-td-acciones{text-align:right;white-space:nowrap;}
 /* Acción rápida "Ver detalle" fuera del menú "⋯": mismo tamaño, radio y hover

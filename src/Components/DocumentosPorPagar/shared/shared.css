@@ -62,6 +62,9 @@ label.fp-section-title{display:block;}
 }
 .dpp-table tbody tr:last-child td{border-bottom:none;}
 .dpp-num{text-align:right;font-variant-numeric:tabular-nums;}
+/* Encabezado numérico alineado con sus cifras: .dpp-table thead th (text-align:left)
+   tiene más especificidad que .dpp-num sola. */
+.dpp-table thead th.dpp-num{text-align:right;}
 .dpp-cell-2{display:flex;flex-direction:column;gap:1px;min-width:0;}
 .dpp-main{color:var(--ink-900);font-weight:var(--fw-medium);}
 .dpp-strong{color:var(--ink-900);font-weight:var(--fw-semibold);}
