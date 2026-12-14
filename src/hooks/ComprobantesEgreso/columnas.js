@@ -22,13 +22,13 @@ export const COLUMNAS_OPCIONALES = [
 
 /** @type {ColumnasVisibles} */
 export const COLUMNAS_DEFAULT = Object.freeze({
-  cia: false,
-  sede: false,
+  cia: true,
+  sede: true,
   cCosto: true,
   fechaPago: true,
   desembolso: true,
   cheque: true,
-  controlCP: false,
+  controlCP: true,
 });
 
 /**
