@@ -25,8 +25,10 @@ import {
 import { hoyISO } from '@/hooks/DocumentosPorPagar/formato';
 import { actualizarDocumento, construirDocumento, siguienteNumero } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
 import {
-  SPLIT_RATIO_DEFAULT, setSplitRatio, setVistaModo, useSplitRatio, useVistaModo,
+  SPLIT_RATIO_DEFAULT, setColumnasVisibles, setSplitRatio, setVistaModo,
+  useColumnasVisibles, useSplitRatio, useVistaModo,
 } from '@/hooks/DocumentosPorPagar/vistaPrefs';
+import { COLUMNAS_DEFAULT, COLUMNAS_OPCIONALES, toggleColumna } from '@/hooks/DocumentosPorPagar/columnas';
 
 const ACCION_TOAST = {
   imprimir: (d) => `Imprimir el documento ${d.numero} (en desarrollo).`,
@@ -73,6 +75,8 @@ export default function CatalogoDocumentos({ seccion }) {
   const [ultimoImpreso, setUltimoImpreso] = useState('');
   const modo = useVistaModo();
   const splitRatio = useSplitRatio();
+  const columnas = useColumnasVisibles();
+  const opcionesColumnas = COLUMNAS_OPCIONALES.map((o) => ({ ...o, visible: columnas[o.id] }));
   const dividida = modo === 'dividida';
   // "Hoy" se fija una vez al montar (para "Del día" y los vencimientos).
   const [hoy] = useState(hoyISO);
@@ -244,6 +248,7 @@ export default function CatalogoDocumentos({ seccion }) {
         documentos={visibles}
         seleccionadoId={dividida ? seleccionado?.numero ?? null : null}
         hoy={hoy}
+        columnas={columnas}
         onSeleccionar={handleSeleccionar}
         onAccion={(accion, d) => handleAccionDetalle(accion, d)}
       />
@@ -285,6 +290,9 @@ export default function CatalogoDocumentos({ seccion }) {
           counts={counts}
           modo={modo}
           onChangeModo={setVistaModo}
+          columnas={opcionesColumnas}
+          onToggleColumna={(id) => setColumnasVisibles(toggleColumna(columnas, id))}
+          onRestablecerColumnas={() => setColumnasVisibles(COLUMNAS_DEFAULT)}
         />
 
         {dividida ? (

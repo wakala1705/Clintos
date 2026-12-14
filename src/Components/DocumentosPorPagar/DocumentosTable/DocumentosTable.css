@@ -7,6 +7,8 @@
 
 .dpp-vencido{color:var(--red);font-weight:var(--fw-semibold);display:inline-flex;align-items:center;gap:6px;}
 .dpp-vencido-icon{width:16px;height:16px;flex-shrink:0;}
+/* "Vencido hace N días" bajo la fecha: mismo rojo que la fecha, sin el semibold. */
+.dpp-sub.dpp-vencido-sub{color:var(--red);}
 
 .dpp-th-acciones{width:1%;}
 .dpp-td-acciones{text-align:right;white-space:nowrap;}
@@ -18,9 +20,8 @@
 .dpp-row-action-btn:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
 .dpp-row-action-icon{width:var(--dropdown-trigger-icon-size);height:var(--dropdown-trigger-icon-size);}
 
-/* Con las columnas Tipo de documento y N° documento separadas la tabla es más
-   ancha: padding horizontal compacto (10px) y textos largos acotados para que no
-   haya scroll lateral. */
+/* Con las columnas opcionales visibles la tabla es más ancha: padding horizontal
+   compacto (10px) y textos largos acotados para que no haya scroll lateral. */
 .dpp-docs-table thead th,
 .dpp-docs-table tbody td{padding-left:10px;padding-right:10px;}
 .dpp-docs-table .dpp-ellipsis{max-width:180px;}

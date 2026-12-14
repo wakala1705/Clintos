@@ -7,7 +7,8 @@ import Tooltip from '@/Components/Tooltip/Tooltip';
 import DropdownMenu from '@/Components/DropdownMenu/DropdownMenu';
 import { calcularTotales } from '@/hooks/DocumentosPorPagar/calculos';
 import { estaVencido } from '@/hooks/DocumentosPorPagar/filtros';
-import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
+import { formatFecha, formatMoneda, venceRelativo } from '@/hooks/DocumentosPorPagar/formato';
+import { COLUMNAS_DEFAULT, lineaDocumento } from '@/hooks/DocumentosPorPagar/columnas';
 import {
   ESTADO_LABEL, ESTADO_TONE, ESTADOS_EDITABLES,
 } from '@/hooks/DocumentosPorPagar/mockCatalogo';
@@ -15,8 +16,12 @@ import {
 // Lista maestra del catálogo. Click / Enter en una fila la selecciona (el detalle
 // se muestra debajo). Estilos de tabla base (.dpp-table, .dpp-num, .dpp-cell-2…)
 // en ../shared/shared.css.
+// Orden de lectura: qué documento → a quién → por qué → cuándo → estado → cuánto.
+// El tipo y N° del documento del proveedor van bajo el número; `columnas` (ver
+// hooks/DocumentosPorPagar/columnas.js) agrega Tipo de documento y Cia / Sede /
+// C. costo como columnas opcionales.
 export default function DocumentosTable({
-  documentos, seleccionadoId, hoy, onSeleccionar, onAccion,
+  documentos, seleccionadoId, hoy, onSeleccionar, onAccion, columnas = COLUMNAS_DEFAULT,
 }) {
   if (documentos.length === 0) {
     return (
@@ -33,13 +38,15 @@ export default function DocumentosTable({
         <thead>
           <tr>
             <th>Número</th>
-            <th>Fecha</th>
-            <th>Estado</th>
+            {columnas.tipoDoc && <th>Tipo de documento</th>}
+            {columnas.cia && <th>Cia</th>}
+            {columnas.sede && <th>Sede</th>}
+            {columnas.cCosto && <th>C. costo</th>}
             <th>Tercero</th>
-            <th>Tipo de documento</th>
-            <th>N° documento</th>
-            <th>Vence</th>
             <th>Concepto</th>
+            <th>Fecha</th>
+            <th>Vence</th>
+            <th>Estado</th>
             <th className="dpp-num">Total</th>
             <th className="dpp-th-acciones"><span className="sr-only">Acciones</span></th>
           </tr>
@@ -72,30 +79,35 @@ export default function DocumentosTable({
                 <td>
                   <div className="dpp-cell-2">
                     <span className="dpp-strong">{d.numero}</span>
-                    <span className="dpp-sub">Cia {d.cia} · Sede {d.sede} · C. Costo {d.cCosto}</span>
+                    <span className="dpp-sub">{lineaDocumento(d, columnas)}</span>
                   </div>
                 </td>
-                <td>{formatFecha(d.fecha)}</td>
-                <td><Badge tone={ESTADO_TONE[d.estado]}>{ESTADO_LABEL[d.estado]}</Badge></td>
+                {columnas.tipoDoc && <td>{d.tipoDoc}</td>}
+                {columnas.cia && <td>{d.cia}</td>}
+                {columnas.sede && <td>{d.sede}</td>}
+                {columnas.cCosto && <td>{d.cCosto}</td>}
                 <td>
                   <div className="dpp-cell-2">
                     <span className="dpp-main dpp-ellipsis dpp-tercero" title={d.razonSocial}>{d.razonSocial}</span>
                     <span className="dpp-sub">Id: {d.idTercero}</span>
                   </div>
                 </td>
-                <td>{d.tipoDoc}</td>
-                <td>{d.noDocumento}</td>
-                <td>
-                  <span className={vencido ? 'dpp-vencido' : undefined}>
-                    {vencido && (
-                      <Tooltip content="Documento vencido">
-                        <LuTriangleAlert className="icon dpp-vencido-icon" aria-label="Documento vencido" role="img" />
-                      </Tooltip>
-                    )}
-                    {formatFecha(d.vence)}
-                  </span>
-                </td>
                 <td><span className="dpp-ellipsis" title={d.concepto}>{d.concepto}</span></td>
+                <td>{formatFecha(d.fecha)}</td>
+                <td>
+                  <div className="dpp-cell-2">
+                    <span className={vencido ? 'dpp-vencido' : undefined}>
+                      {vencido && (
+                        <Tooltip content="Documento vencido">
+                          <LuTriangleAlert className="icon dpp-vencido-icon" aria-label="Documento vencido" role="img" />
+                        </Tooltip>
+                      )}
+                      {formatFecha(d.vence)}
+                    </span>
+                    <span className={`dpp-sub${vencido ? ' dpp-vencido-sub' : ''}`}>{venceRelativo(d.vence, hoy)}</span>
+                  </div>
+                </td>
+                <td><Badge tone={ESTADO_TONE[d.estado]}>{ESTADO_LABEL[d.estado]}</Badge></td>
                 <td className="dpp-num dpp-strong">{formatMoneda(total)}</td>
                 <td className="dpp-td-acciones" onClick={(e) => e.stopPropagation()}>
                   <div className="dpp-row-actions">

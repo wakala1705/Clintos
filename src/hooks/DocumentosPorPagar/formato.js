@@ -11,6 +11,30 @@ export function formatFecha(iso) {
   return `${d}/${m}/${y}`;
 }
 
+/** Días de `desde` a `hasta` ('YYYY-MM-DD'); negativo si `hasta` es anterior. Vía UTC: sin horario de verano. */
+export function diasEntre(desde, hasta) {
+  const utc = (iso) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.round((utc(hasta) - utc(desde)) / 86400000);
+}
+
+/**
+ * Vencimiento relativo a hoy, para la línea bajo la fecha de "Vence":
+ * "Vence hoy", "Vence mañana", "En 17 días", "Venció ayer", "Vencido hace 4 días".
+ * '' sin fecha.
+ */
+export function venceRelativo(vence, hoy) {
+  if (!vence || !hoy) return '';
+  const n = diasEntre(hoy, vence);
+  if (n === 0) return 'Vence hoy';
+  if (n === 1) return 'Vence mañana';
+  if (n > 1) return `En ${n} días`;
+  if (n === -1) return 'Venció ayer';
+  return `Vencido hace ${-n} días`;
+}
+
 /** Fecha local de hoy como 'YYYY-MM-DD' (se llama una sola vez al montar, no en cada render). */
 export function hoyISO() {
   const d = new Date();

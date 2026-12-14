@@ -16,6 +16,7 @@ import {
 // `counts` trae el conteo de cada estado respetando el resto de filtros.
 export default function DocumentosToolbar({
   filtros, filtrosIniciales, onChange, onLimpiar, counts, modo, onChangeModo,
+  columnas, onToggleColumna, onRestablecerColumnas,
 }) {
   const estadoOptions = ESTADO_FILTER_OPTIONS.map((o) => ({ ...o, count: counts[o.value] }));
 
@@ -56,7 +57,13 @@ export default function DocumentosToolbar({
         </Button>
       )}
 
-      <VistaModoMenu modo={modo} onChange={onChangeModo} />
+      <VistaModoMenu
+        modo={modo}
+        onChange={onChangeModo}
+        columnas={columnas}
+        onToggleColumna={onToggleColumna}
+        onRestablecerColumnas={onRestablecerColumnas}
+      />
     </div>
   );
 }
