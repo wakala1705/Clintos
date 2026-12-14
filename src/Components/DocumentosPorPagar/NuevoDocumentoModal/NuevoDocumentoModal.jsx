@@ -13,7 +13,7 @@ import DescartarDocumentoModal from '../DescartarDocumentoModal/DescartarDocumen
 import DatePicker from '@/Components/DatePicker/DatePicker';
 import FormSelect from '@/Components/FormSelect/FormSelect';
 import {
-  CONCEPTO_OPTIONS, CUENTA_OPTIONS, SEDE_FORM_OPTIONS, TIPO_DOC_OPTIONS,
+  CONCEPTO_OPTIONS, CUENTA_OPTIONS, SEDE_FORM_OPTIONS, TERCEROS_SELECTOR, TIPO_DOC_OPTIONS,
   aplicarTercero, aplicarTerceroRtn, buscarTercero, datosCuenta, formularioDesdeDocumento, formularioInicial, validarFormulario,
 } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
 import { anticiposDeTercero, totalAplicado } from '@/hooks/DocumentosPorPagar/anticipos';
@@ -498,6 +498,8 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
 
         {buscandoTercero && (
           <CatalogoAseguradorasModal
+            catalogo={TERCEROS_SELECTOR}
+            titulo="Seleccionar tercero"
             onClose={() => setBuscandoTercero(null)}
             onSelect={(id) => setForm((f) => (buscandoTercero === 'rtn' ? aplicarTerceroRtn(f, id) : aplicarTercero(f, id)))}
           />

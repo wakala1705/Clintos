@@ -121,3 +121,12 @@ test('anticipos: el documento los guarda y el formulario de edición los recuper
   assert.deepEqual(formularioDesdeDocumento(doc, HOY).anticipos, anticipos);
   assert.deepEqual(formularioDesdeDocumento({ ...doc, anticipos: undefined }, HOY).anticipos, []);
 });
+
+test('selector de terceros: incluye proveedores (con anticipos) y aseguradoras, sin repetidos', async () => {
+  const { TERCEROS_SELECTOR } = await import('../nuevoDocumento.js');
+  const ids = TERCEROS_SELECTOR.map((t) => t.idTercero);
+  for (const id of ['900123456', '900334455', '901234567']) assert.ok(ids.includes(id), id);
+  assert.equal(new Set(ids).size, ids.length);
+  // Todo id elegido en la lupa trae sus datos al formulario.
+  for (const id of ids) assert.ok(buscarTercero(id), id);
+});

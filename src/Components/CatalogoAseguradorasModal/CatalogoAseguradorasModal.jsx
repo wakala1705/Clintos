@@ -64,7 +64,13 @@ function rangoPaginas(page, totalPages) {
 // porque ahí es más diciente mostrar la razón social que el ID puro (encargo
 // explícito). Opt-in: sin este prop no cambia nada para los demás
 // consumidores.
-export default function CatalogoAseguradorasModal({ onSelect, onClose, selectField = 'idTercero' }) {
+// `catalogo` / `titulo` (opcionales): otra lista con el mismo shape
+// ({ idTercero, razonSocial, idCiudad, ciudad }) y su título. Documentos por
+// pagar los usa para buscar entre todos sus terceros (proveedores + aseguradoras),
+// no solo aseguradoras. Sin ellos, el picker de aseguradoras de siempre.
+export default function CatalogoAseguradorasModal({
+  onSelect, onClose, selectField = 'idTercero', catalogo = ASEGURADORAS_CATALOGO, titulo = 'Seleccionar aseguradora',
+}) {
   const [queryId, setQueryId] = useState('');
   const [queryRazonSocial, setQueryRazonSocial] = useState('');
   const [page, setPage] = useState(1);
@@ -94,7 +100,7 @@ export default function CatalogoAseguradorasModal({ onSelect, onClose, selectFie
 
   const qId = normalizar(queryId.trim());
   const qRazonSocial = normalizar(queryRazonSocial.trim());
-  const filtered = ASEGURADORAS_CATALOGO.filter((a) => (
+  const filtered = catalogo.filter((a) => (
     (!qId || normalizar(a.idTercero).includes(qId))
     && (!qRazonSocial || normalizar(a.razonSocial).includes(qRazonSocial))
   ));
@@ -121,10 +127,10 @@ export default function CatalogoAseguradorasModal({ onSelect, onClose, selectFie
     <div className="cam-overlay" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="cam-modal" role="dialog" aria-modal="true" aria-labelledby="cam-title">
         <ModalHeader
-          title="Seleccionar aseguradora"
+          title={titulo}
           titleId="cam-title"
           onClose={onClose}
-          closeLabel="Cerrar búsqueda de aseguradora"
+          closeLabel="Cerrar búsqueda"
         />
         <div className="cam-body">
           <div className="cam-search-row">
@@ -157,8 +163,8 @@ export default function CatalogoAseguradorasModal({ onSelect, onClose, selectFie
                   >
                     <span className="cam-id">{a.idTercero}</span>
                     <span className="cam-razon-social">{a.razonSocial}</span>
-                    <span className="cam-id">{a.idCiudad}</span>
-                    <span className="cam-ciudad">{a.ciudad}</span>
+                    <span className="cam-id">{a.idCiudad || '—'}</span>
+                    <span className="cam-ciudad">{a.ciudad || '—'}</span>
                   </button>
                 );
               })}

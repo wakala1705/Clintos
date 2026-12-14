@@ -37,6 +37,14 @@ const BASE_TERCEROS = [
     .map((a) => [a.idTercero, a.razonSocial]),
 ];
 
+// Registros del selector de terceros (lupa de Id. tercero): los proveedores de ejemplo (sin
+// ciudad en el mock) primero y después las aseguradoras/EPS con su ciudad. Mismo shape que
+// ASEGURADORAS_CATALOGO, que es lo que pinta CatalogoAseguradorasModal.
+export const TERCEROS_SELECTOR = [
+  ...TERCEROS_CATALOGO.map(([idTercero, razonSocial]) => ({ idTercero, razonSocial, idCiudad: '', ciudad: '' })),
+  ...ASEGURADORAS_CATALOGO.filter((a) => !TERCEROS_CATALOGO.some(([id]) => id === a.idTercero)),
+];
+
 export const TERCEROS = BASE_TERCEROS.map(([id, razonSocial]) => ({
   id, razonSocial, ...DATOS_TRIBUTARIOS_DEFECTO, ...TRIBUTARIOS_POR_TERCERO[id],
 }));

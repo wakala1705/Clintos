@@ -27,7 +27,7 @@ export const TIPOS_RETEFUENTE = { '00': 0, '01': 2.5, '02': 6, '03': 11 };
 export const CAT_RETEICA = { '00': 0, '01': 0.966 };
 export const CAT_RETEIVA = { '00': 0, '01': 15 };
 
-const aOptions = (tipos) => Object.entries(tipos).map(([value, pct]) => ({ value, label: `${value} · ${pct}%` }));
+const aOptions = (tipos) => Object.entries(tipos).map(([value, pct]) => ({ value, label: `${pct}%` }));
 export const IVA_OPTIONS = aOptions(TIPOS_IVA);
 export const RETEFUENTE_OPTIONS = aOptions(TIPOS_RETEFUENTE);
 export const RETEICA_OPTIONS = aOptions(CAT_RETEICA);

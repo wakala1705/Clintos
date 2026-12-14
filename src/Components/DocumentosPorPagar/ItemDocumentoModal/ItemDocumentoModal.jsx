@@ -10,6 +10,7 @@ import AreaFuncionalPickerModal from '@/Components/AreaFuncionalPickerModal/Area
 import { AREAS_FUNCIONALES_CATALOGO } from '@/hooks/AreaFuncional/areaFuncional';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
+import { TERCEROS_SELECTOR } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
 import {
   ACTIVOS, ADICIONES, CODIGOS_DIFERIDO, IMPORTACIONES, IVA_OPTIONS, RETEFUENTE_OPTIONS, RETEICA_OPTIONS, RETEIVA_OPTIONS,
   SEDE_ITEM_OPTIONS, aNumero, aplicarTerceroItem, calcularForm, construirItem, filtrarGastos, formDesdeItem,
@@ -242,7 +243,7 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
             </section>
 
             <section className="ai-grid" aria-label="Tercero">
-              <Campo id="ai-tercero" label="Id. tercero" span={6} requerido error={err('idTercero')}>
+              <Campo id="ai-tercero" label="Id. tercero" span={4} requerido error={err('idTercero')}>
                 <div className="ai-input-wrap">
                   <input
                     id="ai-tercero"
@@ -256,7 +257,7 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
                   {lupa('Buscar tercero', () => setBuscandoTercero(true))}
                 </div>
               </Campo>
-              <Campo id="ai-razon" label="Razón social" span={6}>
+              <Campo id="ai-razon" label="Razón social" span={8}>
                 <input id="ai-razon" className="ai-input" value={form.razonSocial} readOnly tabIndex={-1} />
               </Campo>
               <div className="ai-span-12">
@@ -332,6 +333,8 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
 
         {buscandoTercero && (
           <CatalogoAseguradorasModal
+            catalogo={TERCEROS_SELECTOR}
+            titulo="Seleccionar tercero"
             onClose={() => setBuscandoTercero(false)}
             onSelect={(id) => setForm((f) => aplicarTerceroItem(f, id))}
           />

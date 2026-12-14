@@ -14,6 +14,7 @@ import NuevoDocumentoModal from '../NuevoDocumentoModal/NuevoDocumentoModal';
 import ItemDocumentoModal from '../ItemDocumentoModal/ItemDocumentoModal';
 import DescartarDocumentoModal from '../DescartarDocumentoModal/DescartarDocumentoModal';
 import ConfirmarEliminarItemModal from '../ConfirmarEliminarItemModal/ConfirmarEliminarItemModal';
+import ContabilizarDocumentoModal from '../ContabilizarDocumentoModal/ContabilizarDocumentoModal';
 import ImpresionDocumentosModal from '../ImpresionDocumentosModal/ImpresionDocumentosModal';
 import { contabilizarDocumento, esImprimible, soloDigitos } from '@/hooks/DocumentosPorPagar/impresion';
 import { quitarItem, reemplazarItem } from '@/hooks/DocumentosPorPagar/itemDocumento';
@@ -50,6 +51,8 @@ export default function CatalogoDocumentos({ seccion }) {
   const [borrador, setBorrador] = useState(null);
   const [borradorBase, setBorradorBase] = useState(null);
   const [confirmarCierre, setConfirmarCierre] = useState(false);
+  // Confirmación de Contabilizar (cambio de estado definitivo) sobre el borrador abierto.
+  const [confirmarContabilizar, setConfirmarContabilizar] = useState(false);
   // Lista de ítems de los borradores que se modificaron en esta sesión (agregar, editar o
   // eliminar), por número de documento; sin backend, en memoria. Reemplaza la del mock.
   const [itemsPorDoc, setItemsPorDoc] = useState({});
@@ -112,14 +115,16 @@ export default function CatalogoDocumentos({ seccion }) {
     toast(`Documento ${numero} guardado como borrador.`);
     setBorrador(null);
   }
+  // Contabilizar pide confirmación primero: el cambio de estado es definitivo.
+  function pedirContabilizar() {
+    if (!esImprimible(borrador)) toast('Agrega al menos un detalle para contabilizar.');
+    else setConfirmarContabilizar(true);
+  }
   // Contabiliza el borrador abierto con lo que se ve (incluye cambios sin guardar):
   // pasa a "contabilizado" y ya no se puede modificar.
   function contabilizarBorrador() {
-    if (!esImprimible(borrador)) {
-      toast('Agrega al menos un detalle para contabilizar.');
-      return;
-    }
     const { numero, items } = borrador;
+    setConfirmarContabilizar(false);
     setEditados((m) => ({ ...m, [numero]: contabilizarDocumento(borrador) }));
     setItemsPorDoc((m) => ({ ...m, [numero]: items }));
     toast(`Documento ${numero} contabilizado.`);
@@ -226,7 +231,7 @@ export default function CatalogoDocumentos({ seccion }) {
     } else if (accion === 'guardar') {
       guardarBorrador();
     } else if (accion === 'contabilizar') {
-      contabilizarBorrador();
+      pedirContabilizar();
     } else {
       toast(ACCION_TOAST[accion](d));
     }
@@ -348,6 +353,13 @@ export default function CatalogoDocumentos({ seccion }) {
         item={eliminar?.item ?? null}
         onConfirm={handleEliminarItem}
         onClose={() => setEliminar(null)}
+      />
+
+      <ContabilizarDocumentoModal
+        documento={confirmarContabilizar ? borrador : null}
+        sucio={borradorSucio}
+        onConfirm={contabilizarBorrador}
+        onClose={() => setConfirmarContabilizar(false)}
       />
 
       <div className={`dpp-toast${aviso ? ' show' : ''}`} role="status" aria-live="polite">
