@@ -29,8 +29,9 @@
 .ce-row-action-btn:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
 .ce-row-action-icon{width:var(--dropdown-trigger-icon-size);height:var(--dropdown-trigger-icon-size);}
 
-/* La razón social es el dato más largo y el que más se necesita leer completo. */
-.ce-comp-table .ce-ellipsis.ce-tercero{max-width:300px;}
+/* La razón social es el dato más largo y el que más se necesita leer completo: 420px
+   caben ~48 caracteres en mayúscula. Concepto (la columna flexible) cede el espacio. */
+.ce-comp-table .ce-ellipsis.ce-tercero{max-width:420px;}
 
 /* Concepto es la columna flexible (se lleva el ancho sobrante) y deja de cortarse
    tan pronto. Total lleva aire a la izquierda para no pegarse al texto anterior. */
