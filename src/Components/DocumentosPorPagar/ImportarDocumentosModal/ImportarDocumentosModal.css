@@ -1,6 +1,6 @@
 /* .modal-overlay / .modal-card / .modal-footer, .dpp-table*, .dpp-cell-2 / .dpp-sub en ../shared/shared.css. */
 .modal-card.imd-modal{width:620px;}
-.modal-card.imd-modal.imd-modal-preview{width:1040px;height:min(680px,calc(100vh - 48px));}
+.modal-card.imd-modal.imd-modal-preview{width:min(1180px,calc(100vw - 48px));height:min(680px,calc(100vh - 48px));}
 
 .imd-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:16px;padding:16px 24px;overflow-y:auto;}
 .imd-body-preview{overflow:hidden;gap:12px;}
