@@ -31,6 +31,8 @@ test('parsearNumero acepta formato colombiano y punto decimal', () => {
   assert.equal(parsearNumero('1250000,5'), 1250000.5);
   assert.equal(parsearNumero('1.250.000'), 1250000);
   assert.equal(parsearNumero('2,5'), 2.5);
+  assert.equal(parsearNumero('0.966'), 0.966);
+  assert.equal(parsearNumero('0,966'), 0.966);
   assert.equal(parsearNumero('19%'), 19);
   assert.equal(parsearNumero('$ 320.000'), 320000);
   assert.equal(parsearNumero('abc'), null);

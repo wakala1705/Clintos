@@ -82,7 +82,8 @@ export function parsearCsv(texto) {
 
 /**
  * '1.250.000,50' / '1250000.50' / '1250000,5' / '19%' → número; null si no se entiende.
- * Con '.' y ',' el último es el decimal; con solo '.', grupos de 3 = miles.
+ * Con '.' y ',' el último es el decimal; con solo '.', grupos de 3 = miles, salvo que
+ * empiece por 0 ('0.966' = 0,966: así escribe Excel el % de reteica de la lista).
  */
 export function parsearNumero(s) {
   let v = String(s ?? '').trim().replace(/[\s$%]/g, '');
@@ -92,7 +93,7 @@ export function parsearNumero(s) {
     v = ultComa > ultPunto ? v.replace(/\./g, '').replace(',', '.') : v.replace(/,/g, '');
   } else if (ultComa !== -1) {
     v = /^-?\d{1,3}(,\d{3})+$/.test(v) && (v.match(/,/g) || []).length > 1 ? v.replace(/,/g, '') : v.replace(',', '.');
-  } else if (/^-?\d{1,3}(\.\d{3})+$/.test(v)) {
+  } else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(v)) {
     v = v.replace(/\./g, '');
   }
   const n = Number(v);
