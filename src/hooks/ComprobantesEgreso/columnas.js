@@ -6,7 +6,7 @@
 // bajo el número. Fecha de pago es una columna propia, junto a Fecha.
 // Sin React ni Date, para poder probarlo con node --test.
 
-/** @typedef {'cia' | 'sede' | 'cCosto' | 'fechaPago' | 'desembolso' | 'controlCP'} ColumnaId */
+/** @typedef {'cia' | 'sede' | 'cCosto' | 'fechaPago' | 'desembolso' | 'cheque' | 'controlCP'} ColumnaId */
 /** @typedef {Record<ColumnaId, boolean>} ColumnasVisibles */
 
 /** @type {{ id: ColumnaId, label: string }[]} */
@@ -15,7 +15,8 @@ export const COLUMNAS_OPCIONALES = [
   { id: 'sede', label: 'Sede' },
   { id: 'cCosto', label: 'C. costo' },
   { id: 'fechaPago', label: 'Fecha de pago' },
-  { id: 'desembolso', label: 'Desembolso' },
+  { id: 'desembolso', label: 'Cta. desembolso' },
+  { id: 'cheque', label: 'N° cheque' },
   { id: 'controlCP', label: 'Control CP' },
 ];
 
@@ -26,6 +27,7 @@ export const COLUMNAS_DEFAULT = Object.freeze({
   cCosto: true,
   fechaPago: true,
   desembolso: true,
+  cheque: true,
   controlCP: false,
 });
 

@@ -19,7 +19,7 @@ import {
 // pagó → cuánto → estado → acciones). Lo secundario va en la segunda línea de cada
 // celda. `columnas` (ver hooks/ComprobantesEgreso/columnas.js) dice qué partes
 // opcionales se ven: Cia/Sede/C. costo bajo el número y las columnas Fecha pago
-// (junto a Fecha), Desembolso y Control CP.
+// (junto a Fecha), Cta. desembolso, N° cheque ("—" si no hay) y Control CP.
 export default function ComprobantesTable({
   comprobantes, seleccionadoId, onSeleccionar, onAccion, columnas = COLUMNAS_DEFAULT,
 }) {
@@ -42,7 +42,8 @@ export default function ComprobantesTable({
             {columnas.fechaPago && <th>Fecha pago</th>}
             <th>Tercero</th>
             <th className="ce-col-concepto">Concepto</th>
-            {columnas.desembolso && <th>Desembolso</th>}
+            {columnas.desembolso && <th>Cta. desembolso</th>}
+            {columnas.cheque && <th className="ce-num">N° cheque</th>}
             <th className="ce-num ce-col-total">Total</th>
             <th>Estado</th>
             {columnas.controlCP && <th className="ce-num">Control CP</th>}
@@ -84,13 +85,9 @@ export default function ComprobantesTable({
                 <td className="ce-col-concepto">
                   <span className="ce-ellipsis ce-concepto" title={c.concepto}>{c.concepto}</span>
                 </td>
-                {columnas.desembolso && (
-                  <td>
-                    <div className="ce-cell-2">
-                      <span>{c.ctaDesembolso}</span>
-                      {tieneCheque(c.noCheque) && <span className="ce-sub">Cheque {c.noCheque}</span>}
-                    </div>
-                  </td>
+                {columnas.desembolso && <td>{c.ctaDesembolso}</td>}
+                {columnas.cheque && (
+                  <td className="ce-num">{tieneCheque(c.noCheque) ? c.noCheque : <span className="ce-sub">—</span>}</td>
                 )}
                 <td className="ce-num ce-strong ce-col-total">{formatMoneda(calcularTotales(c).egreso)}</td>
                 <td><Badge tone={ESTADO_TONE[c.estado]}>{ESTADO_LABEL[c.estado]}</Badge></td>
