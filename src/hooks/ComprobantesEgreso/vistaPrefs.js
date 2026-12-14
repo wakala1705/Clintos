@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { COLUMNAS_DEFAULT, parseColumnas } from './columnas';
 
 // Preferencias de Pagos cuentas por pagar que se recuerdan entre visitas: el modo
 // de vista (lista / dividida) y la proporción del divisor del modo dividido. Mismo
@@ -65,4 +66,23 @@ export function useVistaModo() {
 
 export function useSplitRatio() {
   return useSyncExternalStore(subscribe, getRatio, () => SPLIT_RATIO_DEFAULT);
+}
+
+// Columnas opcionales visibles (ver columnas.js). Se cachea por el texto guardado:
+// useSyncExternalStore exige el mismo objeto mientras el valor no cambie.
+const COLUMNAS_KEY = 'clintos-comprobantes-egreso-columnas';
+let columnasCache = { raw: undefined, value: COLUMNAS_DEFAULT };
+
+function getColumnas() {
+  const raw = read(COLUMNAS_KEY);
+  if (raw !== columnasCache.raw) columnasCache = { raw, value: parseColumnas(raw) };
+  return columnasCache.value;
+}
+
+export function setColumnasVisibles(visibles) {
+  write(COLUMNAS_KEY, JSON.stringify(visibles));
+}
+
+export function useColumnasVisibles() {
+  return useSyncExternalStore(subscribe, getColumnas, () => COLUMNAS_DEFAULT);
 }

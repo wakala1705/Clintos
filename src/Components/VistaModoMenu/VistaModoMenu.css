@@ -14,3 +14,7 @@
 /* Panel y opciones: apariencia de @/Components/DropdownPanel (ver
    AGENTS.md "Dropdowns") -- acá solo la posición. */
 .vmm-dropdown{position:absolute;top:calc(100% + 6px);right:0;z-index:var(--z-popover);width:200px;min-width:0;}
+
+/* Sección opcional "Columnas": la casilla marcada toma el color primario (es
+   multi-selección, el estado lo marca la casilla y no el ✓ de "seleccionado"). */
+.vmm-columna-on > svg{color:var(--primary);}

@@ -28,8 +28,10 @@ import {
 import { hoyISO } from '@/hooks/DocumentosPorPagar/formato';
 import { actualizarComprobante, construirComprobante, siguienteNumero } from '@/hooks/ComprobantesEgreso/nuevoComprobante';
 import {
-  SPLIT_RATIO_DEFAULT, setSplitRatio, setVistaModo, useSplitRatio, useVistaModo,
+  SPLIT_RATIO_DEFAULT, setColumnasVisibles, setSplitRatio, setVistaModo,
+  useColumnasVisibles, useSplitRatio, useVistaModo,
 } from '@/hooks/ComprobantesEgreso/vistaPrefs';
+import { COLUMNAS_DEFAULT, COLUMNAS_OPCIONALES, toggleColumna } from '@/hooks/ComprobantesEgreso/columnas';
 
 // Claves (prefijo:número) de los DP y LQ del comprobante, sin la fila que se está editando.
 function clavesUsadas(c, { item, inicial }) {
@@ -63,6 +65,8 @@ export default function PagosCuentasPorPagar({ seccion }) {
   const modo = useVistaModo();
   const splitRatio = useSplitRatio();
   const dividida = modo === 'dividida';
+  const columnas = useColumnasVisibles();
+  const opcionesColumnas = COLUMNAS_OPCIONALES.map((o) => ({ ...o, visible: columnas[o.id] }));
   const [aviso, setAviso] = useState(null);
   const avisoTimer = useRef(null);
   // "Hoy" se fija una vez al montar (para "Solo del día").
@@ -241,6 +245,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
         seleccionadoId={dividida ? seleccionado?.numero ?? null : null}
         onSeleccionar={handleSeleccionar}
         onAccion={handleAccion}
+        columnas={columnas}
       />
 
       <TablePagination
@@ -277,6 +282,9 @@ export default function PagosCuentasPorPagar({ seccion }) {
           counts={counts}
           modo={modo}
           onChangeModo={setVistaModo}
+          columnas={opcionesColumnas}
+          onToggleColumna={(id) => setColumnasVisibles(toggleColumna(columnas, id))}
+          onRestablecerColumnas={() => setColumnasVisibles(COLUMNAS_DEFAULT)}
         />
 
         {dividida ? (

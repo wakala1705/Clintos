@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import './VistaModoMenu.css';
 import panel from '@/Components/DropdownPanel/DropdownPanel.module.css';
-import { LuCheck, LuList, LuPanelBottom, LuSettings2 } from 'react-icons/lu';
+import {
+  LuCheck, LuList, LuPanelBottom, LuRotateCcw, LuSettings2, LuSquare, LuSquareCheck,
+} from 'react-icons/lu';
 
 const VISTA_OPCIONES = [
   { value: 'lista', label: 'Lista', icon: LuList },
@@ -14,7 +16,14 @@ const VISTA_OPCIONES = [
 // Mismo componente y aspecto que VistaModoMenu de Facturación y de Insumos
 // (que siguen con su copia propia: migrarlas a esta es un cambio aparte). Uso:
 // `modo` ('lista' | 'dividida') y `onChange(modo)`.
-export default function VistaModoMenu({ modo, onChange }) {
+//
+// Opcional: sección "Columnas" (columnas que el usuario puede mostrar/ocultar).
+// `columnas`: [{ id, label, visible }], `onToggleColumna(id)` y
+// `onRestablecerColumnas()`. Sin `columnas` el menú queda como antes. Marcar una
+// columna no cierra el menú, para poder cambiar varias seguidas.
+export default function VistaModoMenu({
+  modo, onChange, columnas, onToggleColumna, onRestablecerColumnas,
+}) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
 
@@ -70,6 +79,43 @@ export default function VistaModoMenu({ modo, onChange }) {
               {modo === value && <LuCheck className={panel.check} aria-hidden="true" />}
             </button>
           ))}
+
+          {columnas?.length > 0 && (
+            <>
+              <div className={panel.divider} role="separator" />
+              <div className={panel.groupLabel}>Columnas</div>
+              {columnas.map(({ id, label, visible }) => {
+                const Icon = visible ? LuSquareCheck : LuSquare;
+                return (
+                  <button
+                    type="button"
+                    key={id}
+                    className={[panel.item, visible && 'vmm-columna-on'].filter(Boolean).join(' ')}
+                    role="menuitemcheckbox"
+                    aria-checked={visible}
+                    onClick={() => onToggleColumna?.(id)}
+                  >
+                    <Icon className={panel.icon} aria-hidden="true" />
+                    {label}
+                  </button>
+                );
+              })}
+              {onRestablecerColumnas && (
+                <>
+                  <div className={panel.divider} role="separator" />
+                  <button
+                    type="button"
+                    className={panel.item}
+                    role="menuitem"
+                    onClick={onRestablecerColumnas}
+                  >
+                    <LuRotateCcw className={panel.icon} aria-hidden="true" />
+                    Restablecer columnas
+                  </button>
+                </>
+              )}
+            </>
+          )}
         </div>
       )}
     </div>

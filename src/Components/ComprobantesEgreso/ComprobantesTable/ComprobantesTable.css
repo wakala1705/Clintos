@@ -31,3 +31,9 @@
 
 /* La razón social es el dato más largo y el que más se necesita leer completo. */
 .ce-comp-table .ce-ellipsis.ce-tercero{max-width:300px;}
+
+/* Concepto es la columna flexible (se lleva el ancho sobrante) y deja de cortarse
+   tan pronto. Total lleva aire a la izquierda para no pegarse al texto anterior. */
+.ce-comp-table .ce-col-concepto{width:100%;}
+.ce-comp-table .ce-ellipsis.ce-concepto{max-width:360px;}
+.ce-comp-table .ce-col-total{padding-left:24px;}
