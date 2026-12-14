@@ -39,7 +39,13 @@ export const retencionesDeTercero = ({ catReteica, catReteiva }) => ({
   tipoReteiva: catReteiva in CAT_RETEIVA ? catReteiva : '00',
 });
 
-export const gastoPorCodigo = (cod) => GASTOS.find((g) => g.codGasto === cod) ?? null;
+/** Código de un tipo de impuesto a partir de su porcentaje ('00' si no coincide). */
+const codigoDePct = (tipos, pct) => Object.keys(tipos).find((k) => tipos[k] === pct) ?? '00';
+
+/** Tipo de IVA por defecto: el que tiene asociado el tercero ('00' = 0% si no tiene o no existe). */
+export const ivaDeTercero = (id) => codigoDePct(TIPOS_IVA, buscarTercero(id)?.ivaPct ?? 0);
+
+export const gastoPorCodigo =(cod) => GASTOS.find((g) => g.codGasto === cod) ?? null;
 
 /** Gastos que ofrece el selector: con "Filtrar por concepto" y un id, solo los que lo contengan. */
 export function filtrarGastos(filtrar, porId) {
@@ -86,17 +92,17 @@ export function itemInicial(doc = {}) {
     ...tercero,
     idImportacion: 'NA',
     valorNeto: '',
-    tipoIva: '00',
+    tipoIva: ivaDeTercero(idTercero),
     tipoRtfn: '00',
     ...retencionesDeTercero(tercero),
     descuento: '',
   };
 }
 
-/** Cambia el tercero y trae sus datos tributarios; reteica / reteiva vuelven a sus categorías. */
+/** Cambia el tercero y trae sus datos tributarios; IVA, reteica y reteiva vuelven a los del tercero. */
 export function aplicarTerceroItem(form, id) {
   const tercero = datosTercero(id);
-  return { ...form, idTercero: id, ...tercero, ...retencionesDeTercero(tercero) };
+  return { ...form, idTercero: id, ...tercero, tipoIva: ivaDeTercero(id), ...retencionesDeTercero(tercero) };
 }
 
 /** Porcentajes y valores calculados a partir del formulario. */
@@ -167,9 +173,6 @@ export function construirItem(form, numeroItem) {
     idImportacion: form.idImportacion,
   };
 }
-
-/** Código de un tipo de impuesto a partir de su porcentaje ('00' si no coincide). */
-const codigoDePct = (tipos, pct) => Object.keys(tipos).find((k) => tipos[k] === pct) ?? '00';
 
 /** Formulario precargado con un ítem existente (inverso de construirItem). */
 export function formDesdeItem(item, doc = {}) {

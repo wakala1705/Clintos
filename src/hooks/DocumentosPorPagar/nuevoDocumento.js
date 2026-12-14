@@ -20,10 +20,12 @@ export const TIPO_DOC_OPTIONS = ['Factura', 'Cuenta Cobro'].map((t) => ({ value:
 
 // Datos tributarios del tercero (los trae al digitar su id). Lo que no esté acá
 // toma los valores por defecto de DATOS_TRIBUTARIOS_DEFECTO.
+// `ivaPct`: IVA que el tercero tiene asociado; el detalle (ítem) arranca con ese tipo de IVA.
 export const DATOS_TRIBUTARIOS_DEFECTO = {
-  contribuyente: 'NR', autorretenedor: 'No', catReteica: '00', catReteiva: '00', actEcon: 'NA', actEconCod: '00',
+  contribuyente: 'NR', autorretenedor: 'No', catReteica: '00', catReteiva: '00', actEcon: 'NA', actEconCod: '00', ivaPct: 0,
 };
 const TRIBUTARIOS_POR_TERCERO = {
+  1067947228: { ivaPct: 19 },
   900123456: { contribuyente: 'GC' },
   800199436: { contribuyente: 'GC', autorretenedor: 'Sí' },
 };
