@@ -119,7 +119,8 @@ const COL_PAGOS_TERCEROS = [
   { key: 'valor', label: 'Valor', tipo: 'money', fuerte: true },
 ];
 
-// Detalle del comprobante seleccionado: banda con razón social, fecha y cheque,
+// Detalle del comprobante seleccionado: banda con razón social, fecha, cheque (y si es
+// postfechado) y apertura de caja,
 // pestañas (liquidaciones + docs por pagar / facturas / detalle de documentos /
 // pagos a terceros), botón "Agregar detalle" en la banda, editar/eliminar por fila y franja de totales. El padre lo monta con
 // `key={comprobante.numero}` para que la pestaña vuelva a la primera al cambiar.
@@ -171,6 +172,14 @@ export default function ComprobanteDetalle({
         <div className="ce-detalle-dato">
           <span className="ce-detalle-label">N° cheque</span>
           <span className="ce-detalle-valor">{comprobante.noCheque}</span>
+        </div>
+        <div className="ce-detalle-dato">
+          <span className="ce-detalle-label">Cheque postfechado</span>
+          <span className="ce-detalle-valor">{comprobante.chePostf === 1 ? 'Sí' : 'No'}</span>
+        </div>
+        <div className="ce-detalle-dato">
+          <span className="ce-detalle-label">Apertura</span>
+          <span className="ce-detalle-valor">{comprobante.apertura || '—'}</span>
         </div>
         {onNuevoDetalle && (
           <Button

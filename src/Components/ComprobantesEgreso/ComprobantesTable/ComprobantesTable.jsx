@@ -30,18 +30,13 @@ export default function ComprobantesTable({
           <tr>
             <th>Número</th>
             <th>Fecha</th>
-            <th>Sede</th>
-            <th>Cía.</th>
-            <th>C. costo</th>
             <th>Tercero</th>
             <th>Cta. desembolso</th>
             <th className="ce-num">N° cheque</th>
             <th>Estado</th>
             <th className="ce-num">Total</th>
             <th>Concepto</th>
-            <th className="ce-num">Che. postf.</th>
             <th>Fecha pago</th>
-            <th>Apertura</th>
             <th className="ce-num">Control CP</th>
             <th className="ce-th-acciones"><span className="sr-only">Acciones</span></th>
           </tr>
@@ -63,11 +58,13 @@ export default function ComprobantesTable({
                 onClick={() => onSeleccionar(c.numero)}
                 onKeyDown={(e) => { if (e.key === 'Enter') onSeleccionar(c.numero); }}
               >
-                <td className="ce-strong">{c.numero}</td>
+                <td>
+                  <div className="ce-cell-2">
+                    <span className="ce-strong">{c.numero}</span>
+                    <span className="ce-sub">Cia {c.cia} · Sede {c.sede} · C. Costo {c.cCosto}</span>
+                  </div>
+                </td>
                 <td>{formatFecha(c.fecha)}</td>
-                <td>{c.sede}</td>
-                <td>{c.cia}</td>
-                <td>{c.cCosto}</td>
                 <td>
                   <div className="ce-cell-2">
                     <span className="ce-main ce-ellipsis ce-tercero" title={c.razonSocial}>{c.razonSocial}</span>
@@ -79,9 +76,7 @@ export default function ComprobantesTable({
                 <td><Badge tone={ESTADO_TONE[c.estado]}>{ESTADO_LABEL[c.estado]}</Badge></td>
                 <td className="ce-num ce-strong">{formatMoneda(calcularTotales(c).egreso)}</td>
                 <td><span className="ce-ellipsis" title={c.concepto}>{c.concepto}</span></td>
-                <td className="ce-num">{c.chePostf}</td>
                 <td>{formatFecha(c.fechaPago)}</td>
-                <td>{c.apertura}</td>
                 <td className="ce-num">{c.controlCP}</td>
                 <td className="ce-td-acciones" onClick={(e) => e.stopPropagation()}>
                   <div className="ce-row-actions">
