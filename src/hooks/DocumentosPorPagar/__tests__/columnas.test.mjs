@@ -11,8 +11,8 @@ test('sin nada guardado o con JSON corrupto usa los defaults', () => {
   assert.deepEqual(parseColumnas('[true]'), COLUMNAS_DEFAULT);
 });
 
-test('por defecto las columnas opcionales están ocultas', () => {
-  assert.ok(Object.values(COLUMNAS_DEFAULT).every((v) => v === false));
+test('por defecto solo Tipo de documento está visible', () => {
+  assert.deepEqual(COLUMNAS_DEFAULT, { cia: false, sede: false, cCosto: false, tipoDoc: true });
 });
 
 test('respeta lo guardado e ignora claves desconocidas o no booleanas', () => {
@@ -24,16 +24,17 @@ test('respeta lo guardado e ignora claves desconocidas o no booleanas', () => {
 
 test('toggle invierte solo la columna pedida sin mutar', () => {
   const v = toggleColumna(COLUMNAS_DEFAULT, 'tipoDoc');
-  assert.equal(v.tipoDoc, true);
-  assert.equal(COLUMNAS_DEFAULT.tipoDoc, false);
+  assert.equal(v.tipoDoc, false);
+  assert.equal(COLUMNAS_DEFAULT.tipoDoc, true);
   assert.equal(v.cia, false);
 });
 
 test('la línea bajo el número omite el tipo si su columna está visible', () => {
   const d = { tipoDoc: 'Factura', noDocumento: 'FE-48812' };
-  assert.equal(lineaDocumento(d, COLUMNAS_DEFAULT), 'Factura · FE-48812');
-  assert.equal(lineaDocumento(d, { ...COLUMNAS_DEFAULT, tipoDoc: true }), 'FE-48812');
-  assert.equal(lineaDocumento({ tipoDoc: 'Factura', noDocumento: '' }, COLUMNAS_DEFAULT), 'Factura');
+  const sinTipo = { ...COLUMNAS_DEFAULT, tipoDoc: false };
+  assert.equal(lineaDocumento(d, sinTipo), 'Factura · FE-48812');
+  assert.equal(lineaDocumento(d, COLUMNAS_DEFAULT), 'FE-48812');
+  assert.equal(lineaDocumento({ tipoDoc: 'Factura', noDocumento: '' }, sinTipo), 'Factura');
 });
 
 test('diasEntre cruza meses y años', () => {
