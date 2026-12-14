@@ -1,6 +1,6 @@
 import './DocumentosTable.css';
 import {
-  LuEye, LuPrinter, LuSearchX, LuTriangleAlert,
+  LuBookCheck, LuEye, LuPencil, LuPrinter, LuSearchX, LuTriangleAlert,
 } from 'react-icons/lu';
 import Badge from '@/Components/Badge/Badge';
 import Tooltip from '@/Components/Tooltip/Tooltip';
@@ -9,7 +9,7 @@ import { calcularTotales } from '@/hooks/DocumentosPorPagar/calculos';
 import { estaVencido } from '@/hooks/DocumentosPorPagar/filtros';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import {
-  ESTADO_LABEL, ESTADO_TONE,
+  ESTADO_LABEL, ESTADO_TONE, ESTADOS_EDITABLES,
 } from '@/hooks/DocumentosPorPagar/mockCatalogo';
 
 // Lista maestra del catálogo. Click / Enter en una fila la selecciona (el detalle
@@ -49,9 +49,17 @@ export default function DocumentosTable({
             const seleccionado = d.numero === seleccionadoId;
             const vencido = estaVencido(d, hoy);
             const total = calcularTotales(d.items).total;
+            // Mismas acciones y orden que el pie del modal de detalle: un borrador se edita,
+            // imprime y contabiliza (con al menos un detalle); un contabilizado solo se imprime.
+            const editable = ESTADOS_EDITABLES.includes(d.estado);
+            const sinDetalle = d.items.length === 0;
             const items = [
+              editable && { id: 'editar', label: 'Editar', icon: LuPencil, onSelect: () => onAccion('editar', d) },
               { id: 'imprimir', label: 'Imprimir', icon: LuPrinter, onSelect: () => onAccion('imprimir', d) },
-            ];
+              editable && {
+                id: 'contabilizar', label: 'Contabilizar', icon: LuBookCheck, onSelect: () => onAccion('contabilizar', d), disabled: sinDetalle,
+              },
+            ].filter(Boolean);
             return (
               <tr
                 key={d.numero}

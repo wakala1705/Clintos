@@ -51,8 +51,9 @@ export default function CatalogoDocumentos({ seccion }) {
   const [borrador, setBorrador] = useState(null);
   const [borradorBase, setBorradorBase] = useState(null);
   const [confirmarCierre, setConfirmarCierre] = useState(false);
-  // Confirmación de Contabilizar (cambio de estado definitivo) sobre el borrador abierto.
-  const [confirmarContabilizar, setConfirmarContabilizar] = useState(false);
+  // Número del documento pendiente de confirmar su contabilización (cambio de estado
+  // definitivo): desde el modal de detalle o desde el menú de la fila.
+  const [contabilizarNumero, setContabilizarNumero] = useState(null);
   // Lista de ítems de los borradores que se modificaron en esta sesión (agregar, editar o
   // eliminar), por número de documento; sin backend, en memoria. Reemplaza la del mock.
   const [itemsPorDoc, setItemsPorDoc] = useState({});
@@ -116,19 +117,19 @@ export default function CatalogoDocumentos({ seccion }) {
     setBorrador(null);
   }
   // Contabilizar pide confirmación primero: el cambio de estado es definitivo.
-  function pedirContabilizar() {
-    if (!esImprimible(borrador)) toast('Agrega al menos un detalle para contabilizar.');
-    else setConfirmarContabilizar(true);
+  function pedirContabilizar(d) {
+    if (!esImprimible(d)) toast('Agrega al menos un detalle para contabilizar.');
+    else setContabilizarNumero(d.numero);
   }
-  // Contabiliza el borrador abierto con lo que se ve (incluye cambios sin guardar):
-  // pasa a "contabilizado" y ya no se puede modificar.
-  function contabilizarBorrador() {
-    const { numero, items } = borrador;
-    setConfirmarContabilizar(false);
-    setEditados((m) => ({ ...m, [numero]: contabilizarDocumento(borrador) }));
+  // Contabiliza el documento con lo que se ve (si es el del modal de detalle, incluye sus
+  // cambios sin guardar): pasa a "contabilizado" y ya no se puede modificar.
+  function contabilizar(d) {
+    const { numero, items } = d;
+    setContabilizarNumero(null);
+    setEditados((m) => ({ ...m, [numero]: contabilizarDocumento(d) }));
     setItemsPorDoc((m) => ({ ...m, [numero]: items }));
     toast(`Documento ${numero} contabilizado.`);
-    setBorrador(null);
+    if (borrador?.numero === numero) setBorrador(null);
   }
 
   // Conteos de los chips de estado: respetan el resto de filtros activos.
@@ -231,7 +232,7 @@ export default function CatalogoDocumentos({ seccion }) {
     } else if (accion === 'guardar') {
       guardarBorrador();
     } else if (accion === 'contabilizar') {
-      pedirContabilizar();
+      pedirContabilizar(d);
     } else {
       toast(ACCION_TOAST[accion](d));
     }
@@ -356,10 +357,10 @@ export default function CatalogoDocumentos({ seccion }) {
       />
 
       <ContabilizarDocumentoModal
-        documento={confirmarContabilizar ? borrador : null}
-        sucio={borradorSucio}
-        onConfirm={contabilizarBorrador}
-        onClose={() => setConfirmarContabilizar(false)}
+        documento={docDe(contabilizarNumero)}
+        sucio={borradorSucio && borrador.numero === contabilizarNumero}
+        onConfirm={contabilizar}
+        onClose={() => setContabilizarNumero(null)}
       />
 
       <div className={`dpp-toast${aviso ? ' show' : ''}`} role="status" aria-live="polite">
