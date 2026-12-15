@@ -34,7 +34,11 @@ export default function ScheduleList({
             <div className="pc-list-section-head">
               <div>
                 <div className="pc-list-col-top">{c.headerTop}</div>
-                <div className="pc-list-col-bottom">{c.headerBottom}</div>
+                <div className="pc-list-col-bottom">
+                  {c.headerBottom}
+                  {/* Festivo: se marca, no se bloquea (ver ScheduleGrid). */}
+                  {c.festivo && <span className="pc-list-festivo"> · Festivo: {c.festivo}</span>}
+                </div>
               </div>
               <Button variant="secondary" icon={LuCalendarPlus} onClick={() => onEmptyCellClick(c.id)}>
                 Nueva cita

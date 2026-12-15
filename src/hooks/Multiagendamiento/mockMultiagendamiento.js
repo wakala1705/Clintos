@@ -4,6 +4,8 @@
 // y este archivo deja de usarse. Todo es determinista y está diseñado para que
 // los 5 escenarios de ESCENARIOS den siempre el mismo resultado.
 
+import { fechasFestivas } from '../Festivos/festivosColombia.js';
+
 /** Fecha de referencia fija del prototipo (escenarios reproducibles). */
 export const HOY_DEMO = '2026-12-10';
 
@@ -137,7 +139,9 @@ export const FINALIDADES = ['Primera vez', 'Control', 'Urgencia', 'Procedimiento
 /** Restricciones y ocupación de agenda (spec §5). Índice de día: 0 = lunes. */
 export const AGENDA = {
   diasHabilitados: [0, 1, 2, 3, 4, 5],
-  festivos: ['2026-12-25', '2027-01-01', '2027-01-11'],
+  // Festivos nacionales calculados (no una lista fija): el año de HOY_DEMO y los
+  // dos siguientes, para que una programación larga tampoco caiga en uno.
+  festivos: fechasFestivas(Number(HOY_DEMO.slice(0, 4)), Number(HOY_DEMO.slice(0, 4)) + 2),
   restringidas: [{ fecha: '2027-01-19', motivo: 'Cierre administrativo de la sede' }],
   ausencias: [
     { profesionalId: 'med-julian', desde: '2026-12-28', hasta: '2027-01-06', motivo: 'Vacaciones' },

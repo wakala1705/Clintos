@@ -26,7 +26,7 @@ import MultiagendamientoModal from '@/Components/Multiagendamiento/Multiagendami
 import ConsultarProgramacion from '@/Components/Multiagendamiento/ConsultarProgramacion/ConsultarProgramacion';
 import { pacienteDeBuscador } from '@/hooks/Multiagendamiento/pacienteDeBuscador';
 import Button from '@/Components/Button/Button';
-import { LuCalendarSearch, LuPlus, LuSearch, LuSettings, LuSlidersHorizontal } from 'react-icons/lu';
+import { LuCalendarSearch, LuCalendarX, LuPlus, LuSearch, LuSettings, LuSlidersHorizontal } from 'react-icons/lu';
 
 // Vista "Por especialidad" muestra un solo día (el miércoles de la semana
 // visible), igual que el mockup de referencia — el usuario ya filtró a una
@@ -240,11 +240,11 @@ export default function ProgramarCita() {
     if (rango === 'dia') {
       const dayIdx = dayIndexForDate(viewDate);
       const dayCol = days[dayIdx];
-      columns = [{ id: dayCol.id, headerTop: dayCol.nombre, headerBottom: dayCol.fecha, date: dayCol.date }];
+      columns = [{ id: dayCol.id, headerTop: dayCol.nombre, headerBottom: dayCol.fecha, date: dayCol.date, festivo: dayCol.festivo }];
       appointments = todasLasCitas.filter((a) => a.doctorId === doctorId && a.day === dayIdx);
       showNow = isSameDate(dayCol.date, today);
     } else {
-      columns = days.map((d) => ({ id: d.id, headerTop: d.nombre, headerBottom: d.fecha, date: d.date }));
+      columns = days.map((d) => ({ id: d.id, headerTop: d.nombre, headerBottom: d.fecha, date: d.date, festivo: d.festivo }));
       appointments = todasLasCitas.filter((a) => a.doctorId === doctorId);
       showNow = days.some((d) => isSameDate(d.date, today));
     }
@@ -267,6 +267,14 @@ export default function ProgramarCita() {
     // 30 min y por ahora tiene un solo médico).
     slotMinutes = doctoresEspecialidad[0]?.slotMinutes || SLOT_MINUTES;
   }
+
+  // Festivos nacionales de los días en pantalla: se advierten, no se bloquean
+  // (decisión de producto: hay servicios que atienden festivos). En "Por
+  // especialidad" las columnas son médicos, así que el aviso es la única marca.
+  let diasEnPantalla = [];
+  if (agendaLista && vista === 'medico') diasEnPantalla = rango === 'dia' ? [days[dayIndexForDate(viewDate)]] : days;
+  else if (agendaLista) diasEnPantalla = [days[ESPECIALIDAD_DAY_ID]];
+  const festivosEnPantalla = diasEnPantalla.filter((d) => d.festivo);
 
   // Un clic en una celda vacía ya identifica médico/especialidad + día + hora
   // — antes se descartaba todo eso y el wizard arrancaba siempre desde cero
@@ -343,6 +351,18 @@ export default function ProgramarCita() {
               />
               {agendaLista ? (
                 <>
+                  {festivosEnPantalla.length > 0 && (
+                    <div className="pc-festivo-aviso" role="note">
+                      <LuCalendarX className="icon" aria-hidden="true" />
+                      <span>
+                        {festivosEnPantalla.length === 1 ? 'Día festivo: ' : 'Días festivos: '}
+                        <strong>
+                          {festivosEnPantalla.map((d) => `${d.nombre} ${d.fecha} (${d.festivo})`).join(', ')}
+                        </strong>
+                        . Puedes agendar, pero confirma que el profesional atienda ese día.
+                      </span>
+                    </div>
+                  )}
                   <ScheduleGrid
                     columns={columns}
                     appointments={appointments}

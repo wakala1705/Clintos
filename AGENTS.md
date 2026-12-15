@@ -1261,3 +1261,28 @@ desactualizada por esto).
   la grilla: el store la sigue mostrando "Programada".
 
 
+
+# Festivos (Programar cita)
+
+Los 18 festivos nacionales de Colombia se **calculan** para cualquier año en
+`@/hooks/Festivos/festivosColombia.js` (lógica pura con tests y `// @ts-check`):
+6 fijos, 7 trasladados al lunes por la Ley Emiliani y 5 que dependen de la
+Pascua (Jueves y Viernes Santo, más Ascensión, Corpus Christi y Sagrado Corazón,
+trasladados al lunes). Nunca una lista de fechas escrita a mano.
+
+- **API**: `festivosDelAnio(anio)` → `[{ fecha, nombre }]`; `festivoDe('YYYY-MM-DD')`
+  → nombre o `null` (si dos caen el mismo lunes, como el 30 jun 2025, los une
+  con " · "); `fechasFestivas(desde, hasta)` → fechas sin repetir.
+- **Se marcan y se advierten, no se bloquean** (decisión de producto: hay
+  servicios que atienden festivos). Solo festivos nacionales, sin cierres por sede.
+- **Dónde**: `weekDays`/`generateMonthGrid` (`agendaMockData.js`) traen
+  `festivo` en cada día. Minicalendario (fondo ámbar + nombre en `title`/
+  `aria-label`, y "Festivo" en la leyenda), grilla y lista de tablet (columna
+  tintada + "· Festivo" en el encabezado), aviso ámbar sobre la agenda
+  (`.pc-festivo-aviso`, también en "Por especialidad", donde las columnas son
+  médicos) y el wizard de Nueva cita (chip del día, aviso y resumen).
+  Multiagendamiento toma `AGENDA.festivos` del cálculo (año de `HOY_DEMO` + 2).
+- **Domingos** en rojo (`--red`) en el minicalendario, por encargo explícito.
+  Un festivo que cae en domingo se ve como festivo.
+- Los módulos de `src/hooks` que corren con `node --test` importan
+  `festivosColombia.js` por ruta relativa (el alias `@/` no existe fuera de Next).

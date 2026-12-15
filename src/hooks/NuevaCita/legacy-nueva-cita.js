@@ -15,7 +15,9 @@
 // tener su propia lista — mismas especialidades y médicos que ya usa
 // Programar Cita, para que se sientan la misma base de datos en todo el
 // producto (ver NC_ESPECIALIDADES/NC_MEDICOS/NC_SLOTS más abajo).
-import { SPECIALTIES, DOCTORS } from '@/hooks/ProgramarCita/agendaMockData';
+import { SPECIALTIES, DOCTORS, isoDeFecha } from '@/hooks/ProgramarCita/agendaMockData';
+// Festivos nacionales: el paso "Médico" los marca y advierte, no los bloquea.
+import { festivoDe } from '@/hooks/Festivos/festivosColombia';
 // Servicios del paso "Servicios contratados", filtrados por especialidad.
 import { NC_SERVICIOS, serviciosDeEspecialidad } from '@/hooks/NuevaCita/serviciosNuevaCita';
 // Buscador de pacientes (.ps-overlay, "Buscar afiliado") -- encargo
@@ -563,6 +565,7 @@ export function initNuevaCita({
         label: i===0 ? 'Hoy' : i===1 ? 'Mañana' : NC_DIA_NOMBRES_CORTOS[f.getDay()],
         numero: f.getDate(),
         mes: f.toLocaleDateString('es-CO',{month:'short'}).replace('.',''),
+        festivo: festivoDe(isoDeFecha(f)),
       });
     }
     return opciones;
@@ -943,11 +946,13 @@ export function initNuevaCita({
           <span class="slots-badge">${slots.length} horarios disponibles</span>
         </div>
         <div class="day-strip">
-          ${dias.map(d=>`<div class="day-chip ${d.offset===dia?'active':''}" tabindex="0" onclick="ncSelectDia(${d.offset})">
+          ${dias.map(d=>`<div class="day-chip ${d.offset===dia?'active':''} ${d.festivo?'festivo':''}" tabindex="0" onclick="ncSelectDia(${d.offset})"${d.festivo?` title="Festivo: ${d.festivo}" aria-label="${d.label} ${d.numero} ${d.mes}, festivo: ${d.festivo}"`:''}>
             <div class="dc-label">${d.label}</div>
             <div class="dc-date">${d.numero} ${d.mes}</div>
+            ${d.festivo?`<div class="dc-festivo">Festivo</div>`:''}
           </div>`).join('')}
         </div>
+        ${dias[dia] && dias[dia].festivo ? `<div class="nc-festivo-aviso" role="note">Este día es festivo (${dias[dia].festivo}). Puedes agendar, pero confirma que el médico atienda ese día.</div>` : ''}
         <div class="slots-grid">
           ${slots.length ? slots.map(h=>ncSlotBtn(h)).join('') : `<span class="slots-empty">Este médico no tiene horarios disponibles este día. Prueba con otra fecha.</span>`}
         </div>
@@ -1065,7 +1070,7 @@ export function initNuevaCita({
       <div class="summary-row"><span class="sr-k">Régimen</span><span class="sr-v">${ncRegimen() ? ncRegimen().nombre : ''}</span></div>
       <div class="summary-row"><span class="sr-k">Especialidad</span><span class="sr-v">${ncEspecialidad() ? ncEspecialidad().nombre : ''}</span></div>
       <div class="summary-row"><span class="sr-k">Médico</span><span class="sr-v">${medico ? medico.nombre : ''}</span></div>
-      <div class="summary-row"><span class="sr-k">Fecha</span><span class="sr-v">${ncFechaLegible(d.dia || 0)}</span></div>
+      <div class="summary-row"><span class="sr-k">Fecha</span><span class="sr-v">${ncFechaLegible(d.dia || 0)}${(()=>{ const fest = festivoDe(isoDeFecha(ncFechaParaDia(d.dia || 0))); return fest ? ` <span class="dc-festivo">· Festivo: ${fest}</span>` : ''; })()}</span></div>
       <div class="summary-row"><span class="sr-k">Horario</span><span class="sr-v">${d.horario || ''}</span></div>
       <div class="summary-row"><span class="sr-k">Contrato</span><span class="sr-v">${contrato ? `${contrato.id} · ${contrato.contrato}` : ''}</span></div>
     `);

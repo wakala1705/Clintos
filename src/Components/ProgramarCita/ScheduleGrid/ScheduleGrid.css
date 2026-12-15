@@ -36,6 +36,12 @@
 }
 .pc-slot-cell:hover .pc-add-hint{opacity:1;}
 
+/* Día festivo (ver hooks/Festivos): encabezado y columna con un tinte ámbar
+   suave. Se puede agendar igual; el aviso de arriba de la grilla explica por qué. */
+.pc-col-header.festivo{background:var(--amber-bg);}
+.pc-festivo-tag{color:var(--amber-fg);font-weight:var(--fw-semibold);}
+.pc-slot-cell.festivo{background:color-mix(in srgb, var(--amber-bg) 55%, transparent);}
+
 .pc-now-line{position:absolute;left:0;right:0;height:0;border-top:2px solid var(--primary);z-index:5;pointer-events:none;}
 .pc-now-pill{
   position:absolute;left:6px;transform:translateY(-50%);

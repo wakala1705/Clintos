@@ -51,10 +51,20 @@ export default function ScheduleGrid({
       >
         <div className="pc-col-header pc-time-corner" style={{ gridColumn: 1, gridRow: 1 }}></div>
 
+        {/* `c.festivo` (nombre del festivo nacional, solo en vista "Por
+            médico"): marca la columna y la advierte, no la bloquea. */}
         {columns.map((c, i) => (
-          <div className="pc-col-header" key={c.id} style={{ gridColumn: i + 2, gridRow: 1 }}>
+          <div
+            className={`pc-col-header${c.festivo ? ' festivo' : ''}`}
+            key={c.id}
+            style={{ gridColumn: i + 2, gridRow: 1 }}
+            title={c.festivo ? `Festivo: ${c.festivo}` : undefined}
+          >
             <div className="pc-col-header-top">{c.headerTop}</div>
-            <div className="pc-col-header-bottom">{c.headerBottom}</div>
+            <div className="pc-col-header-bottom">
+              {c.headerBottom}
+              {c.festivo && <span className="pc-festivo-tag"> · Festivo</span>}
+            </div>
           </div>
         ))}
 
@@ -68,11 +78,11 @@ export default function ScheduleGrid({
           <button
             type="button"
             key={`cell-${s}-${c.id}`}
-            className={`pc-slot-cell${s % SLOTS_PER_HOUR === 0 ? ' hour-line' : ''}`}
+            className={`pc-slot-cell${s % SLOTS_PER_HOUR === 0 ? ' hour-line' : ''}${c.festivo ? ' festivo' : ''}`}
             style={{ gridColumn: i + 2, gridRow: s + 2 }}
             onClick={() => (onEmptyCellClick ? onEmptyCellClick(c.id, s) : window.ncOpen())}
           >
-            <span className="pc-add-hint">+ Agendar</span>
+            <span className="pc-add-hint">{c.festivo ? '+ Agendar (festivo)' : '+ Agendar'}</span>
           </button>
         )))}
 

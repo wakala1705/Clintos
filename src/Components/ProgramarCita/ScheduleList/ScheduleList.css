@@ -14,6 +14,7 @@
 .pc-list-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;}
 .pc-list-col-top{font-weight:var(--fw-semibold);font-size:var(--fs-base);color:var(--ink-900);}
 .pc-list-col-bottom{font-size:var(--fs-sm);color:var(--ink-500);margin-top:2px;}
+.pc-list-festivo{color:var(--amber-fg);font-weight:var(--fw-semibold);}
 .pc-list-empty{font-size:var(--fs-sm);color:var(--ink-500);padding:6px 2px;}
 
 .pc-list-items{display:flex;flex-direction:column;gap:6px;}

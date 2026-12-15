@@ -49,6 +49,15 @@
 }
 .pc-mini-cal-day.today{background:var(--primary);color:#fff;font-weight:var(--fw-bold);}
 .pc-mini-cal-day.today:hover{background:var(--primary-dark);}
+/* Domingos en rojo (encargo explícito). Los de otro mes, atenuados como el
+   resto de .muted; hoy/seleccionado/festivo mantienen su propio estilo. */
+.pc-mini-cal-day.domingo:not(.today):not(.selected){color:var(--red);}
+.pc-mini-cal-day.domingo.muted:not(.today):not(.selected){color:color-mix(in srgb, var(--red) 50%, transparent);}
+/* Festivo nacional (ver hooks/Festivos): fondo ámbar suave, solo se marca —
+   se puede seguir eligiendo el día. Si es hoy o el día seleccionado, ganan
+   esos estilos (el nombre sigue en el title/aria-label). */
+.pc-mini-cal-day.festivo:not(.today):not(.selected){background:var(--amber-bg);color:var(--amber-fg);font-weight:var(--fw-semibold);}
+.pc-mini-cal-day.festivo.muted:not(.today):not(.selected){background:transparent;}
 
 /* ---------- LEYENDA de estados de cita ----------
    6 colores en ScheduleGrid (.pc-appt-card.agendada/confirmada/pendiente/
@@ -70,3 +79,5 @@
 .pc-legend-dot.reprogramada{background:var(--violet-fg);}
 .pc-legend-dot.no-asistio{background:var(--red);}
 .pc-legend-dot.cancelada{background:var(--ink-400);}
+/* Cuadro (no punto) para no confundirse con el punto ámbar de "Pendiente". */
+.pc-legend-festivo{width:11px;height:11px;border-radius:3px;flex-shrink:0;background:var(--amber-bg);border:1px solid var(--amber-fg);}

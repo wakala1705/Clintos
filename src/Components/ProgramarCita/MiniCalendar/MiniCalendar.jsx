@@ -82,9 +82,11 @@ export default function MiniCalendar({ selectedDate, onSelectDate, onNuevaCita, 
               <button
                 type="button"
                 key={i}
-                className={`pc-mini-cal-day${d.muted ? ' muted' : ''}${d.today ? ' today' : ''}${selected ? ' selected' : ''}`}
+                className={`pc-mini-cal-day${d.muted ? ' muted' : ''}${d.today ? ' today' : ''}${selected ? ' selected' : ''}${d.festivo ? ' festivo' : ''}${d.date.getDay() === 0 ? ' domingo' : ''}`}
                 aria-current={d.today ? 'date' : undefined}
                 aria-pressed={selected || undefined}
+                aria-label={d.festivo ? `${d.n}, festivo: ${d.festivo}` : undefined}
+                title={d.festivo ? `Festivo: ${d.festivo}` : undefined}
                 onClick={() => onSelectDate?.(d.date)}
               >
                 {d.n}
@@ -101,6 +103,10 @@ export default function MiniCalendar({ selectedDate, onSelectDate, onNuevaCita, 
             {e.label}
           </span>
         ))}
+        <span className="pc-legend-item">
+          <span className="pc-legend-festivo" aria-hidden="true"></span>
+          Festivo
+        </span>
       </div>
     </div>
   );

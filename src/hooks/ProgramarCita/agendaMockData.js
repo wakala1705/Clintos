@@ -5,6 +5,8 @@
 // tarjetas de ejemplo. La lógica real (agendar, reprogramar, cancelar...)
 // se conecta en una iteración aparte.
 
+import { festivoDe } from '../Festivos/festivosColombia.js';
+
 // Catálogo amplio de especialidades — la mayoría sin médicos activos
 // todavía, a propósito: es el caso real (un catálogo institucional siempre
 // tiene más especialidades que agendas ya configuradas) y es lo que ejercita
@@ -191,6 +193,9 @@ export function weekDays(refDate = new Date()) {
       nombre: DAY_NAMES_CORTOS[f.getDay()],
       fecha: `${f.getDate()} ${f.toLocaleDateString('es-CO', { month: 'short' }).replace('.', '')}`,
       date: f,
+      // Nombre del festivo nacional (o null): la agenda lo marca y advierte,
+      // no bloquea (decisión de producto: hay servicios que atienden festivos).
+      festivo: festivoDe(isoDeFecha(f)),
     });
   }
   return days;
@@ -381,7 +386,7 @@ export function generateMonthGrid(date = new Date()) {
     trailing++;
   }
 
-  return { dowLabels: DOW_LABELS, days };
+  return { dowLabels: DOW_LABELS, days: days.map((d) => ({ ...d, festivo: festivoDe(isoDeFecha(d.date)) })) };
 }
 
 // ---------- Contrato + servicios contratados ----------
