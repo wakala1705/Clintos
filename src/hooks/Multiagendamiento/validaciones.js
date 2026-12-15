@@ -1,6 +1,10 @@
 // @ts-check
 import { aMinutos, esISOValida, diffDias } from './fechasISO.js';
-import { generarFechas, TOPE_CITAS, TOPE_DIAS } from './recurrencia.js';
+import {
+  frecuenciaDe, generarFechas, intervaloDe, MAX_INTERVALO, TOPE_CITAS, TOPE_DIAS,
+} from './recurrencia.js';
+
+const UNIDAD_INTERVALO = { semanal: 'semanas', diaria: 'días', mensual: 'meses' };
 
 const HORA_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -10,20 +14,33 @@ const HORA_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
  * @param {import('./recurrencia.js').Recurrencia} cfg @param {string} hoy
  */
 export function validarRecurrencia(cfg, hoy) {
-  /** @type {{ inicio?: string, intervalo?: string, dias?: string, hora?: string, horas?: Record<number,string>, hasta?: string, cantidad?: string }} */
+  /** @type {{ inicio?: string, intervalo?: string, dias?: string, mensual?: string, hora?: string, horas?: Record<number,string>, hasta?: string, cantidad?: string }} */
   const errores = {};
 
   if (!esISOValida(cfg.inicio)) errores.inicio = 'Selecciona la fecha inicial.';
   else if (cfg.inicio < hoy) errores.inicio = 'La fecha inicial no puede ser anterior a hoy.';
 
-  if (!Number.isInteger(cfg.intervaloSemanas) || cfg.intervaloSemanas < 1 || cfg.intervaloSemanas > 8) {
-    errores.intervalo = 'Indica un intervalo entre 1 y 8 semanas.';
+  const frecuencia = frecuenciaDe(cfg);
+  const intervalo = intervaloDe(cfg);
+  const max = MAX_INTERVALO[frecuencia];
+  if (!Number.isInteger(intervalo) || intervalo < 1 || intervalo > max) {
+    errores.intervalo = `Indica un intervalo entre 1 y ${max} ${UNIDAD_INTERVALO[frecuencia]}.`;
   }
-  if (cfg.dias.length === 0) errores.dias = 'Selecciona al menos un día de atención.';
+  if (frecuencia === 'mensual') {
+    const m = cfg.mensual;
+    if (!m) errores.mensual = 'Indica el día del mes.';
+    else if (m.modo === 'dia-mes') {
+      if (!(Number.isInteger(m.dia) && m.dia >= 1 && m.dia <= 31)) errores.mensual = 'Indica un día del mes entre 1 y 31.';
+    } else if (!([1, 2, 3, 4, -1].includes(m.ordinal) && Number.isInteger(m.diaSemana) && m.diaSemana >= 0 && m.diaSemana <= 6)) {
+      errores.mensual = 'Indica la semana y el día.';
+    }
+  } else if (cfg.dias.length === 0) errores.dias = 'Selecciona al menos un día de atención.';
 
-  if (cfg.horario.modo === 'comun') {
-    if (!HORA_RE.test(cfg.horario.hora)) errores.hora = 'Indica la hora de inicio.';
-    else if (aMinutos(cfg.horario.hora) + cfg.duracionMin > 1440) errores.hora = 'La cita debe terminar el mismo día (antes de las 24:00).';
+  // Mensual solo admite horario común: no tiene un día de la semana fijo.
+  if (cfg.horario.modo === 'comun' || frecuencia === 'mensual') {
+    const hora = cfg.horario.modo === 'comun' ? cfg.horario.hora : '';
+    if (!HORA_RE.test(hora)) errores.hora = 'Indica la hora de inicio.';
+    else if (aMinutos(hora) + cfg.duracionMin > 1440) errores.hora = 'La cita debe terminar el mismo día (antes de las 24:00).';
   } else {
     /** @type {Record<number,string>} */
     const faltan = {};
@@ -49,7 +66,9 @@ export function validarRecurrencia(cfg, hoy) {
   if (Object.keys(errores).length === 0) {
     const generadas = generarFechas(cfg).length;
     if (cfg.fin.tipo === 'fecha') {
-      if (generadas === 0) errores.hasta = 'El periodo no contiene ninguna fecha para los días elegidos.';
+      if (generadas === 0) errores.hasta = frecuencia === 'mensual'
+        ? 'El periodo no contiene ninguna fecha para el día del mes elegido.'
+        : 'El periodo no contiene ninguna fecha para los días elegidos.';
       else if (generadas > TOPE_CITAS) errores.hasta = `El periodo genera más de ${TOPE_CITAS} citas; acórtalo.`;
     } else if (generadas < cfg.fin.n) {
       errores.cantidad = `Dentro del máximo de 2 años solo se alcanzan ${generadas} citas.`;

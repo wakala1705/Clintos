@@ -1236,7 +1236,16 @@ desactualizada por esto).
   programación de su misma clave, para que reintentar siga siendo idempotente.
   El panel de demo tiene "Borrar programaciones creadas" para volver a correr
   los escenarios (repetir uno sin borrar da "Cita duplicada").
-- **Límites conocidos**: solo frecuencia semanal; sin edición ni cancelación
+- **Frecuencias** (`recurrencia.js`, con tests): **semanal** (cada N semanas,
+  1–8, en los días marcados), **diaria** (cada N días, 1–30, contados desde la
+  fecha inicial y filtrados por los días de atención: así se pide "todos los
+  días hábiles"; sin días marcados, al elegirla propone lunes a viernes) y
+  **mensual** (cada N meses, 1–12, un día fijo del mes, o el último día si el
+  mes es más corto, o el 1.º–4.º/último día de la semana; solo horario común).
+  Cada frecuencia guarda su propio intervalo (`intervaloSemanas`/
+  `intervaloDias`/`intervaloMeses`); `frecuencia` ausente = semanal, así las
+  programaciones guardadas antes siguen leyéndose igual.
+- **Límites conocidos**: sin edición ni cancelación
   masiva de una programación; la deriva de revalidación es simulada;
   `USUARIO_ACTUAL` es un mock; el wizard legacy de Nueva cita sigue siendo
   imperativo y solo comparte con este módulo el diseño (`WizardModal` lee su

@@ -3,7 +3,7 @@
 import './ResumenRecurrencia.css';
 import { LuListChecks } from 'react-icons/lu';
 import Badge from '@/Components/Badge/Badge';
-import { listaDias, textoFrecuencia, textoHorario, textoPeriodo } from '@/hooks/Multiagendamiento/formato';
+import { textoDias, textoFrecuencia, textoHorario, textoPeriodo } from '@/hooks/Multiagendamiento/formato';
 import { contarFechas } from '@/hooks/Multiagendamiento/recurrencia';
 
 // Resumen compacto de la recurrencia + conteo en vivo de fechas candidatas.
@@ -16,7 +16,7 @@ export default function ResumenRecurrencia({ recurrencia, servicio }) {
       <div className="mag-resumen-rec-txt">
         {completa ? (
           <>
-            <strong>{textoFrecuencia(recurrencia.intervaloSemanas)} · {listaDias(recurrencia.dias)}</strong>
+            <strong>{textoFrecuencia(recurrencia)} · {textoDias(recurrencia)}</strong>
             <span>{textoHorario(recurrencia)} · {textoPeriodo(recurrencia)}</span>
             {servicio && <span className="mag-muted">{servicio.nombre} · {servicio.duracionMin} min</span>}
           </>

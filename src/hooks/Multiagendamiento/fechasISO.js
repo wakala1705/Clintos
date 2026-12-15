@@ -76,3 +76,13 @@ export function fechaLabel(/** @type {string} */ iso) {
 export function fechaHoraLabel(/** @type {string} */ iso, /** @type {string} */ hhmm) {
   return `${fechaLabel(iso)} - ${hhmm}`;
 }
+
+/** Días del mes (`mes` 1–12). */
+export function diasDelMes(/** @type {number} */ anio, /** @type {number} */ mes) {
+  return new Date(Date.UTC(anio, mes, 0)).getUTCDate();
+}
+
+/** 'YYYY-MM-DD' de año/mes (1–12)/día. */
+export function isoDe(/** @type {number} */ anio, /** @type {number} */ mes, /** @type {number} */ dia) {
+  return `${anio}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+}

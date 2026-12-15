@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  contarFechas, generarFechas, recurrenciaVacia, TOPE_CITAS,
+  contarFechas, fechaDelMes, frecuenciaDe, generarFechas, intervaloDe, recurrenciaVacia, TOPE_CITAS,
 } from '../recurrencia.js';
 
 const base = {
@@ -91,4 +91,81 @@ test('recurrenciaVacia parte sin días ni hora', () => {
   assert.deepEqual(r.dias, []);
   assert.equal(r.intervaloSemanas, 1);
   assert.equal(r.duracionMin, 30);
+});
+
+// ── Diaria ──
+const diaria = {
+  ...base, frecuencia: 'diaria', intervaloDias: 1, dias: [0, 1, 2, 3, 4], fin: { tipo: 'cantidad', n: 6 },
+};
+
+test('diaria: cada día solo en los días de atención marcados', () => {
+  // 15/12/2026 es martes: salta sábado 19 y domingo 20.
+  assert.deepEqual(generarFechas(diaria).map((x) => x.fecha), [
+    '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-21', '2026-12-22',
+  ]);
+});
+
+test('diaria: cada 2 días se cuenta desde la fecha inicial', () => {
+  const f = generarFechas({ ...diaria, intervaloDias: 2, dias: [0, 1, 2, 3, 4, 5, 6], fin: { tipo: 'cantidad', n: 4 } });
+  assert.deepEqual(f.map((x) => x.fecha), ['2026-12-15', '2026-12-17', '2026-12-19', '2026-12-21']);
+});
+
+test('diaria: el horario por día aplica por día de la semana', () => {
+  const f = generarFechas({
+    ...diaria, dias: [1, 2], horario: { modo: 'por-dia', horas: { 1: '07:00', 2: '09:00' } }, fin: { tipo: 'cantidad', n: 2 },
+  });
+  assert.deepEqual(f.map((x) => [x.fecha, x.hora]), [['2026-12-15', '07:00'], ['2026-12-16', '09:00']]);
+});
+
+test('diaria sin días de atención no genera fechas', () => {
+  assert.deepEqual(generarFechas({ ...diaria, dias: [] }), []);
+});
+
+// ── Mensual ──
+const mensual = {
+  ...base, frecuencia: 'mensual', intervaloMeses: 1, dias: [], mensual: { modo: 'dia-mes', dia: 20 }, fin: { tipo: 'cantidad', n: 3 },
+};
+
+test('mensual: día fijo del mes', () => {
+  assert.deepEqual(generarFechas(mensual).map((x) => x.fecha), ['2026-12-20', '2027-01-20', '2027-02-20']);
+});
+
+test('mensual: si el día del mes ya pasó en el mes inicial, arranca el mes siguiente', () => {
+  const f = generarFechas({ ...mensual, mensual: { modo: 'dia-mes', dia: 10 } });
+  assert.deepEqual(f.map((x) => x.fecha), ['2027-01-10', '2027-02-10', '2027-03-10']);
+});
+
+test('mensual: el día 31 cae en el último día de los meses cortos', () => {
+  const f = generarFechas({ ...mensual, mensual: { modo: 'dia-mes', dia: 31 }, fin: { tipo: 'cantidad', n: 4 } });
+  assert.deepEqual(f.map((x) => x.fecha), ['2026-12-31', '2027-01-31', '2027-02-28', '2027-03-31']);
+});
+
+test('mensual: cada 2 meses', () => {
+  const f = generarFechas({ ...mensual, intervaloMeses: 2 });
+  assert.deepEqual(f.map((x) => x.fecha), ['2026-12-20', '2027-02-20', '2027-04-20']);
+});
+
+test('mensual: N-ésimo día de la semana y el último', () => {
+  const segundoMartes = generarFechas({ ...mensual, mensual: { modo: 'dia-semana', ordinal: 2, diaSemana: 1 } });
+  assert.deepEqual(segundoMartes.map((x) => x.fecha), ['2027-01-12', '2027-02-09', '2027-03-09']);
+  const ultimoViernes = generarFechas({ ...mensual, mensual: { modo: 'dia-semana', ordinal: -1, diaSemana: 4 } });
+  assert.deepEqual(ultimoViernes.map((x) => x.fecha), ['2026-12-25', '2027-01-29', '2027-02-26']);
+});
+
+test('mensual: la fecha final corta y el horario por día no aplica', () => {
+  const f = generarFechas({ ...mensual, fin: { tipo: 'fecha', hasta: '2027-02-19' } });
+  assert.deepEqual(f.map((x) => x.fecha), ['2026-12-20', '2027-01-20']);
+  assert.deepEqual(generarFechas({ ...mensual, horario: { modo: 'por-dia', horas: { 6: '07:00' } } }), []);
+});
+
+test('fechaDelMes', () => {
+  assert.equal(fechaDelMes(2027, 2, { modo: 'dia-mes', dia: 30 }), '2027-02-28');
+  assert.equal(fechaDelMes(2028, 2, { modo: 'dia-mes', dia: 30 }), '2028-02-29');
+  assert.equal(fechaDelMes(2027, 1, { modo: 'dia-semana', ordinal: 1, diaSemana: 0 }), '2027-01-04');
+  assert.equal(fechaDelMes(2027, 1, { modo: 'dia-semana', ordinal: 5, diaSemana: 0 }), null);
+});
+
+test('sin frecuencia (programaciones guardadas antes) se trata como semanal', () => {
+  assert.equal(frecuenciaDe(base), 'semanal');
+  assert.equal(intervaloDe({ ...base, intervaloSemanas: 3 }), 3);
 });

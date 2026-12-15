@@ -177,3 +177,24 @@ test('la cita no puede cruzar la medianoche (horario por día)', () => {
   assert.ok(r.errores.horas?.[3]);
   assert.equal(r.errores.horas?.[1], undefined);
 });
+
+test('intervalo por frecuencia: hasta 30 días y 12 meses', () => {
+  const diaria = { ...ok, frecuencia: 'diaria', intervaloDias: 31 };
+  assert.equal(validarRecurrencia(diaria, HOY).errores.intervalo, 'Indica un intervalo entre 1 y 30 días.');
+  assert.equal(validarRecurrencia({ ...diaria, intervaloDias: 30 }, HOY).errores.intervalo, undefined);
+  const mensual = { ...ok, frecuencia: 'mensual', intervaloMeses: 13, mensual: { modo: 'dia-mes', dia: 20 } };
+  assert.equal(validarRecurrencia(mensual, HOY).errores.intervalo, 'Indica un intervalo entre 1 y 12 meses.');
+});
+
+test('mensual no pide días de atención, sí el día del mes y horario común', () => {
+  const mensual = { ...ok, frecuencia: 'mensual', intervaloMeses: 1, dias: [], mensual: { modo: 'dia-mes', dia: 20 } };
+  assert.deepEqual(validarRecurrencia(mensual, HOY), { ok: true, errores: {} });
+  assert.ok(validarRecurrencia({ ...mensual, mensual: { modo: 'dia-mes', dia: 0 } }, HOY).errores.mensual);
+  assert.ok(validarRecurrencia({ ...mensual, mensual: { modo: 'dia-semana', ordinal: 5, diaSemana: 1 } }, HOY).errores.mensual);
+  assert.equal(validarRecurrencia({ ...mensual, horario: { modo: 'por-dia', horas: {} } }, HOY).errores.hora, 'Indica la hora de inicio.');
+});
+
+test('diaria sí pide días de atención', () => {
+  const r = validarRecurrencia({ ...ok, frecuencia: 'diaria', intervaloDias: 1, dias: [] }, HOY);
+  assert.equal(r.errores.dias, 'Selecciona al menos un día de atención.');
+});

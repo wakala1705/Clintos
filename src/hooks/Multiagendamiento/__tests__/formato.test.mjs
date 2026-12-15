@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  disponibilidadReferencial, listaDias, moneda, rangoDias, textoFrecuencia, textoHorario, textoPeriodo,
+  disponibilidadReferencial, listaDias, moneda, rangoDias, textoDias, textoFrecuencia, textoHorario, textoPeriodo,
 } from '../formato.js';
 import { PROFESIONALES } from '../mockMultiagendamiento.js';
 
@@ -52,4 +52,16 @@ test('disponibilidadReferencial resume el horario semanal', () => {
   assert.equal(disponibilidadReferencial(prof('med-ana')), 'Lun–Vie 07:00–12:00');
   assert.equal(disponibilidadReferencial(prof('med-julian')), 'Mar 07:00–13:00 · Jue 07:00–17:00');
   assert.equal(disponibilidadReferencial(prof('med-andres')), 'Lun, Mié, Vie 13:00–18:00');
+});
+
+test('textoFrecuencia y textoDias por frecuencia', () => {
+  const base = { intervaloSemanas: 1, dias: [1, 3] };
+  assert.equal(textoFrecuencia({ ...base, intervaloSemanas: 2 }), 'Cada 2 semanas');
+  assert.equal(textoFrecuencia({ ...base, frecuencia: 'diaria', intervaloDias: 1 }), 'Cada día');
+  assert.equal(textoFrecuencia({ ...base, frecuencia: 'mensual', intervaloMeses: 3 }), 'Cada 3 meses');
+  assert.equal(textoDias(base), 'martes y jueves');
+  assert.equal(textoDias({ ...base, frecuencia: 'diaria', dias: [0, 1, 2, 3, 4, 5, 6] }), 'todos los días');
+  assert.equal(textoDias({ ...base, frecuencia: 'mensual', mensual: { modo: 'dia-mes', dia: 15 } }), 'el día 15');
+  assert.equal(textoDias({ ...base, frecuencia: 'mensual', mensual: { modo: 'dia-mes', dia: 31 } }), 'el día 31 (o el último del mes)');
+  assert.equal(textoDias({ ...base, frecuencia: 'mensual', mensual: { modo: 'dia-semana', ordinal: -1, diaSemana: 4 } }), 'el último viernes');
 });

@@ -1,5 +1,6 @@
 // @ts-check
 import { DIAS_CORTO, DIAS_NOMBRE, fechaLabel, sumarMinutos } from './fechasISO.js';
+import { frecuenciaDe, intervaloDe } from './recurrencia.js';
 
 export function moneda(/** @type {number} */ n) {
   return `$ ${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
@@ -12,8 +13,42 @@ export function listaDias(/** @type {number[]} */ dias) {
   return `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`;
 }
 
-export function textoFrecuencia(/** @type {number} */ n) {
-  return n === 1 ? 'Cada semana' : `Cada ${n} semanas`;
+const UNIDADES = {
+  semanal: ['Cada semana', 'semanas'],
+  diaria: ['Cada día', 'días'],
+  mensual: ['Cada mes', 'meses'],
+};
+
+/**
+ * 'Cada semana', 'Cada 3 días', 'Cada 2 meses'. Acepta la recurrencia o, por
+ * compatibilidad, solo el intervalo en semanas.
+ * @param {number | import('./recurrencia.js').Recurrencia} cfg
+ */
+export function textoFrecuencia(cfg) {
+  const frecuencia = typeof cfg === 'number' ? 'semanal' : frecuenciaDe(cfg);
+  const n = typeof cfg === 'number' ? cfg : intervaloDe(cfg);
+  const [uno, varios] = UNIDADES[frecuencia];
+  return n === 1 ? uno : `Cada ${n} ${varios}`;
+}
+
+export const ORDINALES = [
+  { value: 1, label: 'Primer' }, { value: 2, label: 'Segundo' }, { value: 3, label: 'Tercer' },
+  { value: 4, label: 'Cuarto' }, { value: -1, label: 'Último' },
+];
+
+/** 'el día 15', 'el día 31 (o el último del mes)', 'el segundo martes'. */
+export function textoDiaMes(/** @type {import('./recurrencia.js').MensualCfg | undefined} */ m) {
+  if (!m) return '';
+  if (m.modo === 'dia-mes') return m.dia > 28 ? `el día ${m.dia} (o el último del mes)` : `el día ${m.dia}`;
+  const ord = ORDINALES.find((o) => o.value === m.ordinal)?.label.toLowerCase() ?? '';
+  return `el ${ord} ${DIAS_NOMBRE[m.diaSemana]?.toLowerCase() ?? ''}`;
+}
+
+/** Cuándo caen las citas: los días de atención (semanal/diaria) o el día del mes (mensual). */
+export function textoDias(/** @type {import('./recurrencia.js').Recurrencia} */ cfg) {
+  if (frecuenciaDe(cfg) === 'mensual') return textoDiaMes(cfg.mensual);
+  if (frecuenciaDe(cfg) === 'diaria' && cfg.dias.length === 7) return 'todos los días';
+  return listaDias(cfg.dias);
 }
 
 /** '07:00 – 07:30' (común) o 'Mar 07:00 · Jue 14:00' (por día). */

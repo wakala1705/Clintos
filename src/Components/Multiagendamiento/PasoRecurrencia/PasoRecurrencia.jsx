@@ -6,8 +6,10 @@ import './PasoRecurrencia.css';
 import ChipFilter from '@/Components/ChipFilter/ChipFilter';
 import DatePicker from '@/Components/DatePicker/DatePicker';
 import { fechaLabel } from '@/hooks/Multiagendamiento/fechasISO';
+import { CAMPO_INTERVALO, frecuenciaDe, intervaloDe } from '@/hooks/Multiagendamiento/recurrencia';
 import { validarRecurrencia } from '@/hooks/Multiagendamiento/validaciones';
 import ResumenRecurrencia from '../ResumenRecurrencia/ResumenRecurrencia';
+import SelectorDiaMes from '../SelectorDiaMes/SelectorDiaMes';
 import SelectorDias from '../SelectorDias/SelectorDias';
 import SelectorFrecuencia from '../SelectorFrecuencia/SelectorFrecuencia';
 import SelectorHorarios from '../SelectorHorarios/SelectorHorarios';
@@ -30,17 +32,53 @@ export default function PasoRecurrencia({ borrador, actualizar, config, hoy }) {
   const { errores } = validarRecurrencia(r, hoy);
   const set = (valor, campo) => { setTocado((t) => ({ ...t, [campo]: true })); actualizar?.({ type: 'recurrencia', valor }); };
   const ver = (campo, mensaje) => (tocado[campo] ? mensaje : undefined);
+  const frecuencia = frecuenciaDe(r);
+  const diaInicial = Number(r.inicio?.slice(8, 10)) || 1;
+
+  // Cambiar de frecuencia no marca nada como tocado (no muestra errores
+  // todavía) y prepara lo que la nueva frecuencia necesita: Diaria sin días
+  // marcados propone lunes a viernes; Mensual pasa a horario común (conserva
+  // la primera hora que hubiera por día) y propone el día de la fecha inicial.
+  function cambiarFrecuencia(f) {
+    if (f === frecuencia) return;
+    const valor = { frecuencia: f };
+    if (f === 'diaria' && r.dias.length === 0) valor.dias = [0, 1, 2, 3, 4];
+    if (f === 'mensual') {
+      if (!r.mensual) valor.mensual = { modo: 'dia-mes', dia: diaInicial };
+      if (r.horario.modo !== 'comun') {
+        const primera = r.dias.map((d) => r.horario.horas?.[d]).find(Boolean) ?? '';
+        valor.horario = { modo: 'comun', hora: primera };
+      }
+    }
+    actualizar?.({ type: 'recurrencia', valor });
+  }
 
   return (
     <>
       <section className="mag-card mag-section" aria-labelledby="mag-rec-a">
         <h3 id="mag-rec-a" className="mag-section-title">A. Frecuencia</h3>
-        <SelectorFrecuencia intervalo={r.intervaloSemanas} error={ver('intervalo', errores.intervalo)} onChange={(n) => set({ intervaloSemanas: n }, 'intervalo')} />
+        <SelectorFrecuencia
+          frecuencia={frecuencia}
+          intervalo={intervaloDe(r)}
+          error={ver('intervalo', errores.intervalo)}
+          onChangeFrecuencia={cambiarFrecuencia}
+          onChangeIntervalo={(n) => set({ [CAMPO_INTERVALO[frecuencia]]: n }, 'intervalo')}
+        />
       </section>
 
       <section className="mag-card mag-section" aria-labelledby="mag-rec-b">
-        <h3 id="mag-rec-b" className="mag-section-title">B. Días de atención</h3>
-        <SelectorDias dias={r.dias} error={ver('dias', errores.dias)} onChange={(dias) => set({ dias }, 'dias')} />
+        {frecuencia === 'mensual' ? (
+          <>
+            <h3 id="mag-rec-b" className="mag-section-title">B. Día de atención</h3>
+            <SelectorDiaMes mensual={r.mensual} diaInicial={diaInicial} error={ver('mensual', errores.mensual)} onChange={(mensual) => set({ mensual }, 'mensual')} />
+          </>
+        ) : (
+          <>
+            <h3 id="mag-rec-b" className="mag-section-title">B. Días de atención</h3>
+            {frecuencia === 'diaria' && <p className="mag-section-sub">Las citas solo se agendan en los días marcados.</p>}
+            <SelectorDias dias={r.dias} error={ver('dias', errores.dias)} onChange={(dias) => set({ dias }, 'dias')} />
+          </>
+        )}
       </section>
 
       <section className="mag-card mag-section" aria-labelledby="mag-rec-c">
@@ -50,6 +88,7 @@ export default function PasoRecurrencia({ borrador, actualizar, config, hoy }) {
           dias={r.dias}
           duracionMin={r.duracionMin}
           config={config}
+          soloComun={frecuencia === 'mensual'}
           errores={{ hora: ver('horario', errores.hora), horas: tocado.horario ? errores.horas : undefined }}
           onChange={(horario) => set({ horario }, 'horario')}
         />

@@ -4,7 +4,10 @@ import './ResumenProgramacion.css';
 import { LuPencil } from 'react-icons/lu';
 import Button from '@/Components/Button/Button';
 import { fechaLabel } from '@/hooks/Multiagendamiento/fechasISO';
-import { listaDias, moneda, textoFrecuencia, textoHorario } from '@/hooks/Multiagendamiento/formato';
+import { frecuenciaDe } from '@/hooks/Multiagendamiento/recurrencia';
+import { moneda, textoDias, textoFrecuencia, textoHorario } from '@/hooks/Multiagendamiento/formato';
+
+const NOMBRE_FRECUENCIA = { semanal: 'semanal', diaria: 'diaria', mensual: 'mensual' };
 
 // .mag-ro / .mag-card / .mag-section-title se estilan en shared/shared.css.
 function Grupo({ titulo, editar, onEditar, deshabilitado, children }) {
@@ -43,8 +46,8 @@ export default function ResumenProgramacion({ borrador, onEditar, deshabilitado 
         <Par k="Tarifa">{servicio ? moneda(servicio.tarifa) : ''}</Par>
       </Grupo>
       <Grupo titulo="Configuración de recurrencia" editar="recurrencia" onEditar={onEditar} deshabilitado={deshabilitado}>
-        <Par k="Frecuencia">{textoFrecuencia(r.intervaloSemanas)} (semanal)</Par>
-        <Par k="Días">{listaDias(r.dias)}</Par>
+        <Par k="Frecuencia">{textoFrecuencia(r)} ({NOMBRE_FRECUENCIA[frecuenciaDe(r)]})</Par>
+        <Par k={frecuenciaDe(r) === 'mensual' ? 'Día del mes' : 'Días'}>{textoDias(r)}</Par>
         <Par k="Horarios">{textoHorario(r)}</Par>
         <Par k="Fecha inicial">{fechaLabel(r.inicio)}</Par>
         {r.fin.tipo === 'fecha'

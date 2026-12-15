@@ -1,41 +1,70 @@
 'use client';
 
+import { useRef } from 'react';
 import './SelectorFrecuencia.css';
-import { LuCalendarDays } from 'react-icons/lu';
+import { LuCalendarDays, LuCalendarRange, LuCalendarSync } from 'react-icons/lu';
+import { MAX_INTERVALO } from '@/hooks/Multiagendamiento/recurrencia';
 
 const FRECUENCIAS = [
-  { id: 'semanal', label: 'Semanal', activa: true },
-  { id: 'diaria', label: 'Diaria', activa: false },
-  { id: 'mensual', label: 'Mensual', activa: false },
+  { id: 'semanal', label: 'Semanal', icon: LuCalendarRange, unidad: 'semanas', hint: '1 = cada semana, 2 = cada dos semanas…' },
+  { id: 'diaria', label: 'Diaria', icon: LuCalendarDays, unidad: 'días', hint: '1 = cada día, 2 = día de por medio…' },
+  { id: 'mensual', label: 'Mensual', icon: LuCalendarSync, unidad: 'meses', hint: '1 = cada mes, 3 = cada tres meses…' },
 ];
 
-// MVP: solo frecuencia semanal; las demás se muestran deshabilitadas.
-export default function SelectorFrecuencia({ intervalo, onChange, error }) {
+// Frecuencia de repetición (radiogroup con ←/→) + intervalo en la unidad de
+// la frecuencia elegida.
+export default function SelectorFrecuencia({ frecuencia, intervalo, onChangeFrecuencia, onChangeIntervalo, error }) {
+  const refs = useRef([]);
+  const activa = FRECUENCIAS.find((f) => f.id === frecuencia) ?? FRECUENCIAS[0];
+  const max = MAX_INTERVALO[activa.id];
+
+  function onKeyDown(e, i) {
+    const mov = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!mov) return;
+    e.preventDefault();
+    const j = (i + mov + FRECUENCIAS.length) % FRECUENCIAS.length;
+    onChangeFrecuencia?.(FRECUENCIAS[j].id);
+    refs.current[j]?.focus();
+  }
+
   return (
     <div className="mag-frecuencia">
       <div className="mag-frec-opciones" role="radiogroup" aria-label="Frecuencia de repetición">
-        {FRECUENCIAS.map((f) => (
-          <button key={f.id} type="button" role="radio" aria-checked={f.activa} disabled={!f.activa} className={`mag-frec-op${f.activa ? ' on' : ''}`}>
-            <LuCalendarDays className="icon" aria-hidden="true" />
-            {f.label}
-            {!f.activa && <span className="mag-frec-pronto">Próximamente</span>}
-          </button>
-        ))}
+        {FRECUENCIAS.map((f, i) => {
+          const on = f.id === activa.id;
+          const Icon = f.icon;
+          return (
+            <button
+              key={f.id}
+              ref={(el) => { refs.current[i] = el; }}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              tabIndex={on ? 0 : -1}
+              className={`mag-frec-op${on ? ' on' : ''}`}
+              onClick={() => onChangeFrecuencia?.(f.id)}
+              onKeyDown={(e) => onKeyDown(e, i)}
+            >
+              <Icon className="icon" aria-hidden="true" />
+              {f.label}
+            </button>
+          );
+        })}
       </div>
       <div className="mag-field mag-frec-intervalo">
-        <label htmlFor="mag-intervalo">Repetir cada (semanas)</label>
+        <label htmlFor="mag-intervalo">Repetir cada ({activa.unidad})</label>
         <input
           id="mag-intervalo"
           className="mag-input"
           type="number"
           min={1}
-          max={8}
+          max={max}
           step={1}
           value={Number.isNaN(intervalo) ? '' : intervalo}
           aria-invalid={!!error}
-          onChange={(e) => onChange?.(e.target.value === '' ? Number.NaN : Number(e.target.value))}
+          onChange={(e) => onChangeIntervalo?.(e.target.value === '' ? Number.NaN : Number(e.target.value))}
         />
-        {error ? <p className="mag-error" role="alert">{error}</p> : <p className="mag-hint">1 = cada semana, 2 = cada dos semanas…</p>}
+        {error ? <p className="mag-error" role="alert">{error}</p> : <p className="mag-hint">{activa.hint}</p>}
       </div>
     </div>
   );
