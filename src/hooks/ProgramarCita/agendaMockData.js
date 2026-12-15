@@ -17,6 +17,7 @@ export const SPECIALTIES = [
   { id: 'pedia', codigo: '500', nombre: 'Pediatría' },
   { id: 'gineco', codigo: '210', nombre: 'Ginecología y Obstetricia' },
   { id: 'derma', codigo: '110', nombre: 'Dermatología' },
+  { id: 'fisioterapia', codigo: '700', nombre: 'Fisioterapia' },
   { id: 'alergologia', codigo: '081', nombre: 'Alergología' },
   { id: 'anestesiologia', codigo: '005', nombre: 'Anestesiología' },
   { id: 'auxiliar-enfermeria', codigo: '003', nombre: 'Auxiliar de Enfermería' },
@@ -64,6 +65,8 @@ export const DOCTORS = [
   { id: 'd11', codigo: '1020456781', nombre: 'Dra. Laura Pineda', especialidadId: 'medgen', consultorio: 'Consultorio 104', citasDisponibles: 10 },
   { id: 'd12', codigo: '80123457', nombre: 'Dr. Sergio Ortiz', especialidadId: 'medgen', consultorio: 'Consultorio 105', citasDisponibles: 7 },
   { id: 'd13', codigo: '79881234', nombre: 'Dr. Mateo Vargas', especialidadId: 'cardiologia', consultorio: 'Consultorio 601', citasDisponibles: 6 },
+  { id: 'd14', codigo: '1032447810', nombre: 'Ft. Daniela Cárdenas', especialidadId: 'fisioterapia', consultorio: 'Gimnasio de rehabilitación 1', citasDisponibles: 14 },
+  { id: 'd15', codigo: '1019873365', nombre: 'Ft. Felipe Arango', especialidadId: 'fisioterapia', consultorio: 'Gimnasio de rehabilitación 2', citasDisponibles: 9 },
   // Agenda de referencia de una especialidad con consultas más largas que la
   // general: `slotMinutes:30` (ver slotIndex/timeLabel/slotsCount arriba)
   // hace que ScheduleGrid renderice la franja horaria de este médico en

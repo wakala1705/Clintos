@@ -62,6 +62,7 @@ export const ESPECIALIDADES = [
   { id: 'MI', codigo: '1010', nombre: 'Medicina Interna' },
   { id: 'MG', codigo: '1001', nombre: 'Medicina General' },
   { id: 'CA', codigo: '1020', nombre: 'Cardiología' },
+  { id: 'FT', codigo: '1040', nombre: 'Fisioterapia' }, // caso típico de recurrencia: sesiones de terapia
   { id: 'DE', codigo: '1030', nombre: 'Dermatología' }, // sin profesionales: demuestra el estado vacío
 ];
 
@@ -98,6 +99,14 @@ export const PROFESIONALES = [
     id: 'med-mateo', codigo: 'MED-0301', nombre: 'Dr. Mateo Vargas', especialidadId: 'CA', activo: true,
     recursoId: 'cons-6', consultorio: 'Consultorio 6', horarioSemanal: semana([1, 3], '08:00', '12:00'),
   },
+  {
+    id: 'ft-daniela', codigo: 'FT-0401', nombre: 'Ft. Daniela Cárdenas', especialidadId: 'FT', activo: true,
+    recursoId: 'gim-1', consultorio: 'Gimnasio de rehabilitación 1', horarioSemanal: semana([0, 1, 2, 3, 4], '07:00', '13:00'),
+  },
+  {
+    id: 'ft-felipe', codigo: 'FT-0402', nombre: 'Ft. Felipe Arango', especialidadId: 'FT', activo: true,
+    recursoId: 'gim-2', consultorio: 'Gimnasio de rehabilitación 2', horarioSemanal: semana([0, 2, 4], '13:00', '18:00'),
+  },
 ];
 
 export const CONTRATOS = [
@@ -114,6 +123,7 @@ export const SERVICIOS = [
   { codigo: '890302C', nombre: 'Consulta de control por especialista', duracionMin: 30, tarifa: 68500, contratoIds: TODOS_LOS_CONTRATOS, multiagendamiento: true },
   { codigo: '890402C', nombre: 'Consulta de seguimiento por especialista', duracionMin: 45, tarifa: 74200, contratoIds: TODOS_LOS_CONTRATOS, multiagendamiento: true },
   { codigo: '890202C', nombre: 'Consulta de primera vez por especialista', duracionMin: 30, tarifa: 92000, contratoIds: TODOS_LOS_CONTRATOS, multiagendamiento: false },
+  { codigo: '931000', nombre: 'Terapia física integral (sesión)', duracionMin: 45, tarifa: 42300, contratoIds: TODOS_LOS_CONTRATOS, multiagendamiento: true },
   { codigo: '897011', nombre: 'Procedimiento menor ambulatorio', duracionMin: 60, tarifa: 135000, contratoIds: ['CT-0142'], multiagendamiento: false },
 ];
 

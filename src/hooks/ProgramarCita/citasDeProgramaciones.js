@@ -17,6 +17,8 @@ export const PROFESIONAL_A_GRILLA = Object.freeze(/** @type {Record<string, stri
   'med-laura': 'd11',
   'med-sergio': 'd12',
   'med-mateo': 'd13',
+  'ft-daniela': 'd14',
+  'ft-felipe': 'd15',
 }));
 
 /** Finalidad de la programación → clave de TIPO_LABEL (solo primera/control/urgencia). */

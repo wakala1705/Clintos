@@ -9,9 +9,9 @@ import { esISOValida } from '../fechasISO.js';
 
 test('tamaños de los datos base', () => {
   assert.equal(ESCENARIOS.length, 5);
-  assert.equal(PROFESIONALES.length, 6);
-  assert.equal(ESPECIALIDADES.length, 4);
-  assert.equal(SERVICIOS.length, 4);
+  assert.equal(PROFESIONALES.length, 8);
+  assert.equal(ESPECIALIDADES.length, 5);
+  assert.equal(SERVICIOS.length, 5);
   assert.equal(PACIENTES.length, 3);
   assert.equal(REGIMENES.length, 4);
   assert.equal(CONTRATOS.length, 5);

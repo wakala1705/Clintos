@@ -32,13 +32,14 @@ test('catálogos: especialidades con conteo, profesionales, contratos vigentes y
   const esp = await listarEspecialidades('CONTRIBUTIVO');
   assert.equal(esp.find((e) => e.id === 'MI').profesionales, 3);
   assert.equal(esp.find((e) => e.id === 'DE').profesionales, 0);
+  assert.equal(esp.find((e) => e.id === 'FT').profesionales, 2);
   const profs = await listarProfesionales('MI');
   assert.deepEqual(profs.map((p) => p.nombre), ['Dra. Ana Ruiz', 'Dr. Julián Torres', 'Dr. Andrés Mejía']);
   assert.match(profs[0].disponibilidad, /Lun–Vie 07:00–12:00/);
   const contratos = await listarContratos({ regimenId: 'CONTRIBUTIVO' });
   assert.deepEqual(contratos.map((c) => c.id), ['CT-0142']); // CT-0150 está vencido
   const servicios = await listarServicios('CT-0142');
-  assert.equal(servicios.length, 4);
+  assert.equal(servicios.length, 5);
   assert.equal(servicios[0].codigo, '890302C');
 });
 
