@@ -1,3 +1,6 @@
 .mag-disp-tabla{display:flex;flex-direction:column;gap:12px;}
 .mag-disp-scroll{max-height:380px;}
 .mag-fila-conflicto td{background:var(--red-bg);}
+/* Fecha en una sola columna: día de la semana arriba, fecha abajo. */
+.mag-disp-fecha{display:flex;flex-direction:column;white-space:nowrap;}
+.mag-disp-dia{font-size:var(--fs-sm);color:var(--ink-500);}

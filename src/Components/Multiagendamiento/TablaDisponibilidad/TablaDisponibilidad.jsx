@@ -26,19 +26,23 @@ export default function TablaDisponibilidad({ resultados, filtro, onFiltro }) {
       </div>
       <div className="mag-table-wrap mag-disp-scroll">
         <table className="mag-table" aria-label="Disponibilidad por fecha">
-          <thead><tr><th>Fecha</th><th>Día</th><th>Hora</th><th>Profesional asignado</th><th>Estado</th><th>Motivo del conflicto</th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Hora</th><th>Profesional asignado</th><th>Estado</th><th>Motivo del conflicto</th></tr></thead>
           <tbody>
             {filas.map((r) => (
               <tr key={r.fecha} className={r.estado === 'conflicto' ? 'mag-fila-conflicto' : undefined}>
-                <td>{fechaLabel(r.fecha)}</td>
-                <td>{DIAS_NOMBRE[r.diaIdx]}</td>
+                <td>
+                  <span className="mag-disp-fecha">
+                    <span className="mag-disp-dia">{DIAS_NOMBRE[r.diaIdx]}</span>
+                    {fechaLabel(r.fecha)}
+                  </span>
+                </td>
                 <td>{r.hora} – {r.horaFin}</td>
                 <td>{r.profesional?.nombre ?? <span className="mag-muted">—</span>}</td>
                 <td><Badge dot tone={TONO[r.estado]}>{TEXTO[r.estado]}</Badge></td>
                 <td>{r.motivo ? MOTIVOS[r.motivo] : <span className="mag-muted">—</span>}</td>
               </tr>
             ))}
-            {filas.length === 0 && (<tr><td colSpan={6} className="mag-muted">No hay fechas en este filtro.</td></tr>)}
+            {filas.length === 0 && (<tr><td colSpan={5} className="mag-muted">No hay fechas en este filtro.</td></tr>)}
           </tbody>
         </table>
       </div>
