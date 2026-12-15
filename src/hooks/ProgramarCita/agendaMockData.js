@@ -13,6 +13,7 @@
 // referencia DOCTORS.especialidadId.
 export const SPECIALTIES = [
   { id: 'medint', codigo: '300', nombre: 'Medicina Interna' },
+  { id: 'medgen', codigo: '100', nombre: 'Medicina General' },
   { id: 'pedia', codigo: '500', nombre: 'Pediatría' },
   { id: 'gineco', codigo: '210', nombre: 'Ginecología y Obstetricia' },
   { id: 'derma', codigo: '110', nombre: 'Dermatología' },
@@ -58,6 +59,11 @@ export const DOCTORS = [
   { id: 'd8', codigo: '8680569', nombre: 'Dr. Iván Salgado', especialidadId: 'gineco', consultorio: 'Consultorio 302', citasDisponibles: 11 },
   { id: 'd5', codigo: '52667334', nombre: 'Dra. Camila Torres', especialidadId: 'derma', consultorio: 'Consultorio 401', citasDisponibles: 4 },
   { id: 'd9', codigo: '79556223', nombre: 'Dra. Sofía Herrera', especialidadId: 'derma', consultorio: 'Consultorio 402', citasDisponibles: 13 },
+  // Médicos de Multiagendamiento sin equivalente previo en esta grilla (ver
+  // PROFESIONAL_A_GRILLA en citasDeProgramaciones.js).
+  { id: 'd11', codigo: '1020456781', nombre: 'Dra. Laura Pineda', especialidadId: 'medgen', consultorio: 'Consultorio 104', citasDisponibles: 10 },
+  { id: 'd12', codigo: '80123457', nombre: 'Dr. Sergio Ortiz', especialidadId: 'medgen', consultorio: 'Consultorio 105', citasDisponibles: 7 },
+  { id: 'd13', codigo: '79881234', nombre: 'Dr. Mateo Vargas', especialidadId: 'cardiologia', consultorio: 'Consultorio 601', citasDisponibles: 6 },
   // Agenda de referencia de una especialidad con consultas más largas que la
   // general: `slotMinutes:30` (ver slotIndex/timeLabel/slotsCount arriba)
   // hace que ScheduleGrid renderice la franja horaria de este médico en
@@ -151,6 +157,20 @@ export function addWeekday(date, direction) {
 
 export function isSameDate(a, b) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+// Fecha LOCAL 'YYYY-MM-DD' de un Date de la grilla (no toISOString, que es UTC
+// y puede caer en el día anterior/siguiente según la zona horaria).
+export function isoDeFecha(date) {
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${m}-${d}`;
+}
+
+// Inversa de isoDeFecha: medianoche local del día 'YYYY-MM-DD'.
+export function fechaDeISO(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
 }
 
 // `refDate` es cualquier día dentro de la semana a mostrar (por defecto hoy)
