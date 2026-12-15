@@ -8,10 +8,10 @@ import { initShellChrome } from '@/hooks/Shell/legacy-shell-chrome';
 import { initNuevaCita } from '@/hooks/NuevaCita/legacy-nueva-cita';
 import {
   addDays, addWeekday, APPOINTMENTS, dateLabel, dayIndexForDate, diffInDays,
-  DOCTORS, isoDeFecha, isSameDate, SLOT_MINUTES, SPECIALTIES, timeLabel, weekDays, weekRangeLabel,
+  DOCTORS, fechaDeISO, isoDeFecha, isSameDate, SLOT_MINUTES, SPECIALTIES, timeLabel, weekDays, weekRangeLabel,
 } from '@/hooks/ProgramarCita/agendaMockData';
 import { useCitasProgramadas } from '@/hooks/ProgramarCita/useCitasProgramadas';
-import { citasParaGrilla } from '@/hooks/ProgramarCita/citasDeProgramaciones';
+import { citasParaGrilla, primeraCitaParaAgenda } from '@/hooks/ProgramarCita/citasDeProgramaciones';
 import Sidebar from '@/Components/Sidebar/Sidebar';
 import Topbar from '@/Components/Topbar/Topbar';
 import MiniCalendar from '@/Components/ProgramarCita/MiniCalendar/MiniCalendar';
@@ -141,6 +141,25 @@ export default function ProgramarCita() {
   // mueven (ver handlePrevDate/handleNextDate); antes esos botones no tenían
   // onClick y la vista quedaba fija en "hoy" sin forma de navegar.
   const [viewDate, setViewDate] = useState(() => new Date());
+
+  // "Ver en agenda" (resultado de Multiagendamiento y Consultar programación):
+  // cierra el modal y lleva la grilla a la semana y al médico de la primera
+  // cita de la programación.
+  function verEnAgenda(id) {
+    const destino = primeraCitaParaAgenda(instantanea, id);
+    setMultiPaciente(null);
+    if (idProgramacion) cerrarConsulta();
+    if (!destino) {
+      window.ncToast?.('Las citas de esta programación no se pueden mostrar en la agenda.');
+      return;
+    }
+    setVista('medico');
+    setRango('semana');
+    setEspecialidadId(destino.especialidadId);
+    setDoctorId(destino.doctorId);
+    setViewDate(fechaDeISO(destino.fecha));
+    window.ncToast?.(`Mostrando la primera cita de ${id}.`);
+  }
   // Altura de cada franja de 20 min en ScheduleGrid — 24 (Compacta), 32
   // (Media, valor por defecto) o 40 (Amplia), ver RowHeightDropdown.
   const [rowHeight, setRowHeight] = useState(32);
@@ -371,6 +390,7 @@ export default function ProgramarCita() {
           paciente={multiPaciente}
           onCerrar={() => setMultiPaciente(null)}
           onConsultar={consultarProgramacion}
+          onVerEnAgenda={verEnAgenda}
         />
       )}
       {idProgramacion && (
@@ -379,6 +399,7 @@ export default function ProgramarCita() {
           id={idProgramacion}
           onCerrar={cerrarConsulta}
           onNueva={() => { cerrarConsulta(); abrirMultiagendamiento(); }}
+          onVerEnAgenda={verEnAgenda}
         />
       )}
       <DetalleCitaModal

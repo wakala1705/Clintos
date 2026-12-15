@@ -10,3 +10,4 @@
 .mag-demo-esc span{font-size:var(--fs-sm);color:var(--ink-500);}
 .mag-demo-toggles li{font-size:var(--fs-base);}
 .mag-demo-toggles .ts-wrap{display:flex;justify-content:space-between;gap:12px;width:100%;}
+.mag-demo-borrar{align-self:flex-start;}

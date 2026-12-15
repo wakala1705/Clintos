@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import './DemoPanel.css';
-import { LuFlaskConical } from 'react-icons/lu';
+import { LuFlaskConical, LuTrash2 } from 'react-icons/lu';
 import Button from '@/Components/Button/Button';
 import ToggleSwitch from '@/Components/ToggleSwitch/ToggleSwitch';
 
@@ -11,7 +11,7 @@ import ToggleSwitch from '@/Components/ToggleSwitch/ToggleSwitch';
 // ToggleSwitch: onChange recibe el valor booleano directo; el texto lo pinta
 // el propio switch (prop `label`).
 export default function DemoPanel({
-  escenarios, onEscenario, demo, onDemo, config, onConfig, permisos, onPermisos,
+  escenarios, onEscenario, demo, onDemo, config, onConfig, permisos, onPermisos, onBorrarProgramaciones,
 }) {
   const [abierto, setAbierto] = useState(false);
   const raiz = useRef(null);
@@ -78,6 +78,10 @@ export default function DemoPanel({
               </li>
             ))}
           </ul>
+          <h4 className="mag-section-title">Datos de la demo</h4>
+          <Button variant="danger-outline" size="sm" icon={LuTrash2} className="mag-demo-borrar" onClick={onBorrarProgramaciones}>
+            Borrar programaciones creadas
+          </Button>
         </div>
       )}
     </div>

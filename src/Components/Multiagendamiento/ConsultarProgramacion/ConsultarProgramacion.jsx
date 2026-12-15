@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import './ConsultarProgramacion.css';
-import { LuCalendarSearch } from 'react-icons/lu';
+import { LuCalendarDays, LuCalendarSearch } from 'react-icons/lu';
 import Badge from '@/Components/Badge/Badge';
 import Button from '@/Components/Button/Button';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
@@ -16,7 +16,7 @@ import EstadoExcepcion from '../EstadoExcepcion/EstadoExcepcion';
 // Consulta de una programación creada, en modal sobre Programar cita
 // (/programar-cita?programacion=<id>, sobrevive a F5): datos, citas y fechas
 // omitidas. El andamiaje .pc-modal* está en ProgramarCita/shared/shared.css.
-export default function ConsultarProgramacion({ id, onCerrar, onNueva }) {
+export default function ConsultarProgramacion({ id, onCerrar, onNueva, onVerEnAgenda }) {
   const { datos: prog, cargando } = useCargaAsync(() => obtenerProgramacion(id), `prog-${id}`);
   const { datos: citas } = useCargaAsync(() => listarCitasDeProgramacion(id), `citas-${id}`);
   const [tab, setTab] = useState('citas');
@@ -101,6 +101,9 @@ export default function ConsultarProgramacion({ id, onCerrar, onNueva }) {
         />
         <div className="pc-modal-body">{cuerpo}</div>
         <div className="pc-modal-footer">
+          {prog?.creadas > 0 && (
+            <Button variant="outline" icon={LuCalendarDays} onClick={() => onVerEnAgenda?.(id)}>Ver en agenda</Button>
+          )}
           <Button variant="outline" onClick={onNueva}>Nueva programación</Button>
           <Button onClick={onCerrar}>Cerrar</Button>
         </div>

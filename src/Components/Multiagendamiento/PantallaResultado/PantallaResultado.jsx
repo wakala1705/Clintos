@@ -1,7 +1,7 @@
 'use client';
 
 import './PantallaResultado.css';
-import { LuCircleAlert, LuCircleCheck, LuCircleX, LuRefreshCw } from 'react-icons/lu';
+import { LuCalendarDays, LuCircleAlert, LuCircleCheck, LuCircleX, LuRefreshCw } from 'react-icons/lu';
 import { MOTIVOS } from '@/hooks/Multiagendamiento/disponibilidad';
 import { fechaHoraLabel, fechaLabel } from '@/hooks/Multiagendamiento/fechasISO';
 import EstadoExcepcion from '../EstadoExcepcion/EstadoExcepcion';
@@ -9,7 +9,7 @@ import EstadoExcepcion from '../EstadoExcepcion/EstadoExcepcion';
 // Resultado de la confirmación: éxito, parcial (con detalle de conflictos) o error.
 // .mag-estado* y .mag-table se estilan en shared/shared.css.
 export default function PantallaResultado({
-  resultado, enviando = false, onConsultar, onReintentar, onModificar, onNueva,
+  resultado, enviando = false, onConsultar, onReintentar, onModificar, onNueva, onVerEnAgenda,
 }) {
   const p = resultado?.programacion;
 
@@ -59,7 +59,8 @@ export default function PantallaResultado({
       ) : null}
       titulo={parcial ? 'Programación creada parcialmente' : 'Programación creada'}
       acciones={[
-        { label: 'Consultar programación', onClick: () => onConsultar?.(p?.id) },
+        { label: 'Ver en agenda', icon: LuCalendarDays, onClick: () => onVerEnAgenda?.(p?.id) },
+        { label: 'Consultar programación', variant: 'outline', onClick: () => onConsultar?.(p?.id) },
         { label: 'Nueva programación', variant: 'outline', onClick: onNueva },
       ]}
     >

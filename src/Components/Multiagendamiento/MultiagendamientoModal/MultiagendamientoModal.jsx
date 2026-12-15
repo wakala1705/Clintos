@@ -8,7 +8,7 @@ import {
 import Button from '@/Components/Button/Button';
 import WizardModal from '@/Components/WizardModal/WizardModal';
 import { useMultiagendamiento } from '@/hooks/Multiagendamiento/useMultiagendamiento';
-import { hoyISO } from '@/hooks/Multiagendamiento/multiagendamientoService';
+import { borrarProgramaciones, hoyISO } from '@/hooks/Multiagendamiento/multiagendamientoService';
 import { CONFIG_INSTITUCIONAL_INICIAL, ESCENARIOS, USUARIO_ACTUAL } from '@/hooks/Multiagendamiento/mockMultiagendamiento';
 import { BLOQUES, PASOS } from '@/hooks/Multiagendamiento/pasos';
 import { validarPermisos } from '@/hooks/Multiagendamiento/validaciones';
@@ -51,7 +51,7 @@ function contenidoPaso(a, config) {
 // el wizard de Nueva cita, ver WizardModal). Se abre con el paciente ya elegido
 // en el buscador único (.ps-modal); `onConsultar(id)` abre la consulta de la
 // programación creada.
-export default function MultiagendamientoModal({ paciente, onCerrar, onConsultar }) {
+export default function MultiagendamientoModal({ paciente, onCerrar, onConsultar, onVerEnAgenda }) {
   const a = useMultiagendamiento({ hoy: hoyISO(), paciente });
   const [usuario, setUsuario] = useState(USUARIO_ACTUAL);
   const [config, setConfig] = useState(CONFIG_INSTITUCIONAL_INICIAL);
@@ -95,6 +95,7 @@ export default function MultiagendamientoModal({ paciente, onCerrar, onConsultar
         resultado={a.resultado}
         enviando={a.enviando}
         onConsultar={onConsultar}
+        onVerEnAgenda={onVerEnAgenda}
         onReintentar={a.confirmar}
         onModificar={a.volverAModificar}
         onNueva={a.reiniciar}
@@ -164,6 +165,10 @@ export default function MultiagendamientoModal({ paciente, onCerrar, onConsultar
           onEscenario={(id) => a.aplicarEscenario(id)}
           demo={a.borrador?.demo}
           onDemo={(parche) => a.actualizar({ type: 'demo', valor: parche })}
+          onBorrarProgramaciones={() => {
+            borrarProgramaciones();
+            window.ncToast?.('Programaciones de demo borradas.');
+          }}
           config={config}
           onConfig={onConfig}
           permisos={!!usuario?.permisos?.multiagendamiento}
