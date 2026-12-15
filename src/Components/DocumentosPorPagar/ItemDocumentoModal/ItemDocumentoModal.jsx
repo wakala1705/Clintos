@@ -276,11 +276,10 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
           </div>
 
           <aside className="ai-side" aria-label="Valores e impuestos">
-            <Campo id="ai-neto" label="Valor neto" span={12} requerido error={err('valorNeto')}>
-              <InputMoneda id="ai-neto" value={form.valorNeto} invalid={!!err('valorNeto')} onChange={(x) => set({ valorNeto: x })} />
-            </Campo>
-            <Campo id="ai-descuento" label="Descuento" span={12} error={err('descuento')}>
-              <InputMoneda id="ai-descuento" value={form.descuento} invalid={!!err('descuento')} onChange={(x) => set({ descuento: x })} />
+            {/* El descuento no se edita (va en .ai-lineas): si el valor neto queda por debajo
+                de él, el aviso se muestra aquí, en el único campo que lo corrige. */}
+            <Campo id="ai-neto" label="Valor neto" span={12} requerido error={err('valorNeto') || err('descuento')}>
+              <InputMoneda id="ai-neto" value={form.valorNeto} invalid={!!(err('valorNeto') || err('descuento'))} onChange={(x) => set({ valorNeto: x })} />
             </Campo>
 
             <div className="ai-impuesto">
@@ -314,6 +313,7 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
             </div>
 
             <dl className="ai-lineas">
+              <div><dt>Descuento</dt><dd>{formatMoneda(v.descuento)}</dd></div>
               <div><dt>Sobretasa</dt><dd>{formatMoneda(v.sobretasa)}</dd></div>
               <div><dt>Redondeo</dt><dd>1.000</dd></div>
               <div><dt>Autorretención</dt><dd>{autRet ? 'Sí' : 'No'}</dd></div>
