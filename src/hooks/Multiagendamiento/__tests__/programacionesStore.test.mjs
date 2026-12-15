@@ -90,3 +90,36 @@ test('un storage con contenido corrupto se ignora', () => {
   const storage = { getItem: () => '{no-json', setItem: () => {} };
   assert.equal(crearStore(storage).listar().length, 0);
 });
+
+test('suscribir notifica en crear y reiniciar, no en crear reutilizada, y se puede desuscribir', () => {
+  const s = crearStore();
+  let llamadas = 0;
+  const desuscribir = s.suscribir(() => { llamadas += 1; });
+  s.crear(entrada());
+  assert.equal(llamadas, 1);
+  s.crear(entrada()); // misma clave → reutilizada, sin escritura
+  assert.equal(llamadas, 1);
+  s.reiniciar();
+  assert.equal(llamadas, 2);
+  desuscribir();
+  s.crear(entrada());
+  assert.equal(llamadas, 2);
+});
+
+test('instantanea es estable sin escrituras y cambia tras crear', () => {
+  const s = crearStore();
+  const a = s.instantanea();
+  assert.equal(s.instantanea(), a);
+  s.crear(entrada());
+  const b = s.instantanea();
+  assert.notEqual(b, a);
+  assert.equal(Object.keys(b.citas).length, 2);
+  assert.equal(s.instantanea(), b);
+});
+
+test('idPorClave devuelve el id de la programación creada con esa clave', () => {
+  const s = crearStore();
+  assert.equal(s.idPorClave('borr-1'), null);
+  const { programacion } = s.crear(entrada());
+  assert.equal(s.idPorClave('borr-1'), programacion.id);
+});

@@ -15,6 +15,12 @@ function estadoVacio() {
 export function crearStore(storage = null) {
   let estado = cargar();
 
+  /** @type {Set<() => void>} */
+  const oyentes = new Set();
+  function notificar() {
+    for (const fn of oyentes) fn();
+  }
+
   function cargar() {
     if (!storage) return estadoVacio();
     try {
@@ -88,14 +94,25 @@ export function crearStore(storage = null) {
         claves: { ...estado.claves, [entrada.clave]: id },
       };
       guardar();
+      notificar();
       return { programacion, citas, reutilizada: false };
     },
     obtener: (/** @type {string} */ id) => estado.programaciones[id] ?? null,
     citasDe,
     listar: () => Object.values(estado.programaciones),
+    /** Estado completo, inmutable: misma referencia hasta la próxima escritura. */
+    instantanea: () => estado,
+    /** @param {string} clave */
+    idPorClave: (clave) => estado.claves[clave] ?? null,
+    /** @param {() => void} fn @returns {() => void} */
+    suscribir(fn) {
+      oyentes.add(fn);
+      return () => { oyentes.delete(fn); };
+    },
     reiniciar() {
       estado = estadoVacio();
       guardar();
+      notificar();
     },
   };
 }
