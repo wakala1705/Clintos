@@ -2,6 +2,12 @@
 
 Fecha: 2026-12-10 · Estado: aprobado por el usuario (diseño en chat)
 
+> **Actualización (2026-12-11/15):** la ruta propia de §1/§2 se reemplazó por un
+> wizard en modal sobre `/programar-cita` (`MultiagendamientoModal`), y las
+> citas creadas ya se ven en la agenda y chocan entre programaciones (ver
+> `2026-12-15-multiagendamiento-agenda-choques-design.md`). La referencia
+> vigente es AGENTS.md "Multiagendamiento".
+
 ## 1. Objetivo y alcance
 
 Prototipo funcional de alta fidelidad que permite programar varias citas para un mismo paciente a partir de una única configuración de recurrencia semanal, validando disponibilidad de profesionales y recursos, y creando las citas disponibles.

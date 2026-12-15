@@ -1208,15 +1208,36 @@ desactualizada por esto).
   `BuscarPacienteModal` propio: borrado, reintroducirlo es una regresión.
   Tampoco reintroducir la ruta `/programar-cita/multiagendamiento`, ni
   `Asistente`/`WizardShell` (reemplazados por `MultiagendamientoModal`/`WizardModal`).
+- **Citas en la agenda**: las citas del store se pintan en la grilla de
+  `/programar-cita` (vistas Por médico Día/Semana, Por especialidad y la lista
+  de tablet) con un ícono `LuRepeat`. Las traduce
+  `@/hooks/ProgramarCita/citasDeProgramaciones.js` (`citasParaGrilla`), el
+  **único** lugar que cruza ids entre módulos: `PROFESIONAL_A_GRILLA`
+  (`med-ana` → `d1`…). Un profesional nuevo en Multiagendamiento necesita su
+  entrada ahí y su médico en `DOCTORS`, o sus citas no se ven. La grilla lee
+  el store con `useCitasProgramadas` (`useSyncExternalStore` sobre
+  `store.suscribir`/`store.instantanea`). Las fechas de la grilla se pasan con
+  `isoDeFecha` (fecha local), nunca con `toISOString` (UTC).
+- **Ver en agenda** (resultado y Consultar programación): lleva la grilla a la
+  semana y al médico de la primera cita. El detalle de la cita enlaza a su
+  programación.
+- **Choques**: `multiagendamientoService` suma las citas del store a la agenda
+  simulada ("Cita duplicada" si mismo paciente/fecha/servicio, "Profesional
+  ocupado" si solapa). `confirmarProgramacion` excluye las citas de la
+  programación de su misma clave, para que reintentar siga siendo idempotente.
+  El panel de demo tiene "Borrar programaciones creadas" para volver a correr
+  los escenarios (repetir uno sin borrar da "Cita duplicada").
 - **Límites conocidos**: solo frecuencia semanal; sin edición ni cancelación
-  masiva de una programación; la deriva de revalidación es simulada; las citas
-  creadas aún no aparecen en la grilla de `/programar-cita` (ahora es la misma
-  página: es el siguiente paso natural); `USUARIO_ACTUAL` es un mock; el wizard
+  masiva de una programación; la deriva de revalidación es simulada;
+  `USUARIO_ACTUAL` es un mock; el wizard
   legacy de Nueva cita sigue siendo imperativo y solo comparte con este módulo
   el diseño (`WizardModal` lee su CSS) y el buscador de pacientes.
-  Las citas creadas por una programación no ocupan la agenda: no hay chequeo
-  de duplicado ni de profesional ocupado contra el store, así que otra
-  programación puede crear citas solapadas. `reutilizada` (re-creación
+  `reutilizada` (re-creación
   idempotente que devuelve la PRG anterior) no se muestra en la UI. El paciente
   en el riel es el mismo encabezado del wizard de Nueva cita (nombre +
-  documento), no `PatientBanner`.
+  documento), no `PatientBanner`. Las citas de ejemplo de la grilla
+  (`APPOINTMENTS`) y las de Nueva cita no tienen fecha real (se repiten cada
+  semana) y no cuentan para los choques. Las citas en sábado no se ven en la
+  grilla (lunes a viernes). Confirmar una cita de programación solo cambia la
+  grilla: el store la sigue mostrando "Programada".
+
