@@ -38,9 +38,16 @@ test('catálogos: especialidades con conteo, profesionales, contratos vigentes y
   assert.match(profs[0].disponibilidad, /Lun–Vie 07:00–12:00/);
   const contratos = await listarContratos({ regimenId: 'CONTRIBUTIVO' });
   assert.deepEqual(contratos.map((c) => c.id), ['CT-0142']); // CT-0150 está vencido
-  const servicios = await listarServicios('CT-0142');
-  assert.equal(servicios.length, 5);
-  assert.equal(servicios[0].codigo, '890302C');
+  const servicios = await listarServicios('CT-0142', 'MI');
+  assert.deepEqual(servicios.map((s) => s.codigo), ['890302C', '890402C', '890202C', '897011']);
+});
+
+test('listarServicios filtra por contrato y por especialidad', async () => {
+  assert.deepEqual((await listarServicios('CT-0142', 'FT')).map((s) => s.codigo), ['931000']);
+  assert.deepEqual((await listarServicios('CT-0142', 'MG')).map((s) => s.codigo), ['890301']);
+  assert.deepEqual((await listarServicios('CT-0201', 'MI')).map((s) => s.codigo), ['890302C', '890402C', '890202C']);
+  assert.ok(!(await listarServicios('CT-0142', 'CA')).some((s) => s.codigo === '931000'));
+  assert.deepEqual(await listarServicios('CT-0142', 'XX'), []);
 });
 
 test('claveBorrador es estable para el mismo borrador y cambia si cambian los parámetros', () => {

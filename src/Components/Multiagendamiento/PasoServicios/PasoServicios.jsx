@@ -12,7 +12,8 @@ import { validarServicio } from '@/hooks/Multiagendamiento/validaciones';
 
 export default function PasoServicios({ borrador, actualizar }) {
   const contratoId = borrador.contrato?.id ?? '';
-  const { datos } = useCargaAsync(() => listarServicios(contratoId), `sv-${contratoId}`);
+  const especialidadId = borrador.especialidad?.id ?? '';
+  const { datos } = useCargaAsync(() => listarServicios(contratoId, especialidadId), `sv-${contratoId}-${especialidadId}`);
   const [q, setQ] = useState('');
   const texto = q.trim().toLowerCase();
   const filas = (datos ?? []).filter((s) => !texto || s.nombre.toLowerCase().includes(texto) || s.codigo.toLowerCase().includes(texto));
@@ -41,7 +42,11 @@ export default function PasoServicios({ borrador, actualizar }) {
                 </tr>
               );
             })}
-            {datos && filas.length === 0 && (<tr><td colSpan={5} className="mag-muted">Ningún servicio coincide con “{q}”.</td></tr>)}
+            {datos && filas.length === 0 && (
+              <tr><td colSpan={5} className="mag-muted">
+                {texto ? <>Ningún servicio coincide con “{q}”.</> : 'El contrato no tiene servicios de esta especialidad.'}
+              </td></tr>
+            )}
           </tbody>
         </table>
       </div>

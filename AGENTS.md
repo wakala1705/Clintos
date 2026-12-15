@@ -1186,6 +1186,11 @@ desactualizada por esto).
   `npx -y -p typescript tsc --allowJs --noEmit --strict --target es2022 --module esnext --moduleResolution bundler --skipLibCheck --lib es2022,dom src/hooks/Multiagendamiento/fechasISO.js src/hooks/Multiagendamiento/recurrencia.js src/hooks/Multiagendamiento/disponibilidad.js src/hooks/Multiagendamiento/formato.js src/hooks/Multiagendamiento/validaciones.js src/hooks/Multiagendamiento/programacionesStore.js src/hooks/Multiagendamiento/pasos.js src/hooks/Multiagendamiento/pacienteDeBuscador.js src/hooks/ProgramarCita/citasDeProgramaciones.js`.
 - **Servicio**: `multiagendamientoService.js` es la única puerta de la UI; para
   conectar un backend real basta reimplementarlo.
+- **Servicios por contrato y especialidad**: cada servicio del mock lleva
+  `contratoIds` y `especialidadIds`, y `listarServicios(contratoId,
+  especialidadId)` filtra por los dos (Fisioterapia solo ve "Terapia física
+  integral", Medicina General su consulta de control). Un servicio nuevo
+  necesita al menos una especialidad, o no aparece en ningún lado.
 - **"Hoy" fijo**: `HOY_DEMO = '2026-12-10'`, para que los escenarios sean
   reproducibles.
 - **Store**: `sessionStorage`, con idempotencia por clave (reintentar tras un

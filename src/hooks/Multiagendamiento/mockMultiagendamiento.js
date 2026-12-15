@@ -118,13 +118,17 @@ export const CONTRATOS = [
 ];
 
 const TODOS_LOS_CONTRATOS = ['CT-0142', 'CT-0201', 'CT-0301', 'CT-0401'];
+/** Especialidades que atienden consultas "por especialista". */
+const ESPECIALISTAS = ['MI', 'CA', 'DE'];
 
+/** Cada servicio se ofrece según el contrato (contratoIds) y la especialidad (especialidadIds). */
 export const SERVICIOS = [
-  { codigo: '890302C', nombre: 'Consulta de control por especialista', duracionMin: 30, tarifa: 68500, contratoIds: TODOS_LOS_CONTRATOS, multiagendamiento: true },
-  { codigo: '890402C', nombre: 'Consulta de seguimiento por especialista', duracionMin: 45, tarifa: 74200, contratoIds: TODOS_LOS_CONTRATOS, multiagendamiento: true },
-  { codigo: '890202C', nombre: 'Consulta de primera vez por especialista', duracionMin: 30, tarifa: 92000, contratoIds: TODOS_LOS_CONTRATOS, multiagendamiento: false },
-  { codigo: '931000', nombre: 'Terapia física integral (sesión)', duracionMin: 45, tarifa: 42300, contratoIds: TODOS_LOS_CONTRATOS, multiagendamiento: true },
-  { codigo: '897011', nombre: 'Procedimiento menor ambulatorio', duracionMin: 60, tarifa: 135000, contratoIds: ['CT-0142'], multiagendamiento: false },
+  { codigo: '890302C', nombre: 'Consulta de control por especialista', duracionMin: 30, tarifa: 68500, contratoIds: TODOS_LOS_CONTRATOS, especialidadIds: ESPECIALISTAS, multiagendamiento: true },
+  { codigo: '890402C', nombre: 'Consulta de seguimiento por especialista', duracionMin: 45, tarifa: 74200, contratoIds: TODOS_LOS_CONTRATOS, especialidadIds: ESPECIALISTAS, multiagendamiento: true },
+  { codigo: '890202C', nombre: 'Consulta de primera vez por especialista', duracionMin: 30, tarifa: 92000, contratoIds: TODOS_LOS_CONTRATOS, especialidadIds: ESPECIALISTAS, multiagendamiento: false },
+  { codigo: '890301', nombre: 'Consulta de control por medicina general', duracionMin: 20, tarifa: 38900, contratoIds: TODOS_LOS_CONTRATOS, especialidadIds: ['MG'], multiagendamiento: true },
+  { codigo: '931000', nombre: 'Terapia física integral (sesión)', duracionMin: 45, tarifa: 42300, contratoIds: TODOS_LOS_CONTRATOS, especialidadIds: ['FT'], multiagendamiento: true },
+  { codigo: '897011', nombre: 'Procedimiento menor ambulatorio', duracionMin: 60, tarifa: 135000, contratoIds: ['CT-0142'], especialidadIds: ['MI', 'DE'], multiagendamiento: false },
 ];
 
 /** Mismas opciones que el wizard actual de Nueva cita (NC_FINALIDADES). */

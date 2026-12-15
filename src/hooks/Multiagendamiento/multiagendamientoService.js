@@ -87,9 +87,10 @@ export async function listarContratos(/** @type {{regimenId: string}} */ { regim
   return CONTRATOS.filter((c) => c.regimenId === regimenId && c.vigente);
 }
 
-export async function listarServicios(/** @type {string} */ contratoId) {
+/** Servicios del contrato que ofrece la especialidad elegida. */
+export async function listarServicios(/** @type {string} */ contratoId, /** @type {string} */ especialidadId) {
   await esperar();
-  return SERVICIOS.filter((s) => s.contratoIds.includes(contratoId));
+  return SERVICIOS.filter((s) => s.contratoIds.includes(contratoId) && s.especialidadIds.includes(especialidadId));
 }
 
 export async function listarFinalidades() {

@@ -11,7 +11,7 @@ test('tamaños de los datos base', () => {
   assert.equal(ESCENARIOS.length, 5);
   assert.equal(PROFESIONALES.length, 8);
   assert.equal(ESPECIALIDADES.length, 5);
-  assert.equal(SERVICIOS.length, 5);
+  assert.equal(SERVICIOS.length, 6);
   assert.equal(PACIENTES.length, 3);
   assert.equal(REGIMENES.length, 4);
   assert.equal(CONTRATOS.length, 5);
@@ -57,9 +57,12 @@ test('la especialidad DE no tiene profesionales (estado vacío)', () => {
   assert.equal(PROFESIONALES.filter((p) => p.especialidadId === 'DE').length, 0);
 });
 
-test('servicios: contratos existentes y tarifa positiva', () => {
+test('servicios: contratos y especialidades existentes, tarifa positiva', () => {
   const contratoIds = new Set(CONTRATOS.map((c) => c.id));
+  const especialidadIds = new Set(ESPECIALIDADES.map((e) => e.id));
   for (const s of SERVICIOS) {
+    assert.ok(s.especialidadIds.length > 0, `${s.codigo} sin especialidad`);
+    for (const id of s.especialidadIds) assert.ok(especialidadIds.has(id), `${s.codigo} -> ${id}`);
     assert.ok(s.tarifa > 0);
     assert.ok(s.duracionMin > 0);
     for (const id of s.contratoIds) assert.ok(contratoIds.has(id), `${s.codigo} -> ${id}`);
