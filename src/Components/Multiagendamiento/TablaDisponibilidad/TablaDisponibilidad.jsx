@@ -36,7 +36,7 @@ export default function TablaDisponibilidad({ resultados, filtro, onFiltro }) {
                     {fechaLabel(r.fecha)}
                   </span>
                 </td>
-                <td>{r.hora} – {r.horaFin}</td>
+                <td>{r.hora}</td>
                 <td>{r.profesional?.nombre ?? <span className="mag-muted">—</span>}</td>
                 <td><Badge dot tone={TONO[r.estado]}>{TEXTO[r.estado]}</Badge></td>
                 <td>{r.motivo ? MOTIVOS[r.motivo] : <span className="mag-muted">—</span>}</td>
