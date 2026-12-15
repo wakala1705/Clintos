@@ -1,6 +1,6 @@
 import './ScheduleList.css';
 import { STATE_LABEL, TIPO_LABEL } from '@/hooks/ProgramarCita/agendaMockData';
-import { LuCalendarPlus, LuClock } from 'react-icons/lu';
+import { LuCalendarPlus, LuClock, LuRepeat } from 'react-icons/lu';
 import Button from '@/Components/Button/Button';
 
 // Vista alternativa de ScheduleGrid para el rango tablet (<=1024px,
@@ -53,7 +53,10 @@ export default function ScheduleList({
                       className={`pc-list-item ${estadoClass}`}
                       onClick={() => onSelectAppointment(a)}
                     >
-                      <span className="pc-list-item-time"><LuClock className="icon" aria-hidden="true" />{a.start}</span>
+                      <span className="pc-list-item-time">
+                        <LuClock className="icon" aria-hidden="true" />{a.start}
+                        {a.programacionId && <LuRepeat className="icon pc-list-item-prog" aria-label={`Programación ${a.programacionId}`} />}
+                      </span>
                       <span className="pc-list-item-patient">{a.patient}</span>
                       <span className="pc-list-item-meta">{TIPO_LABEL[a.tipo]}</span>
                       <span className={`pc-estado-badge ${estadoClass}`}>{STATE_LABEL[a.estado]}</span>

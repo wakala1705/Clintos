@@ -32,6 +32,7 @@
   font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--ink-700);
 }
 .pc-list-item-time .icon{width:14px;height:14px;}
+.pc-list-item-time .pc-list-item-prog{width:12px;height:12px;color:var(--ink-500);}
 .pc-list-item-patient{
   font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-900);
   flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;

@@ -1,3 +1,4 @@
+import { LuRepeat } from 'react-icons/lu';
 import './ScheduleGrid.css';
 import {
   NOW_DEMO, SLOT_MINUTES, START_HOUR, STATE_LABEL, TIPO_LABEL, slotIndex, slotsCount, timeLabel,
@@ -85,10 +86,12 @@ export default function ScheduleGrid({
               key={a.id}
               className={`pc-appt-card ${a.estado.replace('_', '-')}`}
               style={{ gridColumn: colIdx + 2, gridRow: startIdx + 2 }}
-              title={`${a.patient}\n${STATE_LABEL[a.estado]} · ${TIPO_LABEL[a.tipo]}\n${a.motivo}`}
+              title={`${a.patient}\n${STATE_LABEL[a.estado]} · ${TIPO_LABEL[a.tipo]}\n${a.motivo}${a.programacionId ? `\nProgramación ${a.programacionId}` : ''}`}
+              aria-label={a.programacionId ? `${a.start} ${a.patient}, parte de la programación ${a.programacionId}` : undefined}
               onClick={() => onSelectAppointment(a)}
             >
               <span className="pc-appt-time">{a.start}</span>
+              {a.programacionId && <LuRepeat className="icon pc-appt-prog" aria-hidden="true" />}
               <span className="pc-appt-patient">{a.patient}</span>
             </button>
           );

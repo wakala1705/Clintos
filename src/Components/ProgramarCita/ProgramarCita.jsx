@@ -8,8 +8,10 @@ import { initShellChrome } from '@/hooks/Shell/legacy-shell-chrome';
 import { initNuevaCita } from '@/hooks/NuevaCita/legacy-nueva-cita';
 import {
   addDays, addWeekday, APPOINTMENTS, dateLabel, dayIndexForDate, diffInDays,
-  DOCTORS, isSameDate, SLOT_MINUTES, SPECIALTIES, timeLabel, weekDays, weekRangeLabel,
+  DOCTORS, isoDeFecha, isSameDate, SLOT_MINUTES, SPECIALTIES, timeLabel, weekDays, weekRangeLabel,
 } from '@/hooks/ProgramarCita/agendaMockData';
+import { useCitasProgramadas } from '@/hooks/ProgramarCita/useCitasProgramadas';
+import { citasParaGrilla } from '@/hooks/ProgramarCita/citasDeProgramaciones';
 import Sidebar from '@/Components/Sidebar/Sidebar';
 import Topbar from '@/Components/Topbar/Topbar';
 import MiniCalendar from '@/Components/ProgramarCita/MiniCalendar/MiniCalendar';
@@ -43,6 +45,10 @@ export default function ProgramarCita() {
   // handleAppointmentConfirmed) — sin esto, "Confirmar cita" cerraba el
   // wizard sin que la agenda reflejara nunca la cita recién creada.
   const [appointmentsList, setAppointmentsList] = useState(APPOINTMENTS);
+  // Citas creadas por Multiagendamiento (store en sessionStorage). No entran a
+  // appointmentsList: se traducen en cada render para la semana visible (ver
+  // citasParaGrilla) y se suman solo para pintar.
+  const instantanea = useCitasProgramadas();
 
   function handleAppointmentConfirmed(filaNueva, extra) {
     if (!extra?.doctorId) return;
@@ -158,6 +164,8 @@ export default function ProgramarCita() {
 
   const esDia = vista === 'medico' && rango === 'dia';
   const days = weekDays(viewDate);
+  const citasProgramadas = citasParaGrilla(instantanea, days.map((d) => isoDeFecha(d.date)));
+  const todasLasCitas = [...appointmentsList, ...citasProgramadas];
   const today = new Date();
 
   function handlePrevDate() {
@@ -195,11 +203,11 @@ export default function ProgramarCita() {
       const dayIdx = dayIndexForDate(viewDate);
       const dayCol = days[dayIdx];
       columns = [{ id: dayCol.id, headerTop: dayCol.nombre, headerBottom: dayCol.fecha, date: dayCol.date }];
-      appointments = appointmentsList.filter((a) => a.doctorId === doctorId && a.day === dayIdx);
+      appointments = todasLasCitas.filter((a) => a.doctorId === doctorId && a.day === dayIdx);
       showNow = isSameDate(dayCol.date, today);
     } else {
       columns = days.map((d) => ({ id: d.id, headerTop: d.nombre, headerBottom: d.fecha, date: d.date }));
-      appointments = appointmentsList.filter((a) => a.doctorId === doctorId);
+      appointments = todasLasCitas.filter((a) => a.doctorId === doctorId);
       showNow = days.some((d) => isSameDate(d.date, today));
     }
     resolveColId = (a) => a.day;
@@ -210,7 +218,7 @@ export default function ProgramarCita() {
   } else if (agendaLista) {
     const doctoresEspecialidad = DOCTORS.filter((d) => d.especialidadId === especialidadId);
     columns = doctoresEspecialidad.map((d) => ({ id: d.id, headerTop: d.nombre, headerBottom: d.consultorio }));
-    appointments = appointmentsList.filter(
+    appointments = todasLasCitas.filter(
       (a) => a.day === ESPECIALIDAD_DAY_ID && doctoresEspecialidad.some((d) => d.id === a.doctorId),
     );
     resolveColId = (a) => a.doctorId;

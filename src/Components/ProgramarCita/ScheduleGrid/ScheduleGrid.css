@@ -83,4 +83,6 @@
 html[data-theme="dark"] .pc-appt-card.confirmada .pc-appt-patient{color:var(--green);}
 
 .pc-appt-time{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--ink-500);flex-shrink:0;}
+/* Cita creada por una programación de Multiagendamiento. */
+.pc-appt-card .pc-appt-prog{width:12px;height:12px;color:var(--ink-500);}
 .pc-appt-patient{font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--ink-900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
