@@ -49,6 +49,10 @@ export default function ProgramarCita() {
   // appointmentsList: se traducen en cada render para la semana visible (ver
   // citasParaGrilla) y se suman solo para pintar.
   const instantanea = useCitasProgramadas();
+  // Confirmar sobre una cita de programación solo cambia la grilla: el store
+  // no se toca, así Consultar programación la sigue mostrando "Programada"
+  // (límite conocido del prototipo, ver AGENTS.md "Multiagendamiento").
+  const [estadosLocales, setEstadosLocales] = useState({});
 
   function handleAppointmentConfirmed(filaNueva, extra) {
     if (!extra?.doctorId) return;
@@ -84,6 +88,10 @@ export default function ProgramarCita() {
   // siendo solo feedback, ver plan "Rediseño de /programar-cita"): "Agendada"
   // → "Confirmada" al accionar "Confirmar".
   function handleConfirmarCita(id) {
+    if (instantanea?.citas?.[id]) {
+      setEstadosLocales((prev) => ({ ...prev, [id]: 'confirmada' }));
+      return;
+    }
     setAppointmentsList((prev) => prev.map((a) => (a.id === id ? { ...a, estado: 'confirmada' } : a)));
   }
 
@@ -164,7 +172,8 @@ export default function ProgramarCita() {
 
   const esDia = vista === 'medico' && rango === 'dia';
   const days = weekDays(viewDate);
-  const citasProgramadas = citasParaGrilla(instantanea, days.map((d) => isoDeFecha(d.date)));
+  const citasProgramadas = citasParaGrilla(instantanea, days.map((d) => isoDeFecha(d.date)))
+    .map((a) => (estadosLocales[a.id] ? { ...a, estado: estadosLocales[a.id] } : a));
   const todasLasCitas = [...appointmentsList, ...citasProgramadas];
   const today = new Date();
 
@@ -372,7 +381,12 @@ export default function ProgramarCita() {
           onNueva={() => { cerrarConsulta(); abrirMultiagendamiento(); }}
         />
       )}
-      <DetalleCitaModal appointment={selectedAppointment} onClose={() => setSelectedAppointment(null)} onConfirmar={handleConfirmarCita} />
+      <DetalleCitaModal
+        appointment={selectedAppointment}
+        onClose={() => setSelectedAppointment(null)}
+        onConfirmar={handleConfirmarCita}
+        onVerProgramacion={(id) => { setSelectedAppointment(null); consultarProgramacion(id); }}
+      />
 
       <div className="pc-toast">
         <span className="pc-toast-dot"></span>

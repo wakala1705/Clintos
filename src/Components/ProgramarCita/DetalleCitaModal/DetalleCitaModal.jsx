@@ -28,17 +28,17 @@ const SIN_DATO = '—';
 // lenguaje visual que "¿Descartar esta cita?" en NuevaCitaFlow.jsx, adaptado
 // en tono "danger" acá por ser la variante realmente destructiva (esa era
 // solo "perder progreso sin guardar").
-export default function DetalleCitaModal({ appointment, onClose, onConfirmar }) {
+export default function DetalleCitaModal({ appointment, onClose, onConfirmar, onVerProgramacion }) {
   if (!appointment) return null;
   // key={appointment.id}: al pasar de una cita a otra (sin cerrar el modal
   // de por medio, ver ScheduleGrid.jsx onSelectAppointment), este remount
   // resetea confirmandoCancelar/seccionAbierta con la propia identidad de
   // React en vez de un useEffect + setState — evita el round-trip de
   // renders que causaría sincronizar ese reset manualmente.
-  return <DetalleCitaModalContent key={appointment.id} appointment={appointment} onClose={onClose} onConfirmar={onConfirmar} />;
+  return <DetalleCitaModalContent key={appointment.id} appointment={appointment} onClose={onClose} onConfirmar={onConfirmar} onVerProgramacion={onVerProgramacion} />;
 }
 
-function DetalleCitaModalContent({ appointment, onClose, onConfirmar }) {
+function DetalleCitaModalContent({ appointment, onClose, onConfirmar, onVerProgramacion }) {
   const [confirmandoCancelar, setConfirmandoCancelar] = useState(false);
   // Contrato/facturación y Solicitud/seguimiento arrancan expandidas (todo
   // el detalle visible de una) — el toggle sigue disponible por si el
@@ -119,9 +119,20 @@ function DetalleCitaModalContent({ appointment, onClose, onConfirmar }) {
                 <div className="pc-detail-grid">
                   <div className="pc-detail-field"><span className="k">Médico</span><span className="v">{doctor?.nombre}</span></div>
                   <div className="pc-detail-field"><span className="k">Consultorio</span><span className="v">{doctor?.consultorio}</span></div>
-                  <div className="pc-detail-field"><span className="k">Horario</span><span className="v">{appointment.start} · {appointment.duration * (doctor?.slotMinutes || SLOT_MINUTES)} min</span></div>
+                  <div className="pc-detail-field"><span className="k">Horario</span><span className="v">{appointment.start} · {appointment.duracionMin ?? appointment.duration * (doctor?.slotMinutes || SLOT_MINUTES)} min</span></div>
                   <div className="pc-detail-field"><span className="k">EPS</span><span className="v">{appointment.eps}</span></div>
                   <div className="pc-detail-field full"><span className="k">Servicio</span><span className="v">{servicioLabel}</span></div>
+                  {appointment.programacionId && (
+                    <div className="pc-detail-field full">
+                      <span className="k">Programación</span>
+                      <span className="v">
+                        <button type="button" className="pc-detail-link" onClick={() => onVerProgramacion?.(appointment.programacionId)}>
+                          {appointment.programacionId}
+                          {appointment.ordenEnProgramacion && ` · cita ${appointment.ordenEnProgramacion.n} de ${appointment.ordenEnProgramacion.total}`}
+                        </button>
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
 
