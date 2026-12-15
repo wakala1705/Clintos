@@ -5,7 +5,6 @@ import { LuCalendar } from 'react-icons/lu';
 import './PasoRecurrencia.css';
 import ChipFilter from '@/Components/ChipFilter/ChipFilter';
 import DatePicker from '@/Components/DatePicker/DatePicker';
-import ToggleSwitch from '@/Components/ToggleSwitch/ToggleSwitch';
 import { fechaLabel } from '@/hooks/Multiagendamiento/fechasISO';
 import {
   CAMPO_INTERVALO, frecuenciaDe, intervaloDe, soloHorarioComun,
@@ -39,14 +38,14 @@ export default function PasoRecurrencia({ borrador, actualizar, config, hoy }) {
   const diaInicial = Number(r.inicio?.slice(8, 10)) || 1;
 
   // Cambiar de frecuencia no marca nada como tocado (no muestra errores
-  // todavía) y prepara lo que la nueva frecuencia necesita: Diaria y Mensual
-  // pasan a horario común (conservan la primera hora que hubiera por día) y
-  // Mensual propone el día de la fecha inicial.
+  // todavía) y prepara lo que Mensual necesita: pasa a horario común
+  // (conserva la primera hora que hubiera por día) y propone el día de la
+  // fecha inicial.
   function cambiarFrecuencia(f) {
     if (f === frecuencia) return;
     const valor = { frecuencia: f };
     if (f === 'mensual' && !r.mensual) valor.mensual = { modo: 'dia-mes', dia: diaInicial };
-    if (f !== 'semanal' && r.horario.modo !== 'comun') {
+    if (f === 'mensual' && r.horario.modo !== 'comun') {
       const primera = r.dias.map((d) => r.horario.horas?.[d]).find(Boolean) ?? '';
       valor.horario = { modo: 'comun', hora: primera };
     }
@@ -71,16 +70,6 @@ export default function PasoRecurrencia({ borrador, actualizar, config, hoy }) {
           <>
             <h3 id="mag-rec-b" className="mag-section-title">B. Día de atención</h3>
             <SelectorDiaMes mensual={r.mensual} diaInicial={diaInicial} error={ver('mensual', errores.mensual)} onChange={(mensual) => set({ mensual }, 'mensual')} />
-          </>
-        ) : frecuencia === 'diaria' ? (
-          <>
-            <h3 id="mag-rec-b" className="mag-section-title">B. Días de atención</h3>
-            <ToggleSwitch label="Excluir fines de semana" checked={r.excluirFinDeSemana !== false} onChange={(v) => set({ excluirFinDeSemana: v }, 'excluir')} />
-            <p className="mag-hint">
-              {r.excluirFinDeSemana !== false
-                ? 'Solo de lunes a viernes: el intervalo cuenta días hábiles (cada 2 = lun, mié, vie, mar…).'
-                : 'Todos los días, incluidos sábados y domingos.'}
-            </p>
           </>
         ) : (
           <>

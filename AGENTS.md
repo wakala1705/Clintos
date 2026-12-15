@@ -1237,16 +1237,14 @@ desactualizada por esto).
   El panel de demo tiene "Borrar programaciones creadas" para volver a correr
   los escenarios (repetir uno sin borrar da "Cita duplicada").
 - **Frecuencias** (`recurrencia.js`, con tests): **semanal** (cada N semanas,
-  1–8, en los días marcados), **diaria** (cada N días, 1–30, desde la fecha
-  inicial; no usa los días de atención sino el interruptor "Excluir fines de
-  semana", activo por defecto, con el que el intervalo cuenta solo días
-  hábiles: cada 2 = lun, mié, vie, mar…; así no se confunde con semanal) y
-  **mensual** (cada N meses, 1–12, un día fijo del mes, o el último día si el
-  mes es más corto, o el 1.º–4.º/último día de la semana). Diaria y mensual
-  solo admiten horario común.
-  Cada frecuencia guarda su propio intervalo (`intervaloSemanas`/
-  `intervaloDias`/`intervaloMeses`); `frecuencia` ausente = semanal, así las
-  programaciones guardadas antes siguen leyéndose igual.
+  1–8, en los días marcados) y **mensual** (cada N meses, 1–12, un día fijo del
+  mes, o el último día si el mes es más corto, o el 1.º–4.º/último día de la
+  semana; solo horario común). **No hay diaria a propósito** (se probó y se
+  quitó): "todos los días hábiles" es semanal lun–vie y "día de por medio" es
+  semanal lun-mié-vie, con días fijos que le sirven más al paciente y cuadran
+  con la agenda del profesional. Cada frecuencia guarda su propio intervalo
+  (`intervaloSemanas`/`intervaloMeses`); `frecuencia` ausente (o desconocida)
+  = semanal, así las programaciones guardadas antes siguen leyéndose.
 - **Límites conocidos**: sin edición ni cancelación
   masiva de una programación; la deriva de revalidación es simulada;
   `USUARIO_ACTUAL` es un mock; el wizard legacy de Nueva cita sigue siendo

@@ -2,17 +2,16 @@
 
 import { useRef } from 'react';
 import './SelectorFrecuencia.css';
-import { LuCalendarDays, LuCalendarRange, LuCalendarSync } from 'react-icons/lu';
+import { LuCalendarRange, LuCalendarSync } from 'react-icons/lu';
 import { MAX_INTERVALO } from '@/hooks/Multiagendamiento/recurrencia';
 
 const FRECUENCIAS = [
   { id: 'semanal', label: 'Semanal', icon: LuCalendarRange, unidad: ['semana', 'semanas'], hint: '1 = cada semana, 2 = cada dos semanas…' },
-  { id: 'diaria', label: 'Diaria', icon: LuCalendarDays, unidad: ['día', 'días'], hint: '1 = cada día, 2 = día de por medio…' },
   { id: 'mensual', label: 'Mensual', icon: LuCalendarSync, unidad: ['mes', 'meses'], hint: '1 = cada mes, 3 = cada tres meses…' },
 ];
 
 // Frecuencia de repetición (radiogroup con ←/→) + intervalo en la unidad de
-// la frecuencia elegida. En Diaria y Mensual el intervalo va debajo de las opciones.
+// la frecuencia elegida. En Mensual el intervalo va debajo de las opciones.
 export default function SelectorFrecuencia({ frecuencia, intervalo, onChangeFrecuencia, onChangeIntervalo, error }) {
   const refs = useRef([]);
   const activa = FRECUENCIAS.find((f) => f.id === frecuencia) ?? FRECUENCIAS[0];

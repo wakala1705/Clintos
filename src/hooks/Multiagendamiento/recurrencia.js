@@ -10,7 +10,7 @@ export const TOPE_DIAS = 730;
 
 /** @typedef {{ modo: 'comun', hora: string } | { modo: 'por-dia', horas: Record<number, string> }} HorarioCfg */
 /** @typedef {{ tipo: 'fecha', hasta: string } | { tipo: 'cantidad', n: number }} FinCfg */
-/** @typedef {'semanal' | 'diaria' | 'mensual'} Frecuencia */
+/** @typedef {'semanal' | 'mensual'} Frecuencia */
 /**
  * Día del mes en que cae la cita mensual: un día fijo (1–31; si el mes es más
  * corto, el último día del mes) o el N-ésimo día de la semana del mes
@@ -19,21 +19,22 @@ export const TOPE_DIAS = 730;
  */
 /**
  * `frecuencia` ausente = 'semanal' (programaciones guardadas antes de que
- * existieran Diaria y Mensual). Cada frecuencia tiene su propio intervalo, así
- * cambiar de una a otra no pierde lo escrito. `dias` solo aplica a semanal;
- * diaria usa `excluirFinDeSemana` (ausente = true) y mensual usa `mensual`.
- * Diaria y mensual solo admiten horario común (no tienen días de la semana fijos).
- * @typedef {{ frecuencia?: Frecuencia, inicio: string, intervaloSemanas: number, intervaloDias?: number, intervaloMeses?: number, dias: number[], excluirFinDeSemana?: boolean, mensual?: MensualCfg, horario: HorarioCfg, fin: FinCfg, duracionMin: number }} Recurrencia
+ * existiera Mensual). Cada frecuencia tiene su propio intervalo, así cambiar
+ * de una a otra no pierde lo escrito. `dias` solo aplica a semanal; mensual
+ * usa `mensual` y solo admite horario común (no tiene un día de la semana fijo).
+ * No hay frecuencia diaria a propósito: "todos los días hábiles" o "día de por
+ * medio" (lun, mié, vie) se configuran con semanal.
+ * @typedef {{ frecuencia?: Frecuencia, inicio: string, intervaloSemanas: number, intervaloMeses?: number, dias: number[], mensual?: MensualCfg, horario: HorarioCfg, fin: FinCfg, duracionMin: number }} Recurrencia
  */
 /** @typedef {{ fecha: string, diaIdx: number, hora: string, horaFin: string }} FechaCandidata */
 
 /** Campo del borrador que guarda el intervalo de cada frecuencia. */
 export const CAMPO_INTERVALO = /** @type {const} */ ({
-  semanal: 'intervaloSemanas', diaria: 'intervaloDias', mensual: 'intervaloMeses',
+  semanal: 'intervaloSemanas', mensual: 'intervaloMeses',
 });
 
 /** Intervalo máximo por frecuencia (validación y campo numérico). */
-export const MAX_INTERVALO = /** @type {const} */ ({ semanal: 8, diaria: 30, mensual: 12 });
+export const MAX_INTERVALO = /** @type {const} */ ({ semanal: 8, mensual: 12 });
 
 /** @param {string} hoy @param {number} [duracionMin] @returns {Recurrencia} */
 export function recurrenciaVacia(hoy, duracionMin = 30) {
@@ -41,10 +42,8 @@ export function recurrenciaVacia(hoy, duracionMin = 30) {
     frecuencia: 'semanal',
     inicio: hoy,
     intervaloSemanas: 1,
-    intervaloDias: 1,
     intervaloMeses: 1,
     dias: [],
-    excluirFinDeSemana: true,
     mensual: { modo: 'dia-mes', dia: Number(hoy.slice(8, 10)) || 1 },
     horario: { modo: 'comun', hora: '' },
     fin: { tipo: 'fecha', hasta: '' },
@@ -54,20 +53,17 @@ export function recurrenciaVacia(hoy, duracionMin = 30) {
 
 /** @param {Recurrencia} cfg @returns {Frecuencia} */
 export function frecuenciaDe(cfg) {
-  return cfg.frecuencia ?? 'semanal';
+  return cfg.frecuencia === 'mensual' ? 'mensual' : 'semanal';
 }
 
 /** ¿La frecuencia activa solo admite horario común? */
 export function soloHorarioComun(/** @type {Recurrencia} */ cfg) {
-  return frecuenciaDe(cfg) !== 'semanal';
+  return frecuenciaDe(cfg) === 'mensual';
 }
 
-/** Intervalo de la frecuencia activa (en semanas, días o meses). */
+/** Intervalo de la frecuencia activa (en semanas o meses). */
 export function intervaloDe(/** @type {Recurrencia} */ cfg) {
-  const f = frecuenciaDe(cfg);
-  if (f === 'diaria') return cfg.intervaloDias ?? 1;
-  if (f === 'mensual') return cfg.intervaloMeses ?? 1;
-  return cfg.intervaloSemanas;
+  return frecuenciaDe(cfg) === 'mensual' ? (cfg.intervaloMeses ?? 1) : cfg.intervaloSemanas;
 }
 
 /**
@@ -101,9 +97,6 @@ export function horaDelDia(/** @type {HorarioCfg} */ horario, /** @type {number}
  * Genera, ordenadas cronológicamente, las fechas candidatas de una recurrencia:
  *  - semanal: las semanas se cuentan (lunes a domingo) desde la semana de la
  *    fecha inicial; con intervalo 2 solo valen las semanas 0, 2, 4…
- *  - diaria: cada N días desde la fecha inicial. Con `excluirFinDeSemana` se
- *    cuentan solo días hábiles (cada 2 = lun, mié, vie, mar, jue…): ninguna
- *    cita se pierde por caer en sábado o domingo.
  *  - mensual: cada N meses contados desde el mes de la fecha inicial, en el
  *    día que indica `mensual` (ver `fechaDelMes`).
  * Por cantidad se continúa hasta tener exactamente N; nunca se cuentan fechas
@@ -158,17 +151,6 @@ export function generarFechas(cfg) {
       const f = fechaDelMes(anio, mes, mensual);
       if (!f) return [];
       if (f >= inicio && f <= limite) agregar(f);
-    }
-    return salida;
-  }
-
-  if (frecuencia === 'diaria') {
-    const excluir = cfg.excluirFinDeSemana !== false;
-    let contados = 0;
-    for (let f = inicio; f <= limite && salida.length < maximo; f = sumarDias(f, 1)) {
-      if (excluir && diaSemanaIdx(f) >= 5) continue;
-      if (contados % intervalo === 0) agregar(f);
-      contados += 1;
     }
     return salida;
   }

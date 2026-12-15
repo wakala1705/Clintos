@@ -7,7 +7,7 @@ import { fechaLabel } from '@/hooks/Multiagendamiento/fechasISO';
 import { frecuenciaDe } from '@/hooks/Multiagendamiento/recurrencia';
 import { moneda, textoDias, textoFrecuencia, textoHorario } from '@/hooks/Multiagendamiento/formato';
 
-const NOMBRE_FRECUENCIA = { semanal: 'semanal', diaria: 'diaria', mensual: 'mensual' };
+const NOMBRE_FRECUENCIA = { semanal: 'semanal', mensual: 'mensual' };
 
 // .mag-ro / .mag-card / .mag-section-title se estilan en shared/shared.css.
 function Grupo({ titulo, editar, onEditar, deshabilitado, children }) {

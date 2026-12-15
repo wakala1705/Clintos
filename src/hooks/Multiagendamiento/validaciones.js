@@ -4,7 +4,7 @@ import {
   frecuenciaDe, generarFechas, intervaloDe, MAX_INTERVALO, soloHorarioComun, TOPE_CITAS, TOPE_DIAS,
 } from './recurrencia.js';
 
-const UNIDAD_INTERVALO = { semanal: 'semanas', diaria: 'días', mensual: 'meses' };
+const UNIDAD_INTERVALO = { semanal: 'semanas', mensual: 'meses' };
 
 const HORA_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -36,7 +36,7 @@ export function validarRecurrencia(cfg, hoy) {
     }
   } else if (frecuencia === 'semanal' && cfg.dias.length === 0) errores.dias = 'Selecciona al menos un día de atención.';
 
-  // Diaria y mensual solo admiten horario común: no tienen días de la semana fijos.
+  // Mensual solo admite horario común: no tiene un día de la semana fijo.
   if (cfg.horario.modo === 'comun' || soloHorarioComun(cfg)) {
     const hora = cfg.horario.modo === 'comun' ? cfg.horario.hora : '';
     if (!HORA_RE.test(hora)) errores.hora = 'Indica la hora de inicio.';
