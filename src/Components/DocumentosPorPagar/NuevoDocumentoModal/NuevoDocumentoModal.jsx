@@ -16,7 +16,8 @@ import {
   CONCEPTO_OPTIONS, CUENTA_OPTIONS, SEDE_FORM_OPTIONS, TERCEROS_SELECTOR, TIPO_DOC_OPTIONS,
   aplicarTercero, aplicarTerceroRtn, buscarTercero, datosCuenta, formularioDesdeDocumento, formularioInicial, validarFormulario,
 } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
-import { anticiposDeTercero, totalAplicado } from '@/hooks/DocumentosPorPagar/anticipos';
+import { anticiposDeTercero, registrosSinDocumento, totalAplicado } from '@/hooks/DocumentosPorPagar/anticipos';
+import { useRegistrosAnticipos } from '@/hooks/DocumentosPorPagar/useRegistrosAnticipos';
 import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import AnticiposProveedorModal from '../AnticiposProveedorModal/AnticiposProveedorModal';
 
@@ -80,7 +81,10 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
   // Anticipos: lo aplicado a este documento y lo que el tercero aún tiene disponible.
   const tercero = buscarTercero(form.idTercero);
   const anticiposAplicados = totalAplicado(form.anticipos);
-  const saldoAnticipos = tercero ? anticiposDeTercero(tercero.id).totales.saldo : 0;
+  // Anticipos del almacén compartido (incluye los creados en Anticipos), sin lo que este mismo
+  // documento ya aplicó: al editarlo, eso vuelve a estar disponible.
+  const registrosAnticipos = registrosSinDocumento(useRegistrosAnticipos(), documento?.numero);
+  const saldoAnticipos = tercero ? anticiposDeTercero(tercero.id, registrosAnticipos).totales.saldo : 0;
   const disponibleAnticipos = Math.max(0, saldoAnticipos - anticiposAplicados);
   function abrirAnticipos() {
     if (tercero) {
@@ -509,6 +513,7 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
           <AnticiposProveedorModal
             idTercero={tercero.id}
             razonSocial={tercero.razonSocial}
+            registros={registrosAnticipos}
             aplicados={form.anticipos}
             onAplicar={(lista) => {
               set({ anticipos: lista });

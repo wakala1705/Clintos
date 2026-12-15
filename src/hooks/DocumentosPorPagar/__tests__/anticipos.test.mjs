@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  anticiposDeTercero, parseMoneda, seleccionDesdeAplicados, totalAplicado, validarAplicacion,
+  REGISTROS_ANTICIPOS, anticiposDeTercero, parseMoneda, registrosSinDocumento, seleccionDesdeAplicados,
+  sincronizarAplicacionesDocumentos, totalAplicado, validarAplicacion,
 } from '../anticipos.js';
+import { crearAnticiposStore } from '../anticiposStore.js';
 
 const reg = (o) => ({
   trns: 'CE', numero: '1', fecha: '2026-01-01', idTercero: '1', razonSocial: 'X', concepto: 'c', anticipo: 0, aplicado: 0, ...o,
@@ -95,4 +97,67 @@ test('totalAplicado y seleccionDesdeAplicados', () => {
   assert.equal(totalAplicado(lista), 0.3);
   assert.equal(totalAplicado(undefined), 0);
   assert.deepEqual(seleccionDesdeAplicados([{ numero: 'c1', valor: 4500000 }]), { c1: '4.500.000,00' });
+});
+
+// ── Conexión con Anticipos y Comprobantes (almacén compartido) ──────────────────────
+
+const docConAnticipo = (extra = {}) => ({
+  numero: '0000000901', fecha: '2026-12-15', idTercero: '900334455', razonSocial: 'MANTENIMIENTO BIOMEDICO INTEGRAL S.A.S.',
+  noDocumento: 'FV-100', estado: 'borrador', anticipos: [{ numero: '0100000461', valor: 1000000 }], ...extra,
+});
+
+test('un anticipo anulado no aparece ni suma al saldo del tercero', () => {
+  const regs = REGISTROS_ANTICIPOS.map((r) => (r.numero === '0100000461' ? { ...r, anulado: true } : r));
+  const { filas, totales } = anticiposDeTercero('900334455', regs);
+  assert.equal(filas.length, 0);
+  assert.equal(totales.saldo, 0);
+});
+
+test('sincronizar: el documento que aplica un anticipo genera su DP y baja el pendiente', () => {
+  const regs = sincronizarAplicacionesDocumentos(REGISTROS_ANTICIPOS, [docConAnticipo()]);
+  const dpNuevo = regs.find((r) => r.docPorPagar === '0000000901');
+  assert.deepEqual(
+    [dpNuevo.trns, dpNuevo.anticipoRef, dpNuevo.aplicado, dpNuevo.concepto],
+    ['DP', '0100000461', 1000000, 'Aplicación documento FV-100'],
+  );
+  const ce = anticiposDeTercero('900334455', regs).filas.find((f) => f.numero === '0100000461');
+  assert.equal(ce.pendiente, 2200000);
+  // Sin cambios: misma lista (no vuelve a renderizar).
+  assert.equal(sincronizarAplicacionesDocumentos(regs, [docConAnticipo()]), regs);
+  // Cambia el valor: se reemplaza, no se suma.
+  const otra = sincronizarAplicacionesDocumentos(regs, [docConAnticipo({ anticipos: [{ numero: '0100000461', valor: 500000 }] })]);
+  assert.equal(otra.filter((r) => r.docPorPagar).length, 1);
+  assert.equal(anticiposDeTercero('900334455', otra).totales.saldo, 2700000);
+  // Documento anulado, sin anticipos o que ya no existe: deja de aplicar.
+  for (const docs of [[docConAnticipo({ estado: 'anulado' })], [docConAnticipo({ anticipos: [] })], []]) {
+    const r = sincronizarAplicacionesDocumentos(regs, docs);
+    assert.equal(r.some((x) => x.docPorPagar), false);
+    assert.equal(r.length, REGISTROS_ANTICIPOS.length);
+  }
+});
+
+test('al editar un documento, lo que él aplicó vuelve a estar disponible', () => {
+  const regs = sincronizarAplicacionesDocumentos(REGISTROS_ANTICIPOS, [docConAnticipo()]);
+  assert.equal(anticiposDeTercero('900334455', registrosSinDocumento(regs, '0000000901')).totales.saldo, 3200000);
+  assert.equal(registrosSinDocumento(regs, undefined), regs);
+});
+
+test('almacén: arranca con la semilla, guarda en el storage, avisa y no avisa sin cambios', () => {
+  const datos = {};
+  const storage = { getItem: (k) => datos[k] ?? null, setItem: (k, v) => { datos[k] = v; } };
+  const s = crearAnticiposStore(storage);
+  assert.equal(s.instantanea(), REGISTROS_ANTICIPOS);
+  let avisos = 0;
+  const quitar = s.suscribir(() => { avisos += 1; });
+  s.actualizar((rs) => rs);
+  assert.equal(avisos, 0);
+  s.actualizar((rs) => sincronizarAplicacionesDocumentos(rs, [docConAnticipo()]));
+  assert.equal(avisos, 1);
+  // Otra instancia (recarga) lee lo guardado.
+  assert.equal(crearAnticiposStore(storage).instantanea().length, REGISTROS_ANTICIPOS.length + 1);
+  quitar();
+  s.actualizar((rs) => rs.slice(1));
+  assert.equal(avisos, 1);
+  // Storage con basura: vuelve a la semilla.
+  assert.equal(crearAnticiposStore({ getItem: () => '{roto', setItem() {} }).instantanea(), REGISTROS_ANTICIPOS);
 });

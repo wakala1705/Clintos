@@ -17,6 +17,9 @@ import { formatMoneda } from './formato.js';
  * @property {number} anticipo   Valor entregado (0 si el registro es una aplicación).
  * @property {number} aplicado   Valor aplicado (0 si el registro es la entrega).
  * @property {string} [anticipoRef] En un DP: número del CE cuyo anticipo aplica.
+ * @property {string} [docPorPagar] En un DP: número del documento por pagar (de esta app)
+ *                               que lo generó al aplicar el anticipo. Los de ejemplo no lo traen.
+ * @property {boolean} [anulado] En un CE: anticipo anulado (ya no se puede aplicar).
  */
 
 /**
@@ -57,7 +60,8 @@ export const REGISTROS_ANTICIPOS = [
  */
 export function anticiposDeTercero(idTercero, registros = REGISTROS_ANTICIPOS) {
   const id = idTercero.trim();
-  const propios = id ? registros.filter((r) => r.idTercero === id) : [];
+  // Un anticipo anulado no tiene nada que aplicar: no se muestra ni suma al saldo.
+  const propios = id ? registros.filter((r) => r.idTercero === id && !r.anulado) : [];
   const filas = propios
     .map((r) => ({
       ...r,
@@ -117,4 +121,46 @@ export function validarAplicacion(seleccion, filas) {
     else lista.push({ numero, valor: redondear(valor) });
   }
   return { errores, lista: Object.keys(errores).length ? [] : lista, total: totalAplicado(lista) };
+}
+
+/**
+ * Registros sin las aplicaciones de un documento: al editarlo, lo que él mismo ya aplicó
+ * vuelve a estar disponible (el formulario lo muestra como seleccionado).
+ * @param {RegistroAnticipo[]} registros
+ * @param {string} [numeroDoc]
+ */
+export const registrosSinDocumento = (registros, numeroDoc) => (numeroDoc
+  ? registros.filter((r) => r.docPorPagar !== numeroDoc)
+  : registros);
+
+/**
+ * Registros con las aplicaciones (DP) de los documentos por pagar al día. `documentos` es la
+ * lista completa de documentos de la app: se quitan todas las aplicaciones que generó algún
+ * documento y se agrega una por cada anticipo que aplica cada uno de la lista (un documento
+ * anulado no aplica nada). Así, un documento que ya no existe deja de aplicar. Los registros
+ * de ejemplo y los CE no cambian. Si nada cambió devuelve la misma lista.
+ * @param {RegistroAnticipo[]} registros
+ * @param {{ numero: string, fecha: string, idTercero: string, razonSocial: string, concepto?: string,
+ *   noDocumento?: string, estado?: string, anticipos?: AnticipoAplicado[] }[]} documentos
+ */
+export function sincronizarAplicacionesDocumentos(registros, documentos) {
+  const deDocumento = (r) => r.trns === 'DP' && Boolean(r.docPorPagar);
+  const nuevos = documentos
+    .filter((d) => d.estado !== 'anulado')
+    .flatMap((d) => (d.anticipos ?? []).map((a) => ({
+      trns: 'DP',
+      numero: d.numero,
+      fecha: d.fecha,
+      idTercero: d.idTercero,
+      razonSocial: d.razonSocial,
+      concepto: d.noDocumento ? `Aplicación documento ${d.noDocumento}` : (d.concepto || 'Aplicación de anticipo'),
+      anticipo: 0,
+      aplicado: a.valor,
+      anticipoRef: a.numero,
+      docPorPagar: d.numero,
+    })));
+  const actuales = registros.filter(deDocumento);
+  const igual = actuales.length === nuevos.length
+    && actuales.every((r, i) => JSON.stringify(r) === JSON.stringify(nuevos[i]));
+  return igual ? registros : [...registros.filter((r) => !deDocumento(r)), ...nuevos];
 }

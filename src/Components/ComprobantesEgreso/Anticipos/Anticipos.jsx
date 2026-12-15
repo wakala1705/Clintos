@@ -9,11 +9,14 @@ import SegmentedFilterBar from '@/Components/SegmentedFilterBar/SegmentedFilterB
 import TablePagination from '@/Components/TablePagination/TablePagination';
 import AnticiposTable from '../AnticiposTable/AnticiposTable';
 import NuevoComprobanteModal from '../NuevoComprobanteModal/NuevoComprobanteModal';
+import AnularAnticipoModal from '../AnularAnticipoModal/AnularAnticipoModal';
+import AnticipoDetalleModal from '../AnticipoDetalleModal/AnticipoDetalleModal';
 import {
-  ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, REGISTROS_ANTICIPOS, actualizarAnticipo, anticipoEditable, construirAnticipo,
+  ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, actualizarAnticipo, anticipoAnulable, anticipoEditable, anularAnticipo, construirAnticipo,
   contarPorEstado, filtrarAnticipos, listarAnticipos, siguienteNumeroAnticipo,
 } from '@/hooks/ComprobantesEgreso/anticipos';
 import { hoyISO } from '@/hooks/DocumentosPorPagar/formato';
+import { actualizarRegistrosAnticipos, useRegistrosAnticipos } from '@/hooks/DocumentosPorPagar/useRegistrosAnticipos';
 
 // Contenido de /contabilidad/comprobantes-de-egreso/anticipos: los anticipos entregados a
 // terceros, lo aplicado y el saldo. Mismos datos que el modal "Anticipos a proveedores"
@@ -30,11 +33,18 @@ export default function Anticipos({ seccion }) {
   const [nuevoAbierto, setNuevoAbierto] = useState(false);
   // Registros (anticipos y sus aplicaciones): arrancan con los de ejemplo; crear y editar
   // los reemplazan en memoria (sin backend), nunca mutan los de ejemplo.
-  const [registros, setRegistros] = useState(REGISTROS_ANTICIPOS);
+  const registros = useRegistrosAnticipos();
+  const setRegistros = actualizarRegistrosAnticipos;
   // Anticipo abierto en el formulario en modo edición (null = ninguno).
   const [editando, setEditando] = useState(null);
+  // Anticipo pendiente de confirmar su anulación (null = ninguno).
+  const [anulando, setAnulando] = useState(null);
+  // Número del anticipo abierto en "Ver detalle" (null = cerrado). Se guarda el número y no
+  // la fila, para que el modal muestre la versión vigente tras editar o anular desde él.
+  const [detalleId, setDetalleId] = useState(null);
 
   const todos = useMemo(() => listarAnticipos(registros), [registros]);
+  const enDetalle = todos.find((a) => a.numero === detalleId) ?? null;
   const counts = useMemo(() => contarPorEstado(filtrarAnticipos(todos, filtros, 'estado')), [todos, filtros]);
   const anticipos = useMemo(() => filtrarAnticipos(todos, filtros), [todos, filtros]);
 
@@ -78,9 +88,26 @@ export default function Anticipos({ seccion }) {
     toast(`Anticipo ${numero} actualizado.`);
   }
 
-  // Imprimir y anular aún no tienen pantalla: solo avisan (sin backend).
-  const ACCION_LABEL = { imprimir: 'Imprimir', anular: 'Anular' };
+  // Marca el anticipo como anulado (queda en la lista, con su motivo). `anulando?.`: mismo
+  // caso del React Compiler que handleGuardarEdicion.
+  function handleAnular(motivo) {
+    const numero = anulando?.numero;
+    if (!numero) return;
+    setRegistros((rs) => anularAnticipo(rs, numero, { motivo, fecha: hoy }));
+    setAnulando(null);
+    toast(`Anticipo ${numero} anulado.`);
+  }
+
+  // Imprimir aún no tiene pantalla: solo avisa (sin backend).
   function handleAccion(accion, a) {
+    if (accion === 'ver') {
+      setDetalleId(a.numero);
+      return;
+    }
+    if (accion === 'anular') {
+      if (anticipoAnulable(a)) setAnulando(a);
+      return;
+    }
     if (accion === 'editar') {
       if (anticipoEditable(a)) {
         setHoraNuevo(new Date().toTimeString().slice(0, 5));
@@ -88,7 +115,7 @@ export default function Anticipos({ seccion }) {
       }
       return;
     }
-    toast(`${ACCION_LABEL[accion]} el anticipo ${a.numero} está en desarrollo.`);
+    toast(`Imprimir el anticipo ${a.numero} está en desarrollo.`);
   }
 
   function cambiar(patch) {
@@ -148,6 +175,10 @@ export default function Anticipos({ seccion }) {
         />
       </div>
 
+      {enDetalle && (
+        <AnticipoDetalleModal key={enDetalle.numero} anticipo={enDetalle} onClose={() => setDetalleId(null)} onAccion={handleAccion} />
+      )}
+
       {nuevoAbierto && (
         <NuevoComprobanteModal
           tipo="anticipo"
@@ -171,6 +202,10 @@ export default function Anticipos({ seccion }) {
           onGuardar={handleGuardarEdicion}
           onAviso={toast}
         />
+      )}
+
+      {anulando && (
+        <AnularAnticipoModal anticipo={anulando} onConfirm={handleAnular} onClose={() => setAnulando(null)} />
       )}
 
       <div className={`ce-toast${aviso ? ' show' : ''}`} role="status" aria-live="polite">

@@ -23,11 +23,6 @@
   background:linear-gradient(var(--primary-50),var(--primary-50)),var(--surface);
 }
 /* "Ver detalle" (ojo) + menú "⋯": mismo tamaño que el botón del DropdownMenu. */
-.ce-row-actions{display:inline-flex;align-items:center;gap:2px;}
-.ce-row-action-btn{width:var(--dropdown-trigger-size);height:var(--dropdown-trigger-size);border-radius:var(--dropdown-trigger-radius);display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;background:transparent;color:var(--ink-500);cursor:pointer;transition:background .15s, color .15s;}
-.ce-row-action-btn:hover{background:var(--gray-bg);color:var(--ink-900);}
-.ce-row-action-btn:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
-.ce-row-action-icon{width:var(--dropdown-trigger-icon-size);height:var(--dropdown-trigger-icon-size);}
 
 /* La razón social es el dato más largo y el que más se necesita leer completo: 420px
    caben ~48 caracteres en mayúscula. Concepto (la columna flexible) cede el espacio. */
@@ -38,3 +33,4 @@
 .ce-comp-table .ce-col-concepto{width:100%;}
 .ce-comp-table .ce-ellipsis.ce-concepto{max-width:360px;}
 .ce-comp-table .ce-col-total{padding-left:24px;}
+/* Botones de la celda de acciones (.ce-row-actions, .ce-row-action-btn): ../shared/shared.css. */

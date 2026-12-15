@@ -38,8 +38,10 @@ function InputImporte({ id, value, onChange, invalid, describedBy, label }) {
 // indicar cuánto aplicar a este documento; `onAplicar` recibe [{ numero, valor }] (vacío
 // = quitar las aplicaciones). Se monta encima del formulario: Escape cierra solo este
 // modal. Base de tabla/totales en ../shared/shared.css.
-export default function AnticiposProveedorModal({ idTercero, razonSocial, aplicados = [], onAplicar, onClose, onExportar }) {
-  const { filas, totales } = anticiposDeTercero(idTercero);
+// `registros`: los del almacén compartido (useRegistrosAnticipos), sin lo que este mismo
+// documento ya aplicó (registrosSinDocumento), para que al editarlo vuelva a estar disponible.
+export default function AnticiposProveedorModal({ idTercero, razonSocial, registros, aplicados = [], onAplicar, onClose, onExportar }) {
+  const { filas, totales } = anticiposDeTercero(idTercero, registros);
   const [seleccion, setSeleccion] = useState(() => seleccionDesdeAplicados(aplicados));
   const [intentado, setIntentado] = useState(false);
 

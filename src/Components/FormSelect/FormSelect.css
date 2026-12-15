@@ -42,6 +42,26 @@ html[data-theme="dark"]:not([data-required-highlight="off"]) .form-select-trigge
   max-height:calc(5 * 35px + 2 * var(--dropdown-padding));
 }
 
+/* Variante en grilla (prop `columnas`): encabezado fijo arriba con el estilo de los
+   encabezados de lista (tokens --th-secondary-*, ver AGENTS.md "Encabezados de tabla")
+   y cada opción como una fila de celdas. Más ancha y más alta que la lista simple:
+   es un catálogo para comparar columnas, no una lista corta. */
+.form-select-dropdown.form-select-dropdown-cols{
+  max-width:min(640px,calc(100vw - 16px));padding-top:0;
+  max-height:calc(9 * 35px + 32px + var(--dropdown-padding));
+}
+.form-select-cols-head{
+  position:sticky;top:0;z-index:1;display:grid;column-gap:16px;align-items:center;
+  margin:0 calc(-1 * var(--dropdown-padding));padding:8px calc(10px + var(--dropdown-padding));
+  background:var(--table-header-bg);border-bottom:1px solid var(--border);
+  font-size:var(--th-secondary-fs);font-weight:var(--th-secondary-fw);color:var(--th-secondary-color);
+  text-transform:var(--th-secondary-tt);letter-spacing:var(--th-secondary-ls);
+}
+.form-select-cols-head{margin-bottom:var(--dropdown-padding);}
+.form-select-dropdown-cols [role="option"]{display:grid;column-gap:16px;align-items:center;width:100%;}
+.form-select-cell{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.form-select-cell.num{text-align:right;font-variant-numeric:tabular-nums;}
+
 /* Opciones con objetivo táctil de 44px cuando el puntero es el dedo (no por
    ancho: en un desktop angosto con ratón las opciones siguen densas). Se busca
    por role, no por clase (las de DropdownPanel llevan hash). Solo FormSelect:

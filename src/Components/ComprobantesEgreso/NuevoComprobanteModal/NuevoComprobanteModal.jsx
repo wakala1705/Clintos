@@ -26,6 +26,9 @@ import {
   validarAnticipo,
 } from '@/hooks/ComprobantesEgreso/anticipos';
 import { TERCEROS_SELECTOR } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
+import { anticiposDeTercero } from '@/hooks/DocumentosPorPagar/anticipos';
+import { useRegistrosAnticipos } from '@/hooks/DocumentosPorPagar/useRegistrosAnticipos';
+import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 
 const PASOS_BASE = [
   { value: 'general', label: 'General', sub: 'Sede, dependencia, centro de costo y concepto', campos: ['idSede', 'dependencia', 'cCosto', 'fecha', 'concepto'] },
@@ -97,6 +100,9 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
   const destino = datosCuenta(form.cntDestino);
   const centroCosto = AREAS_FUNCIONALES_CATALOGO.find((a) => a.id === form.cCosto.trim()) ?? null;
   const centroCostoDetalle = anticipo ? AREAS_FUNCIONALES_CATALOGO.find((a) => a.id === form.detalle.cCosto.trim()) ?? null : null;
+  // Saldo por aplicar de los anticipos del tercero (almacén compartido con Anticipos y Documentos por pagar).
+  const registrosAnticipos = useRegistrosAnticipos();
+  const saldoAnticipos = anticipo ? 0 : anticiposDeTercero(form.idTercero, registrosAnticipos).totales.saldo;
   const paso = PASOS.findIndex((x) => x.value === tab);
   const ultimo = paso === PASOS.length - 1;
   const claves = Object.keys(errores);
@@ -374,8 +380,9 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
 
         {!anticipo && (
           <>
+            {/* Saldo de anticipos del tercero por aplicar (los creados en Anticipos incluidos). */}
             <Campo id="cf-anticipos" label="Anticipos proveedores" span={4}>
-              <input id="cf-anticipos" className="cf-input cf-num" value="0,00" readOnly />
+              <input id="cf-anticipos" className="cf-input cf-num" value={formatMoneda(saldoAnticipos)} readOnly />
             </Campo>
 
             <Campo id="cf-total" label="Total documento" span={4}>

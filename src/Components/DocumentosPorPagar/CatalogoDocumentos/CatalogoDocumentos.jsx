@@ -24,6 +24,8 @@ import {
   ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, filtrarDocumentos,
 } from '@/hooks/DocumentosPorPagar/filtros';
 import { hoyISO } from '@/hooks/DocumentosPorPagar/formato';
+import { sincronizarAplicacionesDocumentos } from '@/hooks/DocumentosPorPagar/anticipos';
+import { actualizarRegistrosAnticipos } from '@/hooks/DocumentosPorPagar/useRegistrosAnticipos';
 import { documentosACsv, nombreArchivoCsv } from '@/hooks/DocumentosPorPagar/exportar';
 import { actualizarDocumento, construirDocumento, siguienteNumero } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
 import {
@@ -90,6 +92,12 @@ export default function CatalogoDocumentos({ seccion }) {
       .map((d) => (itemsPorDoc[d.numero] ? { ...d, items: itemsPorDoc[d.numero] } : d)),
     [creados, editados, itemsPorDoc],
   );
+  // Los anticipos que aplica cada documento guardado pasan al almacén compartido como DP: así
+  // Anticipos (aplicado/pendiente) y el saldo del tercero en Comprobantes de egreso los ven.
+  // Lo que está sin guardar en el modal de detalle aún no cuenta.
+  useEffect(() => {
+    actualizarRegistrosAnticipos((rs) => sincronizarAplicacionesDocumentos(rs, todos));
+  }, [todos]);
   // Versión vigente de un documento: el borrador si es el del modal de detalle, si no el guardado.
   const docDe = (numero) => (borrador?.numero === numero ? borrador : todos.find((d) => d.numero === numero) ?? null);
   const editarDoc = docDe(editarNumero);

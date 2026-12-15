@@ -1,0 +1,7 @@
+/* Modal, banda, pestañas, grilla y totales: clases de ComprobanteDetalleModal / ComprobanteDetalle /
+   ComprobanteTotalesStrip (importadas desde el .jsx) y ../shared/shared.css. */
+/* Con 3 totales en vez de 4 (solo en este modal: el CSS es global). */
+.adm-modal .ce-totales{grid-template-columns:repeat(3,minmax(0,1fr));}
+/* El motivo de anulación puede ser largo: ocupa el resto de la banda. */
+.ce-detalle-dato.adm-dato-anulado{flex:1 1 280px;}
+.adm-dato-anulado .ce-detalle-valor{color:var(--red);}

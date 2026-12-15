@@ -45,8 +45,14 @@ import { LuCheck, LuChevronDown } from 'react-icons/lu';
 // <label htmlFor> visible en pantalla (ver FiltrosBar.jsx en Programación
 // sala de cirugías) — sin esto el botón solo se anuncia por su valor
 // seleccionado ("Quirófano #1"), sin contexto de qué campo es.
+// `columnas` (opcional): lista en grilla con encabezado, como los selectores de
+// catálogo del sistema contable anterior (ej. Código gasto del detalle del anticipo:
+// Descripción · Gasto · Id. Egreso). `[{ key, label, width?, num? }]`: cada celda lee
+// `option[key]`; `width` es el ancho de la columna en la grilla (por defecto se estira)
+// y `num` la alinea como número. El trigger sigue mostrando `label`. Opt-in: sin este
+// prop el listado no cambia.
 export default function FormSelect({
-  id, value, onChange, options, placeholder, disabled = false, required = false, ariaLabel,
+  id, value, onChange, options, placeholder, disabled = false, required = false, ariaLabel, columnas,
 }) {
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState(null);
@@ -91,12 +97,11 @@ export default function FormSelect({
   // opción elegida (si no, una lista larga abría siempre arriba de todo).
   useLayoutEffect(() => {
     if (!open || !coords || activeIndex < 0 || !dropdownRef.current) return;
-    // Por role, no por clase: la apariencia de la opción viene de
-    // DropdownPanel (CSS Module, clase con hash).
-    dropdownRef.current.children[activeIndex]
-      ?.querySelector('[role="option"]')
-      ?.scrollIntoView({ block: 'nearest' });
-  }, [open, coords, activeIndex]);
+    // Por id, no por clase (la apariencia de la opción viene de DropdownPanel,
+    // CSS Module con hash) ni por posición (con `columnas` el primer hijo es el
+    // encabezado).
+    document.getElementById(`${id}-option-${activeIndex}`)?.scrollIntoView({ block: 'nearest' });
+  }, [open, coords, activeIndex, id]);
 
   useEffect(() => {
     if (!open) return;
@@ -118,6 +123,13 @@ export default function FormSelect({
 
   const selected = options.find((o) => o.value === value);
   const optionId = (i) => `${id}-option-${i}`;
+  // Grilla de `columnas` + una última columna para el ✓ de la opción elegida.
+  const gridCols = columnas
+    ? { gridTemplateColumns: `${columnas.map((c) => c.width ?? 'minmax(0,1fr)').join(' ')} 16px` }
+    : undefined;
+  const celdas = (o) => columnas.map((c) => (
+    <span key={c.key} className={`form-select-cell${c.num ? ' num' : ''}`}>{o[c.key]}</span>
+  ));
 
   function handleSelect(v) {
     setOpen(false);
@@ -197,11 +209,16 @@ export default function FormSelect({
       {open && coords && createPortal(
         <ul
           ref={dropdownRef}
-          className={`form-select-dropdown ${panel.panel}`}
+          className={`form-select-dropdown${columnas ? ' form-select-dropdown-cols' : ''} ${panel.panel}`}
           role="listbox"
           aria-labelledby={id}
           style={{ top: coords.top, left: coords.left, minWidth: coords.minWidth }}
         >
+          {columnas && (
+            <li role="presentation" className="form-select-cols-head" style={gridCols} aria-hidden="true">
+              {columnas.map((c) => <span key={c.key} className={`form-select-cell${c.num ? ' num' : ''}`}>{c.label}</span>)}
+            </li>
+          )}
           {options.map((o, i) => (
             <li key={o.value} role="presentation">
               <button
@@ -213,8 +230,9 @@ export default function FormSelect({
                 className={[panel.item, o.value === value && panel.selected, i === activeIndex && panel.highlighted].filter(Boolean).join(' ')}
                 onMouseEnter={() => setActiveIndex(i)}
                 onClick={() => handleSelect(o.value)}
+                style={gridCols}
               >
-                {o.label}
+                {columnas ? celdas(o) : o.label}
                 {o.value === value && <LuCheck className={panel.check} aria-hidden="true" />}
               </button>
             </li>

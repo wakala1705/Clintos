@@ -1,6 +1,9 @@
 /* Base de tabla (.ce-table, .ce-num, .ce-cell-2, .ce-ellipsis…) en ../shared/shared.css.
    Acá solo la columna del chevron, la de acciones y las filas de aplicaciones desplegadas. */
 .ant-table tbody tr:hover{background:var(--bg);}
+/* Clic / Enter en la fila del anticipo abre "Ver detalle" (como ComprobantesTable). */
+.ant-table tbody tr[tabindex]{cursor:pointer;}
+.ant-table tbody tr[tabindex]:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
 .ant-col-toggle{width:1%;padding-right:0 !important;}
 .ant-toggle{
   width:var(--dropdown-trigger-size);height:var(--dropdown-trigger-size);border-radius:var(--dropdown-trigger-radius);
@@ -36,3 +39,10 @@
 .ant-table tbody td.ant-td-acciones{position:sticky;right:0;background:var(--surface);box-shadow:inset 1px 0 0 var(--border);}
 .ant-table tbody tr:hover td.ant-td-acciones,
 .ant-table tbody tr.ant-row-aplicacion td.ant-td-acciones{background:var(--bg);}
+
+/* Anticipo anulado: queda en la lista atenuado y con el valor tachado (ya no cuenta). */
+.ant-row-anulada .ce-strong,
+.ant-row-anulada .ce-main,
+.ant-row-anulada .ant-concepto,
+.ce-table tbody .ant-row-anulada td{color:var(--ink-500);}
+.ant-row-anulada .ant-col-anticipo{text-decoration:line-through;}

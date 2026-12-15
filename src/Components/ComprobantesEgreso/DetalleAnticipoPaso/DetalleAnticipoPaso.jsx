@@ -72,6 +72,14 @@ function Impuesto({ id, label, value, options, valor, onChange }) {
   );
 }
 
+// Selector de Código gasto en grilla, como el del sistema anterior: descripción, cuenta del
+// gasto e id. de egreso contable.
+const COLUMNAS_GASTO = [
+  { key: 'label', label: 'Descripción' },
+  { key: 'cuentaGasto', label: 'Gasto', width: '88px', num: true },
+  { key: 'egrCont', label: 'Id. egreso', width: '72px' },
+];
+
 // Paso "Detalle" del wizard de nuevo anticipo (NuevoComprobanteModal tipo="anticipo"). Reproduce
 // el registro "Adicionando nuevo registro" del sistema anterior: qué gasto es, a qué tercero,
 // el valor neto y sus impuestos. Su Total neto es el valor del anticipo.
@@ -83,7 +91,8 @@ export default function DetalleAnticipoPaso({ detalle: d, onChange, err, onBusca
   const set = (patch) => onChange((x) => ({ ...x, ...patch }));
   const gasto = gastoAnticipo(d.codGasto);
   const centroCosto = AREAS_FUNCIONALES_CATALOGO.find((a) => a.id === d.cCosto.trim()) ?? null;
-  const gastosOptions = filtrarGastosAnticipo(d.filtrarConcepto, d.porIdGasto).map((g) => ({ value: g.codGasto, label: g.gasto }));
+  const gastosOptions = filtrarGastosAnticipo(d.filtrarConcepto, d.porIdGasto)
+    .map((g) => ({ value: g.codGasto, label: g.gasto, cuentaGasto: g.cuentaGasto, egrCont: g.egrCont }));
   const v = calcularDetalle(d);
 
   return (
@@ -141,6 +150,7 @@ export default function DetalleAnticipoPaso({ detalle: d, onChange, err, onBusca
             value={d.codGasto}
             onChange={(x) => set({ codGasto: x })}
             options={gastosOptions}
+            columnas={COLUMNAS_GASTO}
             placeholder="Selecciona un gasto"
             invalid={!!err('det.codGasto')}
             required

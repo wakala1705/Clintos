@@ -1,0 +1,5 @@
+/* .modal-overlay / .modal-card / .modal-footer / .ce-confirm-* vienen de ../shared/shared.css;
+   .cf-* del campo, de NuevoComprobanteModal.css. */
+.modal-card.ce-confirm-modal.aam-modal{width:480px;}
+.aam-body{display:flex;flex-direction:column;gap:16px;padding:20px 24px;}
+.ce-confirm-msg.aam-msg{padding:0;}

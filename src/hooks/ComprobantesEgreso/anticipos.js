@@ -16,14 +16,14 @@ export { REGISTROS_ANTICIPOS };
 
 /**
  * @typedef {import('../DocumentosPorPagar/anticipos.js').RegistroAnticipo} RegistroAnticipo
- * @typedef {'sin-aplicar' | 'parcial' | 'aplicado'} EstadoAnticipo
+ * @typedef {'sin-aplicar' | 'parcial' | 'aplicado' | 'anulado'} EstadoAnticipo
  * @typedef {RegistroAnticipo & {
  *   aplicaciones: RegistroAnticipo[], aplicadoTotal: number, pendiente: number, estado: EstadoAnticipo,
  * }} FilaAnticipo
  */
 
-export const ESTADO_LABEL = { 'sin-aplicar': 'Sin aplicar', parcial: 'Aplicado parcial', aplicado: 'Aplicado' };
-export const ESTADO_TONE = { 'sin-aplicar': 'info', parcial: 'warn', aplicado: 'success' };
+export const ESTADO_LABEL = { 'sin-aplicar': 'Sin aplicar', parcial: 'Aplicado parcial', aplicado: 'Aplicado', anulado: 'Anulado' };
+export const ESTADO_TONE = { 'sin-aplicar': 'info', parcial: 'warn', aplicado: 'success', anulado: 'danger' };
 
 export const ESTADO_FILTER_OPTIONS = [
   { value: 'todos', label: 'Todos' },
@@ -46,9 +46,10 @@ export function listarAnticipos(registros = REGISTROS_ANTICIPOS) {
         .filter((x) => x.trns === 'DP' && x.anticipoRef === r.numero && x.idTercero === r.idTercero)
         .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.numero.localeCompare(b.numero));
       const aplicadoTotal = redondear(aplicaciones.reduce((s, x) => s + x.aplicado, 0));
-      const pendiente = redondear(r.anticipo - aplicadoTotal);
+      // Un anticipo anulado no deja saldo por aplicar.
+      const pendiente = r.anulado ? 0 : redondear(r.anticipo - aplicadoTotal);
       /** @type {EstadoAnticipo} */
-      const estado = pendiente <= 0 ? 'aplicado' : aplicadoTotal > 0 ? 'parcial' : 'sin-aplicar';
+      const estado = r.anulado ? 'anulado' : pendiente <= 0 ? 'aplicado' : aplicadoTotal > 0 ? 'parcial' : 'sin-aplicar';
       return { ...r, aplicaciones, aplicadoTotal, pendiente, estado };
     })
     .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.numero.localeCompare(a.numero));
@@ -68,7 +69,7 @@ export function filtrarAnticipos(filas, filtros, omitir) {
   return filas.filter((f) => {
     if (omitir !== 'estado') {
       if (filtros.estado === 'con-saldo' && f.pendiente <= 0) return false;
-      if (filtros.estado === 'aplicado' && f.pendiente > 0) return false;
+      if (filtros.estado === 'aplicado' && f.estado !== 'aplicado') return false;
     }
     if (!q) return true;
     const texto = [f.numero, f.razonSocial, f.idTercero, f.concepto, ...f.aplicaciones.map((a) => a.numero)].join(' ');
@@ -83,7 +84,7 @@ export function filtrarAnticipos(filas, filtros, omitir) {
 export const contarPorEstado = (filas) => ({
   todos: filas.length,
   'con-saldo': filas.filter((f) => f.pendiente > 0).length,
-  aplicado: filas.filter((f) => f.pendiente <= 0).length,
+  aplicado: filas.filter((f) => f.estado === 'aplicado').length,
 });
 
 /**
@@ -91,9 +92,10 @@ export const contarPorEstado = (filas) => ({
  * @param {FilaAnticipo[]} filas
  */
 export function totalesAnticipos(filas) {
-  const anticipos = redondear(filas.reduce((s, f) => s + f.anticipo, 0));
-  const aplicados = redondear(filas.reduce((s, f) => s + f.aplicadoTotal, 0));
-  return { cantidad: filas.length, anticipos, aplicados, saldo: redondear(anticipos - aplicados) };
+  const vigentes = filas.filter((f) => f.estado !== 'anulado');
+  const anticipos = redondear(vigentes.reduce((s, f) => s + f.anticipo, 0));
+  const aplicados = redondear(vigentes.reduce((s, f) => s + f.aplicadoTotal, 0));
+  return { cantidad: vigentes.length, anticipos, aplicados, saldo: redondear(anticipos - aplicados) };
 }
 
 // ── Nuevo anticipo ──────────────────────────────────────────────────────────────────
@@ -102,19 +104,31 @@ export function totalesAnticipos(filas) {
 // impuestos). El valor del anticipo es el Total neto del detalle. Los impuestos se calculan
 // con la misma lógica que el ítem de Documentos por pagar (itemDocumento.js).
 
-// Códigos de gasto de anticipos (ejemplo, sin backend): cuenta de egreso E1330 (anticipos y avances).
+// Códigos de gasto del detalle del anticipo (ejemplo, sin backend), tomados del selector del
+// sistema anterior: los de anticipos y avances (E1330) y otros conceptos de egreso. En orden
+// alfabético por descripción, como allá. `cuentaGasto` es la columna "Gasto" del selector.
 export const GASTOS_ANTICIPO = [
-  { codGasto: '133005', gasto: 'Anticipo a proveedores', egrCont: 'E1330', cuentaGasto: '13300501', naturaleza: 1 },
+  { codGasto: '133096', gasto: 'A empleados para gastos de viaje', egrCont: 'E1330', cuentaGasto: '13309504', naturaleza: 1 },
+  { codGasto: '212020', gasto: 'Abono capital D.U.', egrCont: 'E2105', cuentaGasto: '21202002', naturaleza: 1 },
+  { codGasto: '429565', gasto: 'Ajuste al peso -', egrCont: 'E2365', cuentaGasto: '42956501', naturaleza: 2 },
+  { codGasto: '530550', gasto: 'Ajuste al peso +', egrCont: 'E5305', cuentaGasto: '53055001', naturaleza: 1 },
+  { codGasto: '510565', gasto: 'Amortizaciones intangibles', egrCont: 'E5065', cuentaGasto: '51056501', naturaleza: 1 },
   { codGasto: '133010', gasto: 'Anticipo a contratistas', egrCont: 'E1330', cuentaGasto: '13301001', naturaleza: 1 },
+  { codGasto: '133045', gasto: 'Anticipo a médicos', egrCont: 'E1330', cuentaGasto: '13304501', naturaleza: 1 },
+  { codGasto: '133005', gasto: 'Anticipo a proveedores', egrCont: 'E1330', cuentaGasto: '13300501', naturaleza: 1 },
   { codGasto: '133015', gasto: 'Anticipo a trabajadores', egrCont: 'E1330', cuentaGasto: '13301501', naturaleza: 1 },
+  { codGasto: '133095', gasto: 'Anticipos otros', egrCont: 'E1330', cuentaGasto: '13309501', naturaleza: 1 },
 ];
+
+/** El detalle arranca en "Anticipo a proveedores", el caso más común. */
+export const GASTO_ANTICIPO_DEFECTO = '133005';
 
 export const gastoAnticipo = (cod) => GASTOS_ANTICIPO.find((g) => g.codGasto === cod) ?? null;
 
-/** Gastos del selector: con "Filtrar por concepto" y un id, solo los que lo contengan. */
+/** Gastos del selector: con "Filtrar por concepto" y un id, solo los que lo contengan (en el código o en la cuenta del gasto). */
 export function filtrarGastosAnticipo(filtrar, porId) {
   const q = porId.trim();
-  return filtrar && q ? GASTOS_ANTICIPO.filter((g) => g.codGasto.includes(q)) : GASTOS_ANTICIPO;
+  return filtrar && q ? GASTOS_ANTICIPO.filter((g) => g.codGasto.includes(q) || g.cuentaGasto.includes(q)) : GASTOS_ANTICIPO;
 }
 
 /**
@@ -128,7 +142,7 @@ export function detalleInicial({ idSede = '01', cCosto = '', idTercero = '' } = 
     cCosto,
     filtrarConcepto: false,
     porIdGasto: '',
-    codGasto: GASTOS_ANTICIPO[0].codGasto,
+    codGasto: GASTO_ANTICIPO_DEFECTO,
     idTercero,
     ...tercero,
     idImportacion: 'NA',
@@ -225,8 +239,8 @@ export function construirAnticipo(f, numero) {
 
 // ── Editar anticipo ─────────────────────────────────────────────────────────────────
 
-/** Un anticipo se puede editar mientras ningún documento por pagar lo haya aplicado. */
-export const anticipoEditable = (fila) => fila.aplicaciones.length === 0;
+/** Un anticipo se puede editar mientras no esté anulado y ningún documento por pagar lo haya aplicado. */
+export const anticipoEditable = (fila) => fila.aplicaciones.length === 0 && fila.estado !== 'anulado';
 
 /**
  * Formulario precargado con un anticipo (modo edición). Los de ejemplo no traen detalle: se
@@ -255,4 +269,59 @@ export function actualizarAnticipo(registros, numero, f) {
   return registros.map((r) => (r.trns === 'CE' && r.numero === numero
     ? { ...construirAnticipo(f, numero), aplicado: r.aplicado }
     : r));
+}
+
+// ── Anular anticipo ─────────────────────────────────────────────────────────────────
+
+/** Mismo criterio que editar: solo se anula un anticipo vigente que nadie ha aplicado. */
+export const anticipoAnulable = anticipoEditable;
+
+/**
+ * Lista nueva con el anticipo marcado como anulado (no se borra: queda en la lista con su
+ * motivo, para auditoría). Exige motivo; un anticipo ya anulado o aplicado no cambia.
+ * @param {RegistroAnticipo[]} registros
+ * @param {string} numero
+ * @param {{ motivo: string, fecha: string }} anulacion fecha 'YYYY-MM-DD'
+ */
+export function anularAnticipo(registros, numero, { motivo, fecha }) {
+  const texto = String(motivo ?? '').trim();
+  if (!texto) return registros;
+  const fila = listarAnticipos(registros).find((f) => f.numero === numero);
+  if (!fila || !anticipoAnulable(fila)) return registros;
+  return registros.map((r) => (r.trns === 'CE' && r.numero === numero
+    ? { ...r, anulado: true, motivoAnulacion: texto, fechaAnulacion: fecha }
+    : r));
+}
+
+// ── Ver detalle ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Lo que muestra el modal "Ver detalle" de un anticipo: la fila de su detalle (gasto, valor
+ * neto, IVA, retenciones y total neto), sus aplicaciones y los totales (anticipo, aplicado,
+ * pendiente). Los anticipos de ejemplo no traen detalle: se muestra el mismo que abre Editar
+ * (su valor como valor neto, sin impuestos).
+ * @param {FilaAnticipo & { detalle?: object }} fila
+ */
+export function detalleAnticipo(fila) {
+  const d = formularioDesdeAnticipo(fila, fila.fecha).detalle;
+  const c = calcularDetalle(d);
+  const g = gastoAnticipo(d.codGasto);
+  const detalle = [{
+    item: 1,
+    codGasto: d.codGasto,
+    gasto: g?.gasto ?? '',
+    cCosto: d.cCosto,
+    valorNeto: c.neto,
+    iva: c.iva,
+    retenciones: redondear(c.retefuente + c.reteica + c.reteiva),
+    totalNeto: c.total,
+  }];
+  const aplicaciones = fila.aplicaciones.map((a, i) => ({
+    item: i + 1, numero: a.numero, fecha: a.fecha, concepto: a.concepto, aplicado: a.aplicado,
+  }));
+  return {
+    detalle,
+    aplicaciones,
+    totales: { anticipo: fila.anticipo, aplicado: fila.aplicadoTotal, pendiente: fila.pendiente },
+  };
 }
