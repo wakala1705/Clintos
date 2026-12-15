@@ -70,3 +70,10 @@ test('primeraCitaParaAgenda: primera cita traducible, con su especialidad', () =
   assert.equal(primeraCitaParaAgenda(inst, 'PRG-9999-0001'), null);
   assert.equal(primeraCitaParaAgenda(instantanea([cita(1, '2026-12-15', 'med-inexistente')]), 'PRG-2026-0001'), null);
 });
+
+test('primeraCitaParaAgenda: salta sábados y domingos (la grilla solo muestra lunes a viernes)', () => {
+  const inst = instantanea([cita(1, '2026-12-19', 'med-laura'), cita(2, '2026-12-20', 'med-laura'), cita(3, '2026-12-22', 'med-laura')]);
+  assert.equal(primeraCitaParaAgenda(inst, 'PRG-2026-0001')?.fecha, '2026-12-22');
+  const soloSabado = instantanea([cita(1, '2026-12-19', 'med-laura')]);
+  assert.equal(primeraCitaParaAgenda(soloSabado, 'PRG-2026-0001'), null);
+});

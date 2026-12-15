@@ -53,6 +53,16 @@ export default function ProgramarCita() {
   // no se toca, así Consultar programación la sigue mostrando "Programada"
   // (límite conocido del prototipo, ver AGENTS.md "Multiagendamiento").
   const [estadosLocales, setEstadosLocales] = useState({});
+  // El store reinicia `secuencia` a 0 al borrar las programaciones y reutiliza
+  // los ids (PRG-…-C01): sin limpiar estadosLocales, una cita nueva heredaría
+  // el "Confirmada" de una borrada. Un descenso de secuencia = store reiniciado
+  // (el paso del snapshot SSR vacío al real es un aumento y no limpia nada).
+  const [secuenciaVista, setSecuenciaVista] = useState(instantanea?.secuencia ?? 0);
+  const secuenciaActual = instantanea?.secuencia ?? 0;
+  if (secuenciaActual !== secuenciaVista) {
+    if (secuenciaActual < secuenciaVista) setEstadosLocales({});
+    setSecuenciaVista(secuenciaActual);
+  }
 
   function handleAppointmentConfirmed(filaNueva, extra) {
     if (!extra?.doctorId) return;

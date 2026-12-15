@@ -1183,7 +1183,7 @@ desactualizada por esto).
 - **Lógica pura y tests**: recurrencia, disponibilidad, formato, validaciones y
   store viven en módulos sin React ni `new Date()` (`npm test`). Tipados con
   JSDoc + `// @ts-check`; se verifican con
-  `npx -y -p typescript tsc --allowJs --noEmit --strict --target es2022 --module esnext --moduleResolution bundler --skipLibCheck --lib es2022,dom src/hooks/Multiagendamiento/fechasISO.js src/hooks/Multiagendamiento/recurrencia.js src/hooks/Multiagendamiento/disponibilidad.js src/hooks/Multiagendamiento/formato.js src/hooks/Multiagendamiento/validaciones.js src/hooks/Multiagendamiento/programacionesStore.js src/hooks/Multiagendamiento/pasos.js src/hooks/Multiagendamiento/pacienteDeBuscador.js`.
+  `npx -y -p typescript tsc --allowJs --noEmit --strict --target es2022 --module esnext --moduleResolution bundler --skipLibCheck --lib es2022,dom src/hooks/Multiagendamiento/fechasISO.js src/hooks/Multiagendamiento/recurrencia.js src/hooks/Multiagendamiento/disponibilidad.js src/hooks/Multiagendamiento/formato.js src/hooks/Multiagendamiento/validaciones.js src/hooks/Multiagendamiento/programacionesStore.js src/hooks/Multiagendamiento/pasos.js src/hooks/Multiagendamiento/pacienteDeBuscador.js src/hooks/ProgramarCita/citasDeProgramaciones.js`.
 - **Servicio**: `multiagendamientoService.js` es la única puerta de la UI; para
   conectar un backend real basta reimplementarlo.
 - **"Hoy" fijo**: `HOY_DEMO = '2026-12-10'`, para que los escenarios sean
@@ -1229,15 +1229,17 @@ desactualizada por esto).
   los escenarios (repetir uno sin borrar da "Cita duplicada").
 - **Límites conocidos**: solo frecuencia semanal; sin edición ni cancelación
   masiva de una programación; la deriva de revalidación es simulada;
-  `USUARIO_ACTUAL` es un mock; el wizard
-  legacy de Nueva cita sigue siendo imperativo y solo comparte con este módulo
-  el diseño (`WizardModal` lee su CSS) y el buscador de pacientes.
-  `reutilizada` (re-creación
-  idempotente que devuelve la PRG anterior) no se muestra en la UI. El paciente
-  en el riel es el mismo encabezado del wizard de Nueva cita (nombre +
-  documento), no `PatientBanner`. Las citas de ejemplo de la grilla
-  (`APPOINTMENTS`) y las de Nueva cita no tienen fecha real (se repiten cada
-  semana) y no cuentan para los choques. Las citas en sábado no se ven en la
-  grilla (lunes a viernes). Confirmar una cita de programación solo cambia la
-  grilla: el store la sigue mostrando "Programada".
+  `USUARIO_ACTUAL` es un mock; el wizard legacy de Nueva cita sigue siendo
+  imperativo y solo comparte con este módulo el diseño (`WizardModal` lee su
+  CSS) y el buscador de pacientes. `reutilizada` (re-creación idempotente que
+  devuelve la PRG anterior) no se muestra en la UI. El paciente en el riel es
+  el mismo encabezado del wizard de Nueva cita (nombre + documento), no
+  `PatientBanner`. Las citas de ejemplo de la grilla (`APPOINTMENTS`) y las de
+  Nueva cita no tienen fecha real (se repiten cada semana) y no cuentan para
+  los choques: una cita de programación puede caer en el mismo hueco de la
+  grilla que una de ejemplo del mismo médico, día y hora, y las tarjetas se
+  superponen. Las citas en sábado no se ven en la grilla (lunes a viernes;
+  "Ver en agenda" las salta). Confirmar una cita de programación solo cambia
+  la grilla: el store la sigue mostrando "Programada".
+
 

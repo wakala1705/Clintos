@@ -5,7 +5,7 @@
 // Lógica pura: no usa Date ni React. Con backend real desaparece (la API
 // devolverá citas con fecha e ids únicos).
 import { DOCTORS } from './agendaMockData.js';
-import { aMinutos } from '../Multiagendamiento/fechasISO.js';
+import { aMinutos, diaSemanaIdx } from '../Multiagendamiento/fechasISO.js';
 
 /** @typedef {{ programaciones: Record<string, any>, citas: Record<string, any> }} Instantanea */
 
@@ -70,7 +70,7 @@ export function citasParaGrilla(inst, dias) {
 
 /**
  * Destino de "Ver en agenda": la primera cita de la programación que se puede
- * pintar en la grilla.
+ * pintar en la grilla (lunes a viernes: sábados y domingos no se muestran).
  * @param {Instantanea} inst @param {string} programacionId
  * @returns {{ fecha: string, doctorId: string, especialidadId: string } | null}
  */
@@ -81,7 +81,7 @@ export function primeraCitaParaAgenda(inst, programacionId) {
     const c = inst.citas[cid];
     const doctorId = c && PROFESIONAL_A_GRILLA[c.profesionalId];
     const doctor = doctorId ? DOCTORS.find((d) => d.id === doctorId) : null;
-    if (c && doctorId && doctor) return { fecha: c.fecha, doctorId, especialidadId: doctor.especialidadId };
+    if (c && diaSemanaIdx(c.fecha) <= 4 && doctorId && doctor) return { fecha: c.fecha, doctorId, especialidadId: doctor.especialidadId };
   }
   return null;
 }

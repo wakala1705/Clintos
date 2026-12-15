@@ -51,11 +51,12 @@ export default function ScheduleList({
                       type="button"
                       key={a.id}
                       className={`pc-list-item ${estadoClass}`}
+                      aria-label={a.programacionId ? `${a.start} ${a.patient}, ${TIPO_LABEL[a.tipo]}, ${STATE_LABEL[a.estado]}, parte de la programación ${a.programacionId}` : undefined}
                       onClick={() => onSelectAppointment(a)}
                     >
                       <span className="pc-list-item-time">
                         <LuClock className="icon" aria-hidden="true" />{a.start}
-                        {a.programacionId && <LuRepeat className="icon pc-list-item-prog" aria-label={`Programación ${a.programacionId}`} />}
+                        {a.programacionId && <LuRepeat className="icon pc-list-item-prog" aria-hidden="true" />}
                       </span>
                       <span className="pc-list-item-patient">{a.patient}</span>
                       <span className="pc-list-item-meta">{TIPO_LABEL[a.tipo]}</span>
