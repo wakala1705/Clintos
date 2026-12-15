@@ -12,7 +12,7 @@ const FRECUENCIAS = [
 ];
 
 // Frecuencia de repetición (radiogroup con ←/→) + intervalo en la unidad de
-// la frecuencia elegida.
+// la frecuencia elegida. En Diaria y Mensual el intervalo va debajo de las opciones.
 export default function SelectorFrecuencia({ frecuencia, intervalo, onChangeFrecuencia, onChangeIntervalo, error }) {
   const refs = useRef([]);
   const activa = FRECUENCIAS.find((f) => f.id === frecuencia) ?? FRECUENCIAS[0];
@@ -28,7 +28,7 @@ export default function SelectorFrecuencia({ frecuencia, intervalo, onChangeFrec
   }
 
   return (
-    <div className="mag-frecuencia">
+    <div className={`mag-frecuencia${activa.id === 'semanal' ? '' : ' apilada'}`}>
       <div className="mag-field">
         <span id="mag-frec-label" className="mag-label">Se repite</span>
         <div className="mag-frec-opciones" role="radiogroup" aria-labelledby="mag-frec-label">

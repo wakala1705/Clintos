@@ -9,3 +9,4 @@
 .mag-frec-intervalo{display:flex;align-items:center;gap:8px;}
 .mag-frec-intervalo .mag-input{width:72px;}
 .mag-frec-unidad{color:var(--ink-700);}
+.mag-frecuencia.apilada{flex-direction:column;}
