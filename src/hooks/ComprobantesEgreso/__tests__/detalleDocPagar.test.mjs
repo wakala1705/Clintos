@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { COMPROBANTES } from '../mockComprobantes.js';
 import { calcularTotales } from '../totales.js';
 import {
-  FORMULARIO_VACIO, claveDoc, aNumero, agregarFilaDocPagar, documentosPagables, buscarDocumento, formularioDesdeDocumento, formularioDesdeFila,
+  FORMULARIO_VACIO, claveDoc, aNumero, agregarFilaDocPagar, documentosPagables, documentosPagablesDeTercero, buscarDocumento, formularioDesdeDocumento, formularioDesdeFila,
   reemplazarFilaDocPagar, saldosDe, validarDetalle,
 } from '../detalleDocPagar.js';
 
@@ -85,4 +85,15 @@ test('LQ: se digita, valida tercero/duplicado y se guarda en liquidaciones', () 
   assert.equal(calcularTotales(n).ingreso, calcularTotales(c133).ingreso + 5000);
   const editado = reemplazarFilaDocPagar(n, fila.item, { ...formularioDesdeFila(fila, 'liquidaciones'), valorPago: '1000' });
   assert.equal(editado.liquidaciones.at(-1).valorPago, 1000);
+});
+
+test('documentos pagables de un tercero: solo los suyos, y ninguno sin tercero', () => {
+  const id = dp.idTercero;
+  const suyos = documentosPagablesDeTercero(id);
+  assert.ok(suyos.length > 0);
+  assert.ok(suyos.every((d) => d.idTercero === id && d.estado === 'contabilizado'));
+  assert.equal(suyos.length, documentosPagables().filter((d) => d.idTercero === id).length);
+  assert.equal(documentosPagablesDeTercero(` ${id} `).length, suyos.length);
+  assert.deepEqual(documentosPagablesDeTercero(''), []);
+  assert.deepEqual(documentosPagablesDeTercero('999'), []);
 });

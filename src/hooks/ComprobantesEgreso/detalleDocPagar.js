@@ -34,6 +34,15 @@ export function documentosPagables(documentos = DOCUMENTOS) {
   return documentos.filter((d) => d.estado === 'contabilizado');
 }
 
+/**
+ * Los pagables de un tercero: un comprobante de egreso solo paga documentos del tercero al
+ * que se le gira. Sin tercero (no debería pasar: el encabezado lo exige) no hay ninguno.
+ */
+export function documentosPagablesDeTercero(idTercero, documentos = DOCUMENTOS) {
+  const id = String(idTercero ?? '').trim();
+  return id ? documentosPagables(documentos).filter((d) => d.idTercero === id) : [];
+}
+
 export function buscarDocumento(numero, documentos = DOCUMENTOS) {
   return documentos.find((d) => d.numero === numero) ?? null;
 }

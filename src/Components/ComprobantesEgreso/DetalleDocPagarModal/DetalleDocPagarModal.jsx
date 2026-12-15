@@ -240,7 +240,7 @@ export default function DetalleDocPagarModal({ comprobante, item, inicial, otros
       </div>
 
       {buscando && (
-        <SeleccionarDocumentoPagarModal excluidos={dpUsados} onSelect={elegirDocumento} onClose={() => setBuscando(false)} />
+        <SeleccionarDocumentoPagarModal idTercero={comprobante.idTercero} razonSocial={comprobante.razonSocial} excluidos={dpUsados} onSelect={elegirDocumento} onClose={() => setBuscando(false)} />
       )}
     </>
   );

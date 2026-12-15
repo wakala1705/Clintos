@@ -362,12 +362,21 @@ feature seguir inventando los suyos.
     type="button"         // button (default) | submit | reset
     icon={LuPlus}          // opcional, componente de ícono (react-icons/lu o lucide-react)
     disabled={false}
+    loading={false}      // opcional — acción en curso: spinner en vez del ícono, deshabilitado y aria-busy
     onClick={...}
     className="cb-limpiar-filtros-btn" // opcional, one-off extra sobre las clases del componente
   >
     Texto del botón
   </Button>
   ```
+
+  - **`loading`** es el estado de un botón que espera al servidor (ej. "Guardar" →
+    `loading={guardando}` y texto "Guardando…"; el texto lo pone quien lo usa). No
+    se atenúa como `disabled`: está ocupado, no no-disponible. Usarlo en vez de un
+    `LuLoaderCircle` + clase de giro propia por feature, o de un modal de carga para
+    esperas cortas. Primer uso: los formularios de encabezado de Documentos por
+    pagar, Comprobantes de egreso y Anticipos (crear es asíncrono vía
+    `@/hooks/SimularLatencia/simularLatencia`, que reemplazará el fetch real).
 
   - **Por qué CSS Modules y no una clase global `.btn` como el resto del
     proyecto** (excepción deliberada a "Component organization" de

@@ -9,6 +9,7 @@ import SegmentedFilterBar from '@/Components/SegmentedFilterBar/SegmentedFilterB
 import TablePagination from '@/Components/TablePagination/TablePagination';
 import AnticiposTable from '../AnticiposTable/AnticiposTable';
 import NuevoComprobanteModal from '../NuevoComprobanteModal/NuevoComprobanteModal';
+import { crearAnticipo } from '@/hooks/ComprobantesEgreso/encabezadosService';
 import AnularAnticipoModal from '../AnularAnticipoModal/AnularAnticipoModal';
 import AnticipoDetalleModal from '../AnticipoDetalleModal/AnticipoDetalleModal';
 import ItemAnticipoModal from '../ItemAnticipoModal/ItemAnticipoModal';
@@ -16,7 +17,7 @@ import ConfirmarEliminarDetalleModal from '../ConfirmarEliminarDetalleModal/Conf
 import ConfirmarDescartarCambiosModal from '../ConfirmarDescartarCambiosModal/ConfirmarDescartarCambiosModal';
 import {
   ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, actualizarEncabezadoAnticipo, agregarItemAnticipo, anticipoAnulable, anticipoEditable,
-  anularAnticipo, construirAnticipo, contarPorEstado, eliminarItemAnticipo, filtrarAnticipos, formularioDesdeItemAnticipo,
+  anularAnticipo, contarPorEstado, eliminarItemAnticipo, filtrarAnticipos, formularioDesdeItemAnticipo,
   itemsAnticipo, listarAnticipos, nuevoItemAnticipo, reemplazarAnticipo, reemplazarItemAnticipo, siguienteNumeroAnticipo,
 } from '@/hooks/ComprobantesEgreso/anticipos';
 import { hoyISO } from '@/hooks/DocumentosPorPagar/formato';
@@ -110,9 +111,10 @@ export default function Anticipos({ seccion }) {
   }
 
   // Guarda el encabezado y abre su detalle para agregarle los ítems (nace sin detalle, valor 0),
-  // primero en la lista (sin filtros, primera página).
-  function handleGuardarNuevo(form) {
-    const nuevo = construirAnticipo(form, siguienteNumeroAnticipo(registros));
+  // primero en la lista (sin filtros, primera página). Es asíncrono como lo será con backend:
+  // mientras espera, el formulario muestra "Guardando…"; si falla, el error lo muestra él.
+  async function handleGuardarNuevo(form) {
+    const nuevo = await crearAnticipo(form, registros);
     setRegistros((rs) => [...rs, nuevo]);
     setFiltros(FILTROS_INICIALES);
     setPage(1);

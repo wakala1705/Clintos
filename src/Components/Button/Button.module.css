@@ -143,3 +143,21 @@
 .dangerOutline:hover {
   background: var(--red-bg);
 }
+
+/* loading: deshabilitado pero sin atenuar (no es "no disponible", es "en curso"). */
+.btn.loading[disabled] {
+  opacity: 1;
+  cursor: progress;
+}
+
+.spin {
+  animation: btn-spin .8s linear infinite;
+}
+
+@keyframes btn-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin { animation-duration: 2.4s; }
+}

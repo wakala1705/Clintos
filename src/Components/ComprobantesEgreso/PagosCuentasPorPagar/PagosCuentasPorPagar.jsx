@@ -26,7 +26,8 @@ import {
   FORMULARIO_VACIO, agregarFilaDocPagar, claveDoc, formularioDesdeFila, reemplazarFilaDocPagar,
 } from '@/hooks/ComprobantesEgreso/detalleDocPagar';
 import { hoyISO } from '@/hooks/DocumentosPorPagar/formato';
-import { actualizarComprobante, construirComprobante, siguienteNumero } from '@/hooks/ComprobantesEgreso/nuevoComprobante';
+import { actualizarComprobante, siguienteNumero } from '@/hooks/ComprobantesEgreso/nuevoComprobante';
+import { crearComprobante } from '@/hooks/ComprobantesEgreso/encabezadosService';
 import {
   SPLIT_RATIO_DEFAULT, setColumnasVisibles, setSplitRatio, setVistaModo,
   useColumnasVisibles, useSplitRatio, useVistaModo,
@@ -222,9 +223,10 @@ export default function PagosCuentasPorPagar({ seccion }) {
 
   // Guarda el comprobante, lo deja primero en la lista y lo selecciona. Como en Anticipos,
   // abre de inmediato su detalle para agregarle el detalle: en lista, el modal; en dividida
-  // ya se ve abajo al quedar seleccionado.
-  function handleGuardarNuevo(form) {
-    const nuevo = construirComprobante(form, siguienteNumero(todos));
+  // ya se ve abajo al quedar seleccionado. Es asíncrono como lo será con backend: mientras
+  // espera, el formulario muestra "Guardando…"; si falla, el error lo muestra él.
+  async function handleGuardarNuevo(form) {
+    const nuevo = await crearComprobante(form, todos);
     setCreados((c) => [nuevo, ...c]);
     setFiltros(FILTROS_INICIALES);
     setPage(1);

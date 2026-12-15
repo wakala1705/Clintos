@@ -6,7 +6,7 @@ import './SeleccionarDocumentoPagarModal.css';
 import Button from '@/Components/Button/Button';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import SearchField from '@/Components/SearchField/SearchField';
-import { documentosPagables, saldoDocumento } from '@/hooks/ComprobantesEgreso/detalleDocPagar';
+import { documentosPagablesDeTercero, saldoDocumento } from '@/hooks/ComprobantesEgreso/detalleDocPagar';
 import { calcularTotales } from '@/hooks/DocumentosPorPagar/calculos';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 
@@ -18,9 +18,10 @@ const TOTALES = [
 // Catálogo de Documentos por pagar (solo los pagables), con la estructura del catálogo clásico:
 // filtros arriba, grilla, franja de totales del documento marcado y pie con "Elegir".
 // Se monta por encima del formulario de detalle: Escape cierra solo este. `excluidos` = DP ya usados.
-export default function SeleccionarDocumentoPagarModal({ excluidos = [], onSelect, onClose }) {
+// Solo lista los documentos del tercero del comprobante (`idTercero`/`razonSocial`): un
+// comprobante de egreso le paga a un tercero; por eso "Id. tercero" es fijo, no un filtro.
+export default function SeleccionarDocumentoPagarModal({ idTercero, razonSocial, excluidos = [], onSelect, onClose }) {
   const [query, setQuery] = useState('');
-  const [idTercero, setIdTercero] = useState('');
   const [noEmisor, setNoEmisor] = useState('');
   const [marcado, setMarcado] = useState(null);
 
@@ -36,14 +37,13 @@ export default function SeleccionarDocumentoPagarModal({ excluidos = [], onSelec
 
   const filas = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const t = idTercero.trim();
     const e = noEmisor.trim().toLowerCase();
-    return documentosPagables()
+    return documentosPagablesDeTercero(idTercero)
       .filter((d) => !excluidos.includes(d.numero))
-      .filter((d) => !q || [d.numero, d.razonSocial, d.concepto].some((v) => v.toLowerCase().includes(q)))
-      .filter((d) => !t || d.idTercero.includes(t))
+      .filter((d) => !q || [d.numero, d.concepto].some((v) => v.toLowerCase().includes(q)))
       .filter((d) => !e || d.noDocumento.toLowerCase().includes(e));
   }, [query, idTercero, noEmisor, excluidos]);
+  const hayFiltros = !!(query.trim() || noEmisor.trim());
 
   const seleccionado = filas.find((d) => d.numero === marcado) ?? null;
   const totales = seleccionado ? calcularTotales(seleccionado.items) : null;
@@ -52,13 +52,13 @@ export default function SeleccionarDocumentoPagarModal({ excluidos = [], onSelec
   return (
     <div className="modal-overlay ds-overlay" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal-card ds-modal" role="dialog" aria-modal="true" aria-labelledby="ds-title">
-        <ModalHeader icon={LuFileSearch} tone="primary" title="Catálogo de documentos por pagar" titleId="ds-title" onClose={onClose} closeLabel="Cerrar catálogo" />
+        <ModalHeader icon={LuFileSearch} tone="primary" title="Catálogo de documentos por pagar" titleId="ds-title" subtitle={razonSocial ? `${razonSocial} · ${idTercero}` : undefined} onClose={onClose} closeLabel="Cerrar catálogo" />
 
         <div className="ds-filtros">
-          <SearchField value={query} onChange={setQuery} placeholder="Buscar por número, tercero o concepto" className="ds-search" />
+          <SearchField value={query} onChange={setQuery} placeholder="Buscar por número o concepto" className="ds-search" />
           <label className="ds-filtro">
             <span>Id. tercero</span>
-            <input className="ds-input" value={idTercero} onChange={(e) => setIdTercero(e.target.value)} inputMode="numeric" />
+            <input className="ds-input" value={idTercero ?? ''} readOnly title="Tercero del comprobante de egreso" />
           </label>
           <label className="ds-filtro">
             <span>No. doc. emisor</span>
@@ -76,7 +76,7 @@ export default function SeleccionarDocumentoPagarModal({ excluidos = [], onSelec
             </thead>
             <tbody>
               {filas.length === 0 && (
-                <tr><td colSpan={10} className="ds-empty" role="status">No hay documentos por pagar disponibles.</td></tr>
+                <tr><td colSpan={10} className="ds-empty" role="status">{hayFiltros ? 'Ningún documento coincide con la búsqueda.' : 'Este tercero no tiene documentos por pagar pendientes.'}</td></tr>
               )}
               {filas.map((d) => (
                 <tr

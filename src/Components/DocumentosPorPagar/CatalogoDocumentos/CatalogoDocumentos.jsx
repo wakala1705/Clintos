@@ -27,7 +27,8 @@ import { hoyISO } from '@/hooks/DocumentosPorPagar/formato';
 import { sincronizarAplicacionesDocumentos } from '@/hooks/DocumentosPorPagar/anticipos';
 import { actualizarRegistrosAnticipos } from '@/hooks/DocumentosPorPagar/useRegistrosAnticipos';
 import { documentosACsv, nombreArchivoCsv } from '@/hooks/DocumentosPorPagar/exportar';
-import { actualizarDocumento, construirDocumento, siguienteNumero } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
+import { actualizarDocumento } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
+import { crearDocumento } from '@/hooks/DocumentosPorPagar/documentosService';
 import {
   SPLIT_RATIO_DEFAULT, setColumnasVisibles, setSplitRatio, setVistaModo,
   useColumnasVisibles, useSplitRatio, useVistaModo,
@@ -196,9 +197,10 @@ export default function CatalogoDocumentos({ seccion }) {
 
   // Guarda el borrador, lo deja primero en la lista y lo selecciona. Como en Anticipos, abre
   // de inmediato su detalle para agregarle los ítems: en lista, el modal; en dividida ya se
-  // ve abajo al quedar seleccionado.
-  function handleGuardarNuevo(form) {
-    const nuevo = construirDocumento(form, siguienteNumero(todos));
+  // ve abajo al quedar seleccionado. Es asíncrono como lo será con backend: mientras espera,
+  // el formulario muestra "Guardando…"; si falla, el error lo muestra él.
+  async function handleGuardarNuevo(form) {
+    const nuevo = await crearDocumento(form, todos);
     setCreados((c) => [nuevo, ...c]);
     setFiltros(FILTROS_INICIALES);
     setPage(1);

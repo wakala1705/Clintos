@@ -67,6 +67,10 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
   const [tab, setTab] = useState('documento');
   const [intentado, setIntentado] = useState(false);
   const [saliendo, setSaliendo] = useState(false);
+  // Guardado en curso (onGuardar puede devolver una promesa: la llamada al servidor). Mientras
+  // dura, el formulario no se cierra ni cambia de paso; si falla, se muestra `errorGuardar`.
+  const [guardando, setGuardando] = useState(false);
+  const [errorGuardar, setErrorGuardar] = useState(null);
   // Qué campo de tercero abrió el selector: 'emisor' | 'rtn' | null.
   const [buscandoTercero, setBuscandoTercero] = useState(null);
   // Centro de costo: mismo picker y catálogo que el de área funcional del login.
@@ -112,6 +116,7 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
   function pedirCerrar() {
+    if (guardando) return;
     if (sucio) setSaliendo(true);
     else onClose();
   }
@@ -123,12 +128,13 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
       if (document.querySelector('.form-select-dropdown, .dp-panel, .cam-overlay, .afp-overlay, .anp-overlay')) return;
       // Escape cierra solo este modal (capture: que no llegue al de detalle que está debajo).
       e.stopPropagation();
+      if (guardando) return;
       if (sucio) setSaliendo(true);
       else onClose();
     }
     document.addEventListener('keydown', handleKeyDown, true);
     return () => document.removeEventListener('keydown', handleKeyDown, true);
-  }, [sucio, saliendo, onClose]);
+  }, [sucio, saliendo, guardando, onClose]);
 
   // Espera al render con los mensajes, lleva la vista al primer error y le da el foco.
   const irAlPrimerError = () => requestAnimationFrame(() => {
@@ -140,6 +146,7 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
 
   // Ir a un paso: atrás siempre se puede; adelante exige los pasos que se saltan.
   function ir(i) {
+    if (guardando) return;
     for (let j = paso; j < i; j++) {
       if (erroresDe(j).length > 0) {
         setIntentado(true);
@@ -153,8 +160,9 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
     setTab(PASOS[i].value);
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
+    if (guardando) return;
     if (!ultimo) {
       ir(paso + 1);
       return;
@@ -166,7 +174,16 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
       irAlPrimerError();
       return;
     }
-    onGuardar(form);
+    setGuardando(true);
+    setErrorGuardar(null);
+    try {
+      // Si sale bien, el padre cierra este modal (y abre el detalle).
+      await onGuardar(form);
+    } catch {
+      // El formulario sigue abierto con los datos intactos para reintentar.
+      setErrorGuardar('No se pudo guardar el documento. Revisa tu conexión e intenta de nuevo.');
+      setGuardando(false);
+    }
   }
 
   const paso1 = (
@@ -458,12 +475,18 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
               <div className="nd-main-title">{PASOS[paso].label}</div>
               <div className="nd-main-sub">Paso {paso + 1} de {PASOS.length}</div>
             </div>
-            <button type="button" className="nd-close" aria-label="Cerrar formulario" title="Cerrar" onClick={pedirCerrar}>
+            <button type="button" className="nd-close" aria-label="Cerrar formulario" title="Cerrar" onClick={pedirCerrar} disabled={guardando}>
               <LuX className="icon" aria-hidden="true" />
             </button>
           </div>
 
           <div className="nd-body">
+            {errorGuardar && (
+              <div className="nd-alert" role="alert">
+                <LuTriangleAlert className="icon" aria-hidden="true" />
+                <span>{errorGuardar}</span>
+              </div>
+            )}
             {mostrarAviso && (
               <div className="nd-alert" role="alert">
                 <LuTriangleAlert className="icon" aria-hidden="true" />
@@ -492,10 +515,10 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
 
           <div className="nd-footer">
             {paso === 0
-              ? <Button variant="secondary" onClick={pedirCerrar}>Cancelar</Button>
-              : <Button variant="secondary" icon={LuChevronLeft} onClick={() => ir(paso - 1)}>Atrás</Button>}
+              ? <Button variant="secondary" onClick={pedirCerrar} disabled={guardando}>Cancelar</Button>
+              : <Button variant="secondary" icon={LuChevronLeft} onClick={() => ir(paso - 1)} disabled={guardando}>Atrás</Button>}
             {ultimo
-              ? <Button type="submit">{edicion ? 'Guardar cambios' : 'Guardar borrador'}</Button>
+              ? <Button type="submit" loading={guardando}>{guardando ? 'Guardando…' : edicion ? 'Guardar cambios' : 'Guardar borrador'}</Button>
               : <Button type="submit">Continuar<LuArrowRight className="icon" aria-hidden="true" /></Button>}
           </div>
         </form>
