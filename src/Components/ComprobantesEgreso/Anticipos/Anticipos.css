@@ -1,0 +1,5 @@
+/* La card (.ce-card, .ce-card-lista) y .filter-bar/.filter-spacer se estilan en
+   ../shared/shared.css; el encabezado (.ce-page-head) en ../ComprobantesEgreso.css.
+   Acá solo el padding de la barra y el ancho del buscador. */
+.ant-toolbar{padding:14px 16px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.ant-toolbar .ant-search{flex:0 1 360px;min-width:220px;}

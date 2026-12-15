@@ -268,7 +268,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
         </div>
         <div className="ce-page-head-actions">
           <Button icon={LuPlus} onClick={abrirNuevo}>
-            Nuevo
+            Nuevo comprobante
           </Button>
         </div>
       </div>

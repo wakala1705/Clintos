@@ -14,6 +14,7 @@ import { SECCIONES as DPP_SECCIONES, hrefSeccion as dppHref } from '@/hooks/Docu
 import {
   LuActivity,
   LuBed,
+  LuHandCoins,
   LuCalendarClock,
   LuCalendarDays,
   LuPackage,
@@ -74,6 +75,7 @@ const MODULE_OPTIONS = [
 const CE_ICONS = {
   'catalogo-pagos-terceros': LuUsersRound,
   'pagos-cuentas-por-pagar': LuReceipt,
+  anticipos: LuHandCoins,
   'cheques-postfechados': LuCalendarClock,
   buscar: LuSearch,
   'cambio-de-estado': LuArrowLeftRight,

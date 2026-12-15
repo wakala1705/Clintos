@@ -8,7 +8,7 @@ html[data-theme="dark"] .theme-icon-sun{display:none;}
 html:not([data-theme="dark"]) .theme-icon-moon{display:none;}
 
 .sidebar{
-  width:320px;
+  width:340px;
   background:var(--sidebar);
   display:flex;
   flex-direction:column;
@@ -87,17 +87,24 @@ html:not([data-theme="dark"]) .theme-icon-moon{display:none;}
    fondo de la hoja activa) que enmarca encabezado + ítems, para ver dónde
    empieza y termina cada submódulo cuando hay varios abiertos. */
 .nav-group.sub.open{background:rgba(0,0,0,.14);border-radius:12px;padding:8px;}
-/* Jerarquía: el encabezado pesa más que sus ítems. */
-.nav-group.sub > .nav-head{font-size:var(--fs-base);padding:8px 12px;font-weight:var(--fw-semibold);}
-.nav-group.sub .nav-subitem{font-weight:var(--fw-medium);}
+/* Jerarquía por peso: solo el nivel 1 (.nav-head) va en --fw-medium (o
+   --fw-semibold si contiene la ruta actual); los niveles 2, 3 y 4 (encabezados
+   de subgrupo e ítems) van en --fw-regular, también cuando están activos: ahí
+   la ruta actual la marca el fondo de la hoja. */
+.nav-group.sub > .nav-head{font-size:var(--fs-base);padding:8px 12px;font-weight:var(--fw-regular);}
 
 .nav-subitem{
   display:flex;align-items:center;gap:12px;
   padding:8px 12px 8px 32px;border-radius:9px;
-  font-size:var(--fs-base);font-weight:var(--fw-semibold);color:rgba(255,255,255,.88);
+  font-size:var(--fs-base);font-weight:var(--fw-regular);color:rgba(255,255,255,.88);
   cursor:pointer;position:relative;margin:1px 0;
 }
 .nav-group.sub .nav-subitem{padding-left:16px;}
+/* Cuarto nivel (ítems de Facturación, Documentos por pagar, Comprobantes de
+   egreso): sin ícono, para no llenar el sidebar de íconos repetidos (el Home sí
+   los conserva en sus cards). El texto arranca donde arranca la etiqueta del
+   encabezado del subgrupo: 12px de padding + 19px de ícono + 12px de gap. */
+.nav-group.sub.nested .nav-subitem{padding-left:43px;}
 .nav-subitem:hover{background:rgba(255,255,255,.09);color:#fff;}
 .nav-subitem:focus-visible{outline:2px solid #fff;outline-offset:1px;}
 .nav-subitem.active{background:rgba(255,255,255,.16);color:#fff;}
@@ -109,9 +116,6 @@ html:not([data-theme="dark"]) .theme-icon-moon{display:none;}
   border-radius:3px;background:#7dd4ea;
 }
 .nav-group.sub .nav-subitem.active::before{left:-13px;}
-/* Tercer nivel (Finanzas → Facturación → ítems): --fw-medium para no pesar más
-   que su padre (.nav-head, también --fw-medium). */
-.nav-group .nav-group.sub .nav-subitem{font-weight:var(--fw-medium);}
 .nav-subitem .icon{width:17px;height:17px;flex-shrink:0;}
 
 .sidebar.collapsed .nav-head .label,

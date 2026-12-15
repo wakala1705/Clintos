@@ -21,10 +21,7 @@ import {
   LuChevronDown,
   LuChevronLeft,
   LuClipboardCheck,
-  LuArrowLeftRight,
-  LuClipboardList,
   LuFileClock,
-  LuSearch,
   LuFileInput,
   LuFileWarning,
   LuFileText,
@@ -33,15 +30,12 @@ import {
   LuHandCoins,
   LuHeart,
   LuHeartPulse,
-  LuFiles,
-  LuHistory,
   LuHouse,
   LuLandmark,
   LuMessagesSquare,
   LuMoon,
   LuPill,
   LuReceipt,
-  LuRepeat,
   LuScanEye,
   LuScissors,
   LuSettings,
@@ -102,9 +96,7 @@ export default function Sidebar() {
   const isGestionAutorizaciones = pathname === '/gestion-autorizaciones';
   const isDocumentosPorPagar = pathname.startsWith(DPP_BASE);
   const isComprobantesEgreso = pathname.startsWith(CE_BASE);
-  const CE_ICONS = { 'catalogo-pagos-terceros': LuUsersRound, 'pagos-cuentas-por-pagar': LuReceipt, 'cheques-postfechados': LuCalendarClock, buscar: LuSearch, 'cambio-de-estado': LuArrowLeftRight, 'cambio-tipo-registro': LuRepeat };
   const isContabilidad = isDocumentosPorPagar || isComprobantesEgreso;
-  const DPP_ICONS = { catalogo: LuClipboardList, nomina: LuUsersRound, buscar: LuSearch, 'cambio-de-estado': LuArrowLeftRight, 'doc-equivalente-factura': LuFileText };
   const isUtilitarios = pathname === '/utilitarios';
   const isConfiguracion = pathname === '/configuracion';
   const isKora = pathname === '/kora';
@@ -187,17 +179,17 @@ export default function Sidebar() {
           <LuChevronDown className="icon chev" />
         </div>
         <div className="nav-body">
-          <div className={`nav-group sub${isFacturacion ? ' open has-active' : ''}`}>
+          <div className={`nav-group sub nested${isFacturacion ? ' open has-active' : ''}`}>
             <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
               <LuReceipt className="icon nav-icon" />
               <span className="label">Facturación</span>
               <LuChevronDown className="icon chev" />
             </div>
             <div className="nav-body">
-              <Link href="/facturas" className={`nav-subitem${isFacturas ? ' active' : ''}`} aria-current={isFacturas ? 'page' : undefined}><LuReceipt className="icon" />Facturas</Link>
-              <Link href="/facturacion-masiva/hospitalizacion" className={`nav-subitem${isFacturacionMasivaHosp ? ' active' : ''}`} aria-current={isFacturacionMasivaHosp ? 'page' : undefined}><LuFiles className="icon" />Masiva - QX</Link>
-              <Link href="/facturacion-masiva/consulta-externa" className={`nav-subitem${isFacturacionMasivaCE ? ' active' : ''}`} aria-current={isFacturacionMasivaCE ? 'page' : undefined}><LuFiles className="icon" />Masiva - CE</Link>
-              <Link href="/trazabilidad" className={`nav-subitem${isTrazabilidad ? ' active' : ''}`} aria-current={isTrazabilidad ? 'page' : undefined}><LuHistory className="icon" />Trazabilidad</Link>
+              <Link href="/facturas" className={`nav-subitem${isFacturas ? ' active' : ''}`} aria-current={isFacturas ? 'page' : undefined}>Facturas</Link>
+              <Link href="/facturacion-masiva/hospitalizacion" className={`nav-subitem${isFacturacionMasivaHosp ? ' active' : ''}`} aria-current={isFacturacionMasivaHosp ? 'page' : undefined}>Masiva - QX</Link>
+              <Link href="/facturacion-masiva/consulta-externa" className={`nav-subitem${isFacturacionMasivaCE ? ' active' : ''}`} aria-current={isFacturacionMasivaCE ? 'page' : undefined}>Masiva - CE</Link>
+              <Link href="/trazabilidad" className={`nav-subitem${isTrazabilidad ? ' active' : ''}`} aria-current={isTrazabilidad ? 'page' : undefined}>Trazabilidad</Link>
             </div>
           </div>
           <div className="nav-subitem" tabIndex="0" role="button"><LuWallet className="icon" />Cartera</div>
@@ -250,7 +242,7 @@ export default function Sidebar() {
           <LuChevronDown className="icon chev" />
         </div>
         <div className="nav-body">
-          <div data-accordion className={`nav-group sub${isDocumentosPorPagar ? ' open has-active' : ''}`}>
+          <div data-accordion className={`nav-group sub nested${isDocumentosPorPagar ? ' open has-active' : ''}`}>
             <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
               <LuFileClock className="icon nav-icon" />
               <span className="label">Documentos por pagar</span>
@@ -258,20 +250,19 @@ export default function Sidebar() {
             </div>
             <div className="nav-body">
               {DPP_SECCIONES.map((sec) => {
-                const Icon = DPP_ICONS[sec.slug];
                 const active = pathname === dppHref(sec.slug);
                 if (!sec.enabled) {
                   return (
-                    <div key={sec.slug} className="nav-subitem" role="link" aria-disabled="true" title="Próximamente"><Icon className="icon" />{sec.title}</div>
+                    <div key={sec.slug} className="nav-subitem" role="link" aria-disabled="true" title="Próximamente">{sec.title}</div>
                   );
                 }
                 return (
-                  <Link key={sec.slug} href={dppHref(sec.slug)} className={`nav-subitem${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}><Icon className="icon" />{sec.title}</Link>
+                  <Link key={sec.slug} href={dppHref(sec.slug)} className={`nav-subitem${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}>{sec.title}</Link>
                 );
               })}
             </div>
           </div>
-          <div data-accordion className={`nav-group sub${isComprobantesEgreso ? ' open has-active' : ''}`}>
+          <div data-accordion className={`nav-group sub nested${isComprobantesEgreso ? ' open has-active' : ''}`}>
             <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
               <LuReceipt className="icon nav-icon" />
               <span className="label">{CE_TITULO}</span>
@@ -279,15 +270,14 @@ export default function Sidebar() {
             </div>
             <div className="nav-body">
               {CE_SECCIONES.map((sec) => {
-                const Icon = CE_ICONS[sec.slug];
                 const active = pathname === ceHref(sec.slug);
                 if (!sec.enabled) {
                   return (
-                    <div key={sec.slug} className="nav-subitem" role="link" aria-disabled="true" title="Próximamente"><Icon className="icon" />{sec.title}</div>
+                    <div key={sec.slug} className="nav-subitem" role="link" aria-disabled="true" title="Próximamente">{sec.title}</div>
                   );
                 }
                 return (
-                  <Link key={sec.slug} href={ceHref(sec.slug)} className={`nav-subitem${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}><Icon className="icon" />{sec.title}</Link>
+                  <Link key={sec.slug} href={ceHref(sec.slug)} className={`nav-subitem${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}>{sec.title}</Link>
                 );
               })}
             </div>
