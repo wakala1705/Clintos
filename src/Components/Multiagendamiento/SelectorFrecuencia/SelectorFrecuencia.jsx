@@ -6,9 +6,9 @@ import { LuCalendarDays, LuCalendarRange, LuCalendarSync } from 'react-icons/lu'
 import { MAX_INTERVALO } from '@/hooks/Multiagendamiento/recurrencia';
 
 const FRECUENCIAS = [
-  { id: 'semanal', label: 'Semanal', icon: LuCalendarRange, unidad: 'semanas', hint: '1 = cada semana, 2 = cada dos semanas…' },
-  { id: 'diaria', label: 'Diaria', icon: LuCalendarDays, unidad: 'días', hint: '1 = cada día, 2 = día de por medio…' },
-  { id: 'mensual', label: 'Mensual', icon: LuCalendarSync, unidad: 'meses', hint: '1 = cada mes, 3 = cada tres meses…' },
+  { id: 'semanal', label: 'Semanal', icon: LuCalendarRange, unidad: ['semana', 'semanas'], hint: '1 = cada semana, 2 = cada dos semanas…' },
+  { id: 'diaria', label: 'Diaria', icon: LuCalendarDays, unidad: ['día', 'días'], hint: '1 = cada día, 2 = día de por medio…' },
+  { id: 'mensual', label: 'Mensual', icon: LuCalendarSync, unidad: ['mes', 'meses'], hint: '1 = cada mes, 3 = cada tres meses…' },
 ];
 
 // Frecuencia de repetición (radiogroup con ←/→) + intervalo en la unidad de
@@ -29,41 +29,47 @@ export default function SelectorFrecuencia({ frecuencia, intervalo, onChangeFrec
 
   return (
     <div className="mag-frecuencia">
-      <div className="mag-frec-opciones" role="radiogroup" aria-label="Frecuencia de repetición">
-        {FRECUENCIAS.map((f, i) => {
-          const on = f.id === activa.id;
-          const Icon = f.icon;
-          return (
-            <button
-              key={f.id}
-              ref={(el) => { refs.current[i] = el; }}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              tabIndex={on ? 0 : -1}
-              className={`mag-frec-op${on ? ' on' : ''}`}
-              onClick={() => onChangeFrecuencia?.(f.id)}
-              onKeyDown={(e) => onKeyDown(e, i)}
-            >
-              <Icon className="icon" aria-hidden="true" />
-              {f.label}
-            </button>
-          );
-        })}
+      <div className="mag-field">
+        <span id="mag-frec-label" className="mag-label">Se repite</span>
+        <div className="mag-frec-opciones" role="radiogroup" aria-labelledby="mag-frec-label">
+          {FRECUENCIAS.map((f, i) => {
+            const on = f.id === activa.id;
+            const Icon = f.icon;
+            return (
+              <button
+                key={f.id}
+                ref={(el) => { refs.current[i] = el; }}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                tabIndex={on ? 0 : -1}
+                className={`mag-frec-op${on ? ' on' : ''}`}
+                onClick={() => onChangeFrecuencia?.(f.id)}
+                onKeyDown={(e) => onKeyDown(e, i)}
+              >
+                <Icon className="icon" aria-hidden="true" />
+                {f.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
-      <div className="mag-field mag-frec-intervalo">
-        <label htmlFor="mag-intervalo">Repetir cada ({activa.unidad})</label>
-        <input
-          id="mag-intervalo"
-          className="mag-input"
-          type="number"
-          min={1}
-          max={max}
-          step={1}
-          value={Number.isNaN(intervalo) ? '' : intervalo}
-          aria-invalid={!!error}
-          onChange={(e) => onChangeIntervalo?.(e.target.value === '' ? Number.NaN : Number(e.target.value))}
-        />
+      <div className="mag-field">
+        <label htmlFor="mag-intervalo">Repetir cada</label>
+        <div className="mag-frec-intervalo">
+          <input
+            id="mag-intervalo"
+            className="mag-input"
+            type="number"
+            min={1}
+            max={max}
+            step={1}
+            value={Number.isNaN(intervalo) ? '' : intervalo}
+            aria-invalid={!!error}
+            onChange={(e) => onChangeIntervalo?.(e.target.value === '' ? Number.NaN : Number(e.target.value))}
+          />
+          <span className="mag-frec-unidad">{activa.unidad[intervalo === 1 ? 0 : 1]}</span>
+        </div>
         {error ? <p className="mag-error" role="alert">{error}</p> : <p className="mag-hint">{activa.hint}</p>}
       </div>
     </div>

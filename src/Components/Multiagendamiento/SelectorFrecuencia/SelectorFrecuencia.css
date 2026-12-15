@@ -1,7 +1,11 @@
-.mag-frecuencia{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;}
+/* Dos columnas con etiqueta ("Se repite" / "Repetir cada") para que las
+   opciones y el campo queden a la misma altura (--input-md). */
+.mag-frecuencia{display:flex;gap:16px 32px;flex-wrap:wrap;align-items:flex-start;}
 .mag-frec-opciones{display:flex;gap:8px;flex-wrap:wrap;}
-.mag-frec-op{display:flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);font:inherit;color:var(--ink-700);cursor:pointer;}
+.mag-frec-op{display:flex;align-items:center;gap:8px;height:var(--input-md);padding:0 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);font:inherit;color:var(--ink-700);cursor:pointer;}
 .mag-frec-op:hover{background:var(--bg);}
 .mag-frec-op:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 .mag-frec-op.on{border-color:var(--primary);background:var(--primary-50);color:var(--primary-dark);font-weight:var(--fw-semibold);}
-.mag-frec-intervalo{width:200px;}
+.mag-frec-intervalo{display:flex;align-items:center;gap:8px;}
+.mag-frec-intervalo .mag-input{width:72px;}
+.mag-frec-unidad{color:var(--ink-700);}
