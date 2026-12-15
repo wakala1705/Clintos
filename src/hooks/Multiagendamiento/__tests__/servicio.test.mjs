@@ -1,9 +1,10 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { borradorDeEscenario, borradorReducer } from '../borradorReducer.js';
+import { PACIENTES } from '../mockMultiagendamiento.js';
 import { firmaDisponibilidad } from '../validaciones.js';
 import {
-  buscarPacientes, claveBorrador, configurarServicio, confirmarProgramacion, listarCitasDeProgramacion,
+  borrarProgramaciones, buscarPacientes, claveBorrador, configurarServicio, confirmarProgramacion, listarCitasDeProgramacion,
   listarContratos, listarEspecialidades, listarProfesionales, listarServicios, obtenerProgramacion,
   reiniciarServicio, validarDisponibilidadServicio,
 } from '../multiagendamientoService.js';
@@ -107,4 +108,43 @@ test('sin disponibilidad no se puede crear', async () => {
   const b = await validado('sin-disponibilidad');
   const r = await confirmarProgramacion(b, { clave: claveBorrador(b) });
   assert.equal(r.tipo, 'cambio'); // la revalidación no coincide con lo esperado por la UI (0 disponibles)
+});
+
+test('una segunda programación del mismo paciente, fechas y servicio choca por cita duplicada', async () => {
+  const b = await validado('fija-comun');
+  const r = await confirmarProgramacion(b, { clave: claveBorrador(b) });
+  assert.equal(r.tipo, 'creada');
+  // Misma recurrencia a otra hora: otra clave, mismas fechas y servicio.
+  let b2 = borradorDeEscenario('fija-comun');
+  b2 = { ...b2, recurrencia: { ...b2.recurrencia, horario: { modo: 'comun', hora: '09:00' } } };
+  const { resumen, resultados } = await validarDisponibilidadServicio(b2);
+  assert.equal(resumen.disponibles, 0);
+  assert.ok(resultados.every((x) => x.motivo === 'cita-duplicada'));
+});
+
+test('otro paciente con el mismo profesional y hora choca por profesional ocupado', async () => {
+  const b = await validado('fija-comun');
+  await confirmarProgramacion(b, { clave: claveBorrador(b) });
+  const otro = { ...borradorDeEscenario('fija-comun'), paciente: PACIENTES[1] };
+  const { resumen, resultados } = await validarDisponibilidadServicio(otro);
+  assert.equal(resumen.disponibles, 0);
+  assert.ok(resultados.every((x) => x.motivo === 'profesional-ocupado'));
+});
+
+test('reintentar con la misma clave tras crear no choca contra sus propias citas', async () => {
+  const b = await validado('fija-comun');
+  const clave = claveBorrador(b);
+  const a = await confirmarProgramacion(b, { clave });
+  const c = await confirmarProgramacion(b, { clave });
+  assert.equal(c.tipo, 'creada');
+  assert.equal(c.reutilizada, true);
+  assert.equal(c.programacion.id, a.programacion.id);
+});
+
+test('borrarProgramaciones libera la agenda', async () => {
+  const b = await validado('fija-comun');
+  await confirmarProgramacion(b, { clave: claveBorrador(b) });
+  borrarProgramaciones();
+  const { resumen } = await validarDisponibilidadServicio(borradorDeEscenario('fija-comun'));
+  assert.equal(resumen.disponibles, 8);
 });

@@ -5,6 +5,7 @@
 import {
   aplicarCambioSimulado, compararResultados, hashTexto, profesionalesElegibles, resumir, validarDisponibilidad,
 } from './disponibilidad.js';
+import { aMinutos } from './fechasISO.js';
 import { generarFechas } from './recurrencia.js';
 import { disponibilidadReferencial } from './formato.js';
 import {
@@ -22,11 +23,14 @@ export function configurarServicio(/** @type {{latenciaMs?: number}} */ opciones
   if (typeof opciones.latenciaMs === 'number') latenciaMs = opciones.latenciaMs;
 }
 
-/** Para pruebas: vacía el store y la memoria de la simulación. */
-export function reiniciarServicio() {
+/** Vacía las programaciones creadas y la memoria de la simulación (panel de demo y tests). */
+export function borrarProgramaciones() {
   store.reiniciar();
   fallosAplicados.clear();
 }
+
+/** Alias histórico usado por los tests. */
+export const reiniciarServicio = borrarProgramaciones;
 
 const esperar = () => new Promise((resolver) => { setTimeout(resolver, latenciaMs); });
 
@@ -93,13 +97,42 @@ export async function listarFinalidades() {
   return FINALIDADES;
 }
 
-function calcular(borrador) {
+/**
+ * Agenda simulada + citas ya creadas por otras programaciones (spec
+ * 2026-12-15 §3.5). `excluirId`: programación cuyas citas no cuentan (la de
+ * esta misma confirmación, para que un reintento no choque contra sí mismo).
+ * @param {string|null} excluirId
+ */
+function agendaEfectiva(excluirId) {
+  const existentes = Object.values(store.instantanea().citas)
+    .filter((/** @type {any} */ c) => c.programacionId !== excluirId);
+  return {
+    ...AGENDA,
+    citasOcupadas: [
+      ...AGENDA.citasOcupadas,
+      ...existentes
+        .filter((/** @type {any} */ c) => c.profesionalId)
+        .map((/** @type {any} */ c) => ({
+          profesionalId: c.profesionalId, fecha: c.fecha, hora: c.hora, duracionMin: aMinutos(c.horaFin) - aMinutos(c.hora),
+        })),
+    ],
+    citasPaciente: [
+      ...AGENDA.citasPaciente,
+      ...existentes.map((/** @type {any} */ c) => ({
+        pacienteId: c.pacienteId, fecha: c.fecha, hora: c.hora, servicioCodigo: c.servicioCodigo,
+      })),
+    ],
+  };
+}
+
+/** @param {any} borrador @param {string} [clave] */
+function calcular(borrador, clave) {
   const candidatas = generarFechas(borrador.recurrencia);
   return validarDisponibilidad({
     candidatas,
     modo: borrador.asignacion.modo,
     profesionales: profesionalesElegibles(borrador.asignacion, borrador.especialidad?.id, PROFESIONALES),
-    agenda: AGENDA,
+    agenda: agendaEfectiva(clave ? store.idPorClave(clave) : null),
     servicioCodigo: borrador.servicio?.codigo,
     pacienteId: borrador.paciente?.id,
   });
@@ -116,7 +149,7 @@ export async function validarDisponibilidadServicio(borrador) {
  */
 export async function confirmarProgramacion(borrador, /** @type {{clave: string}} */ { clave }) {
   await esperar();
-  let { resultados } = calcular(borrador);
+  let { resultados } = calcular(borrador, clave);
   // El cambio simulado se aplica de forma determinista en cada llamada
   // (depende solo de la clave), así la revalidación es estable al reintentar.
   if (borrador.demo?.cambioDisponibilidad) {
