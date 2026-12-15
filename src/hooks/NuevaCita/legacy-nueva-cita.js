@@ -16,6 +16,8 @@
 // Programar Cita, para que se sientan la misma base de datos en todo el
 // producto (ver NC_ESPECIALIDADES/NC_MEDICOS/NC_SLOTS más abajo).
 import { SPECIALTIES, DOCTORS } from '@/hooks/ProgramarCita/agendaMockData';
+// Servicios del paso "Servicios contratados", filtrados por especialidad.
+import { NC_SERVICIOS, serviciosDeEspecialidad } from '@/hooks/NuevaCita/serviciosNuevaCita';
 // Buscador de pacientes (.ps-overlay, "Buscar afiliado") -- encargo
 // explícito: enlazar el mismo dataset de 46 pacientes que ya usa Lista de
 // Pacientes (src/app/lista-pacientes) en vez de la lista propia de 7 mocks
@@ -576,17 +578,6 @@ export function initNuevaCita({
     { id:'13', nCto:'22', contrato:'NUEVA EPS EVENTO (VIG 01-03-2025 AL 28-02-2026)' },
   ];
 
-  const NC_SERVICIOS = [
-    { id:'890302-98C', nombre:'REVISION DE EXAMENES',                                     valor:0 },
-    { id:'890302-99C', nombre:'CONSULTA POSTQUIRURGICA',                                  valor:0 },
-    { id:'881202C',    nombre:'ECOCARDIOGRAMA TRANSTORACICO',                             valor:247400 },
-    { id:'895100C',    nombre:'ELECTROCARDIOGRAMA DE RITMO O DE SUPERFICIE',              valor:20384 },
-    { id:'890228C',    nombre:'CONSULTA DE PRIMERA VEZ POR ESPECIALISTA',                 valor:250000 },
-    { id:'890328C',    nombre:'CONSULTA DE CONTROL O DE SEGUIMIENTO',                     valor:250000 },
-    { id:'895101C',    nombre:'ELECTROCARDIOGRAMA DE RITMO O DE SUPERFICIE AMBULATORIO',  valor:256000 },
-    { id:'810100C',    nombre:'CONSULTA MEDICINA GENERAL',                                valor:28500 },
-  ];
-
   const NC_FINALIDADES = ['Primera vez','Control','Urgencia','Procedimiento','Valoración'];
   // Traduce la finalidad (dominio del wizard) al `tipo` que ya conocen
   // ScheduleGrid/DetalleCitaModal en Programar Cita (TIPO_LABEL/VALOR_BY_TIPO
@@ -722,6 +713,8 @@ export function initNuevaCita({
 
   function ncSelectRegimen(id, advance){ NC.data.regimenId = id; ncMaybeAdvance('regimen', advance); }
   function ncSelectEspecialidad(id, advance){
+    // Los servicios dependen de la especialidad: al cambiarla se descartan.
+    if(NC.data.especialidadId !== id) NC.data.servicios = [];
     NC.data.especialidadId = id; NC.data.medicoId = null; NC.data.dia = 0; NC.data.horario = null;
     ncMaybeAdvance('especialidad', advance);
   }
@@ -1012,7 +1005,8 @@ export function initNuevaCita({
   }
   function ncTableServicios(){
     const f0 = NC_FILTROS[0], f1 = NC_FILTROS[1];
-    const rows = NC_SERVICIOS.filter(s=>
+    const deEspecialidad = serviciosDeEspecialidad(NC.data.especialidadId);
+    const rows = deEspecialidad.filter(s=>
       (!f0 || s.nombre.toLowerCase().includes(f0)) &&
       (!f1 || s.id.toLowerCase().includes(f1))
     );
@@ -1027,7 +1021,7 @@ export function initNuevaCita({
         <td style="text-align:right;">${fmtCOP(s.valor)}</td>
       </tr>`;
     });
-    if(!rows.length) html += `<tr class="row-disabled"><td colspan="3" style="text-align:center;color:var(--ink-500);">Sin resultados</td></tr>`;
+    if(!rows.length) html += `<tr class="row-disabled"><td colspan="3" style="text-align:center;color:var(--ink-500);">${deEspecialidad.length ? 'Sin resultados' : 'No hay servicios contratados para esta especialidad'}</td></tr>`;
     html += `</tbody></table></div>`;
     return html;
   }

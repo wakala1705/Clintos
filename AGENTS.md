@@ -1190,7 +1190,11 @@ desactualizada por esto).
   `contratoIds` y `especialidadIds`, y `listarServicios(contratoId,
   especialidadId)` filtra por los dos (Fisioterapia solo ve "Terapia física
   integral", Medicina General su consulta de control). Un servicio nuevo
-  necesita al menos una especialidad, o no aparece en ningún lado.
+  necesita al menos una especialidad, o no aparece en ningún lado. El wizard
+  de Nueva cita aplica la misma idea con su propio catálogo
+  (`@/hooks/NuevaCita/serviciosNuevaCita.js`, con tests): un servicio sin
+  `soloPara` es consulta de especialista y lo ven todas menos Medicina General
+  y Fisioterapia; cambiar de especialidad descarta los servicios elegidos.
 - **"Hoy" fijo**: `HOY_DEMO = '2026-12-10'`, para que los escenarios sean
   reproducibles.
 - **Store**: `sessionStorage`, con idempotencia por clave (reintentar tras un
