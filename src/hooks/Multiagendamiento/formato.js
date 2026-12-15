@@ -44,10 +44,10 @@ export function textoDiaMes(/** @type {import('./recurrencia.js').MensualCfg | u
   return `el ${ord} ${DIAS_NOMBRE[m.diaSemana]?.toLowerCase() ?? ''}`;
 }
 
-/** Cuándo caen las citas: los días de atención (semanal/diaria) o el día del mes (mensual). */
+/** Cuándo caen las citas: días de atención (semanal), hábiles o todos (diaria) o el día del mes (mensual). */
 export function textoDias(/** @type {import('./recurrencia.js').Recurrencia} */ cfg) {
   if (frecuenciaDe(cfg) === 'mensual') return textoDiaMes(cfg.mensual);
-  if (frecuenciaDe(cfg) === 'diaria' && cfg.dias.length === 7) return 'todos los días';
+  if (frecuenciaDe(cfg) === 'diaria') return cfg.excluirFinDeSemana === false ? 'todos los días' : 'días hábiles (lunes a viernes)';
   return listaDias(cfg.dias);
 }
 

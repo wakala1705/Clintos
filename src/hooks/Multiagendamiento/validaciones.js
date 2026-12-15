@@ -1,7 +1,7 @@
 // @ts-check
 import { aMinutos, esISOValida, diffDias } from './fechasISO.js';
 import {
-  frecuenciaDe, generarFechas, intervaloDe, MAX_INTERVALO, TOPE_CITAS, TOPE_DIAS,
+  frecuenciaDe, generarFechas, intervaloDe, MAX_INTERVALO, soloHorarioComun, TOPE_CITAS, TOPE_DIAS,
 } from './recurrencia.js';
 
 const UNIDAD_INTERVALO = { semanal: 'semanas', diaria: 'días', mensual: 'meses' };
@@ -34,10 +34,10 @@ export function validarRecurrencia(cfg, hoy) {
     } else if (!([1, 2, 3, 4, -1].includes(m.ordinal) && Number.isInteger(m.diaSemana) && m.diaSemana >= 0 && m.diaSemana <= 6)) {
       errores.mensual = 'Indica la semana y el día.';
     }
-  } else if (cfg.dias.length === 0) errores.dias = 'Selecciona al menos un día de atención.';
+  } else if (frecuencia === 'semanal' && cfg.dias.length === 0) errores.dias = 'Selecciona al menos un día de atención.';
 
-  // Mensual solo admite horario común: no tiene un día de la semana fijo.
-  if (cfg.horario.modo === 'comun' || frecuencia === 'mensual') {
+  // Diaria y mensual solo admiten horario común: no tienen días de la semana fijos.
+  if (cfg.horario.modo === 'comun' || soloHorarioComun(cfg)) {
     const hora = cfg.horario.modo === 'comun' ? cfg.horario.hora : '';
     if (!HORA_RE.test(hora)) errores.hora = 'Indica la hora de inicio.';
     else if (aMinutos(hora) + cfg.duracionMin > 1440) errores.hora = 'La cita debe terminar el mismo día (antes de las 24:00).';

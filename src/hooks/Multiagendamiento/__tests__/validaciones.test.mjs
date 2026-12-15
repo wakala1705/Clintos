@@ -194,7 +194,8 @@ test('mensual no pide días de atención, sí el día del mes y horario común',
   assert.equal(validarRecurrencia({ ...mensual, horario: { modo: 'por-dia', horas: {} } }, HOY).errores.hora, 'Indica la hora de inicio.');
 });
 
-test('diaria sí pide días de atención', () => {
-  const r = validarRecurrencia({ ...ok, frecuencia: 'diaria', intervaloDias: 1, dias: [] }, HOY);
-  assert.equal(r.errores.dias, 'Selecciona al menos un día de atención.');
+test('diaria no pide días de atención y exige horario común', () => {
+  const diaria = { ...ok, frecuencia: 'diaria', intervaloDias: 1, dias: [], excluirFinDeSemana: true };
+  assert.deepEqual(validarRecurrencia(diaria, HOY), { ok: true, errores: {} });
+  assert.equal(validarRecurrencia({ ...diaria, horario: { modo: 'por-dia', horas: {} } }, HOY).errores.hora, 'Indica la hora de inicio.');
 });

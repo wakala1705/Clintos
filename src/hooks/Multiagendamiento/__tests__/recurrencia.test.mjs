@@ -95,30 +95,38 @@ test('recurrenciaVacia parte sin días ni hora', () => {
 
 // ── Diaria ──
 const diaria = {
-  ...base, frecuencia: 'diaria', intervaloDias: 1, dias: [0, 1, 2, 3, 4], fin: { tipo: 'cantidad', n: 6 },
+  ...base, frecuencia: 'diaria', intervaloDias: 1, dias: [], excluirFinDeSemana: true, fin: { tipo: 'cantidad', n: 6 },
 };
 
-test('diaria: cada día solo en los días de atención marcados', () => {
+test('diaria excluyendo fines de semana: cada día hábil, no usa los días de atención', () => {
   // 15/12/2026 es martes: salta sábado 19 y domingo 20.
   assert.deepEqual(generarFechas(diaria).map((x) => x.fecha), [
     '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-21', '2026-12-22',
   ]);
 });
 
-test('diaria: cada 2 días se cuenta desde la fecha inicial', () => {
-  const f = generarFechas({ ...diaria, intervaloDias: 2, dias: [0, 1, 2, 3, 4, 5, 6], fin: { tipo: 'cantidad', n: 4 } });
+test('diaria excluyendo fines de semana: el intervalo cuenta días hábiles', () => {
+  const f = generarFechas({ ...diaria, intervaloDias: 2 });
+  assert.deepEqual(f.map((x) => x.fecha), [
+    '2026-12-15', '2026-12-17', '2026-12-21', '2026-12-23', '2026-12-25', '2026-12-29',
+  ]);
+});
+
+test('diaria sin excluir: cada N días corridos', () => {
+  const f = generarFechas({ ...diaria, intervaloDias: 2, excluirFinDeSemana: false, fin: { tipo: 'cantidad', n: 4 } });
   assert.deepEqual(f.map((x) => x.fecha), ['2026-12-15', '2026-12-17', '2026-12-19', '2026-12-21']);
 });
 
-test('diaria: el horario por día aplica por día de la semana', () => {
-  const f = generarFechas({
-    ...diaria, dias: [1, 2], horario: { modo: 'por-dia', horas: { 1: '07:00', 2: '09:00' } }, fin: { tipo: 'cantidad', n: 2 },
-  });
-  assert.deepEqual(f.map((x) => [x.fecha, x.hora]), [['2026-12-15', '07:00'], ['2026-12-16', '09:00']]);
+test('diaria: inicio en sábado excluyendo fines de semana arranca el lunes', () => {
+  const f = generarFechas({ ...diaria, inicio: '2026-12-19', fin: { tipo: 'cantidad', n: 1 } });
+  assert.equal(f[0].fecha, '2026-12-21');
 });
 
-test('diaria sin días de atención no genera fechas', () => {
-  assert.deepEqual(generarFechas({ ...diaria, dias: [] }), []);
+test('diaria: sin dato de exclusión se excluyen fines de semana; horario por día no aplica', () => {
+  const { excluirFinDeSemana, ...sinDato } = diaria;
+  assert.equal(excluirFinDeSemana, true);
+  assert.equal(generarFechas({ ...sinDato, inicio: '2026-12-19', fin: { tipo: 'cantidad', n: 1 } })[0].fecha, '2026-12-21');
+  assert.deepEqual(generarFechas({ ...diaria, horario: { modo: 'por-dia', horas: { 1: '07:00' } } }), []);
 });
 
 // ── Mensual ──

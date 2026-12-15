@@ -11,8 +11,8 @@ const HORAS = opcionesHora(15, '06:00', '20:00');
 
 // Horario común (misma hora para todas las fechas) u horario por día. Las
 // modalidades salen de la configuración institucional; con una sola
-// habilitada se muestra directa, sin pedir decisión. `soloComun` (frecuencia
-// mensual, sin un día de la semana fijo) deja solo el horario común.
+// habilitada se muestra directa, sin pedir decisión. `soloComun` (frecuencias
+// diaria y mensual, sin días de la semana fijos) deja solo el horario común.
 export default function SelectorHorarios({ horario, dias, duracionMin, config, onChange, errores = {}, soloComun = false }) {
   const habilitadas = soloComun
     ? ['comun']

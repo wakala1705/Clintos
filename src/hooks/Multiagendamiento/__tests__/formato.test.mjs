@@ -60,7 +60,8 @@ test('textoFrecuencia y textoDias por frecuencia', () => {
   assert.equal(textoFrecuencia({ ...base, frecuencia: 'diaria', intervaloDias: 1 }), 'Cada día');
   assert.equal(textoFrecuencia({ ...base, frecuencia: 'mensual', intervaloMeses: 3 }), 'Cada 3 meses');
   assert.equal(textoDias(base), 'martes y jueves');
-  assert.equal(textoDias({ ...base, frecuencia: 'diaria', dias: [0, 1, 2, 3, 4, 5, 6] }), 'todos los días');
+  assert.equal(textoDias({ ...base, frecuencia: 'diaria', excluirFinDeSemana: false }), 'todos los días');
+  assert.equal(textoDias({ ...base, frecuencia: 'diaria', excluirFinDeSemana: true }), 'días hábiles (lunes a viernes)');
   assert.equal(textoDias({ ...base, frecuencia: 'mensual', mensual: { modo: 'dia-mes', dia: 15 } }), 'el día 15');
   assert.equal(textoDias({ ...base, frecuencia: 'mensual', mensual: { modo: 'dia-mes', dia: 31 } }), 'el día 31 (o el último del mes)');
   assert.equal(textoDias({ ...base, frecuencia: 'mensual', mensual: { modo: 'dia-semana', ordinal: -1, diaSemana: 4 } }), 'el último viernes');

@@ -20,9 +20,10 @@ export const TOPE_DIAS = 730;
 /**
  * `frecuencia` ausente = 'semanal' (programaciones guardadas antes de que
  * existieran Diaria y Mensual). Cada frecuencia tiene su propio intervalo, así
- * cambiar de una a otra no pierde lo escrito. `dias` filtra semanal y diaria;
- * mensual usa `mensual` y solo admite horario común.
- * @typedef {{ frecuencia?: Frecuencia, inicio: string, intervaloSemanas: number, intervaloDias?: number, intervaloMeses?: number, dias: number[], mensual?: MensualCfg, horario: HorarioCfg, fin: FinCfg, duracionMin: number }} Recurrencia
+ * cambiar de una a otra no pierde lo escrito. `dias` solo aplica a semanal;
+ * diaria usa `excluirFinDeSemana` (ausente = true) y mensual usa `mensual`.
+ * Diaria y mensual solo admiten horario común (no tienen días de la semana fijos).
+ * @typedef {{ frecuencia?: Frecuencia, inicio: string, intervaloSemanas: number, intervaloDias?: number, intervaloMeses?: number, dias: number[], excluirFinDeSemana?: boolean, mensual?: MensualCfg, horario: HorarioCfg, fin: FinCfg, duracionMin: number }} Recurrencia
  */
 /** @typedef {{ fecha: string, diaIdx: number, hora: string, horaFin: string }} FechaCandidata */
 
@@ -43,6 +44,7 @@ export function recurrenciaVacia(hoy, duracionMin = 30) {
     intervaloDias: 1,
     intervaloMeses: 1,
     dias: [],
+    excluirFinDeSemana: true,
     mensual: { modo: 'dia-mes', dia: Number(hoy.slice(8, 10)) || 1 },
     horario: { modo: 'comun', hora: '' },
     fin: { tipo: 'fecha', hasta: '' },
@@ -53,6 +55,11 @@ export function recurrenciaVacia(hoy, duracionMin = 30) {
 /** @param {Recurrencia} cfg @returns {Frecuencia} */
 export function frecuenciaDe(cfg) {
   return cfg.frecuencia ?? 'semanal';
+}
+
+/** ¿La frecuencia activa solo admite horario común? */
+export function soloHorarioComun(/** @type {Recurrencia} */ cfg) {
+  return frecuenciaDe(cfg) !== 'semanal';
 }
 
 /** Intervalo de la frecuencia activa (en semanas, días o meses). */
@@ -94,8 +101,9 @@ export function horaDelDia(/** @type {HorarioCfg} */ horario, /** @type {number}
  * Genera, ordenadas cronológicamente, las fechas candidatas de una recurrencia:
  *  - semanal: las semanas se cuentan (lunes a domingo) desde la semana de la
  *    fecha inicial; con intervalo 2 solo valen las semanas 0, 2, 4…
- *  - diaria: cada N días contados desde la fecha inicial, solo en los días de
- *    atención marcados (ej. todos los días de lunes a viernes).
+ *  - diaria: cada N días desde la fecha inicial. Con `excluirFinDeSemana` se
+ *    cuentan solo días hábiles (cada 2 = lun, mié, vie, mar, jue…): ninguna
+ *    cita se pierde por caer en sábado o domingo.
  *  - mensual: cada N meses contados desde el mes de la fecha inicial, en el
  *    día que indica `mensual` (ver `fechaDelMes`).
  * Por cantidad se continúa hasta tener exactamente N; nunca se cuentan fechas
@@ -112,9 +120,9 @@ export function generarFechas(cfg) {
   const frecuencia = frecuenciaDe(cfg);
   const intervalo = intervaloDe(cfg);
   if (!inicio || !(intervalo >= 1)) return [];
-  if (frecuencia === 'mensual') {
-    if (!cfg.mensual || horario.modo !== 'comun') return [];
-  } else if (dias.length === 0) return [];
+  if (soloHorarioComun(cfg) && horario.modo !== 'comun') return [];
+  if (frecuencia === 'mensual' && !cfg.mensual) return [];
+  if (frecuencia === 'semanal' && dias.length === 0) return [];
 
   const limiteDias = sumarDias(inicio, TOPE_DIAS);
   let limite = limiteDias;
@@ -154,13 +162,21 @@ export function generarFechas(cfg) {
     return salida;
   }
 
+  if (frecuencia === 'diaria') {
+    const excluir = cfg.excluirFinDeSemana !== false;
+    let contados = 0;
+    for (let f = inicio; f <= limite && salida.length < maximo; f = sumarDias(f, 1)) {
+      if (excluir && diaSemanaIdx(f) >= 5) continue;
+      if (contados % intervalo === 0) agregar(f);
+      contados += 1;
+    }
+    return salida;
+  }
+
   const lunesInicial = lunesDe(inicio);
   for (let f = inicio; f <= limite && salida.length < maximo; f = sumarDias(f, 1)) {
     if (!dias.includes(diaSemanaIdx(f))) continue;
-    const toca = frecuencia === 'diaria'
-      ? diffDias(inicio, f) % intervalo === 0
-      : Math.floor(diffDias(lunesInicial, lunesDe(f)) / 7) % intervalo === 0;
-    if (toca) agregar(f);
+    if (Math.floor(diffDias(lunesInicial, lunesDe(f)) / 7) % intervalo === 0) agregar(f);
   }
   return salida;
 }
