@@ -194,7 +194,9 @@ export default function CatalogoDocumentos({ seccion }) {
   }
   useEffect(() => () => window.clearTimeout(avisoTimer.current), []);
 
-  // Guarda el borrador, lo deja primero en la lista y lo selecciona.
+  // Guarda el borrador, lo deja primero en la lista y lo selecciona. Como en Anticipos, abre
+  // de inmediato su detalle para agregarle los ítems: en lista, el modal; en dividida ya se
+  // ve abajo al quedar seleccionado.
   function handleGuardarNuevo(form) {
     const nuevo = construirDocumento(form, siguienteNumero(todos));
     setCreados((c) => [nuevo, ...c]);
@@ -202,7 +204,11 @@ export default function CatalogoDocumentos({ seccion }) {
     setPage(1);
     setSeleccionadoId(nuevo.numero);
     setNuevoAbierto(false);
-    toast(`Documento ${nuevo.numero} guardado como borrador.`);
+    if (!dividida) {
+      setBorrador(nuevo);
+      setBorradorBase(nuevo);
+    }
+    toast(`Documento ${nuevo.numero} guardado como borrador. Agrégale sus ítems.`);
   }
 
   // Borradores importados desde CSV: quedan primero en la lista, sin filtros.

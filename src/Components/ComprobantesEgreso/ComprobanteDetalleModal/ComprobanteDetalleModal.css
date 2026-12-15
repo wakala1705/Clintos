@@ -11,7 +11,3 @@
 .ce-detalle-modal-body .ce-totales{
   margin:0 16px 16px;border:1px solid var(--border);border-radius:0 0 var(--radius) var(--radius);overflow:hidden;
 }
-
-/* Pie en dos grupos: Imprimir a la izquierda; Editar / Guardar / Contabilizar a la derecha. */
-.modal-footer.ce-detalle-modal-footer{justify-content:space-between;}
-.ce-detalle-modal-acciones{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}

@@ -25,9 +25,7 @@
 .dpd-modal .ai-lineas dt{color:var(--ink-700);}
 .dpd-modal .ai-lineas dd{font-weight:var(--fw-semibold);color:var(--ink-900);}
 
-/* 5. Leyenda de obligatorios, a la izquierda del pie. */
-.dpd-leyenda{margin:0 auto 0 0;font-size:var(--fs-sm);color:var(--ink-500);}
-.dpd-leyenda span{color:var(--red);}
+/* 5. Leyenda de obligatorios a la izquierda del pie: .ce-leyenda-req, en ../shared/shared.css. */
 
 /* Selector DP / LQ del número de documento. */
 .dpd-prefijo{flex:0 0 88px;}

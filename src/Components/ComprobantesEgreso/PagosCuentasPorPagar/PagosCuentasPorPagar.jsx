@@ -220,7 +220,9 @@ export default function PagosCuentasPorPagar({ seccion }) {
     setNuevoAbierto(true);
   }
 
-  // Guarda el comprobante, lo deja primero en la lista y lo selecciona.
+  // Guarda el comprobante, lo deja primero en la lista y lo selecciona. Como en Anticipos,
+  // abre de inmediato su detalle para agregarle el detalle: en lista, el modal; en dividida
+  // ya se ve abajo al quedar seleccionado.
   function handleGuardarNuevo(form) {
     const nuevo = construirComprobante(form, siguienteNumero(todos));
     setCreados((c) => [nuevo, ...c]);
@@ -228,7 +230,8 @@ export default function PagosCuentasPorPagar({ seccion }) {
     setPage(1);
     setSeleccionadoId(nuevo.numero);
     setNuevoAbierto(false);
-    toast(`Comprobante ${nuevo.numero} guardado.`);
+    if (!dividida) setBorrador(nuevo);
+    toast(`Comprobante ${nuevo.numero} guardado. Agrégale su detalle.`);
   }
 
   function handleGuardarEdicion(form) {

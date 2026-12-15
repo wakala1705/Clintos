@@ -16,14 +16,14 @@ export { REGISTROS_ANTICIPOS };
 
 /**
  * @typedef {import('../DocumentosPorPagar/anticipos.js').RegistroAnticipo} RegistroAnticipo
- * @typedef {'sin-aplicar' | 'parcial' | 'aplicado' | 'anulado'} EstadoAnticipo
+ * @typedef {'sin-aplicar' | 'parcial' | 'aplicado'} EstadoAnticipo
  * @typedef {RegistroAnticipo & {
  *   aplicaciones: RegistroAnticipo[], aplicadoTotal: number, pendiente: number, estado: EstadoAnticipo,
  * }} FilaAnticipo
  */
 
-export const ESTADO_LABEL = { 'sin-aplicar': 'Sin aplicar', parcial: 'Aplicado parcial', aplicado: 'Aplicado', anulado: 'Anulado' };
-export const ESTADO_TONE = { 'sin-aplicar': 'info', parcial: 'warn', aplicado: 'success', anulado: 'danger' };
+export const ESTADO_LABEL = { 'sin-aplicar': 'Sin aplicar', parcial: 'Aplicado parcial', aplicado: 'Aplicado' };
+export const ESTADO_TONE = { 'sin-aplicar': 'info', parcial: 'warn', aplicado: 'success' };
 
 export const ESTADO_FILTER_OPTIONS = [
   { value: 'todos', label: 'Todos' },
@@ -35,21 +35,22 @@ export const FILTROS_INICIALES = { query: '', estado: 'todos' };
 
 /**
  * Una fila por anticipo (CE), con sus aplicaciones (DP) y el saldo. Más recientes primero.
+ * Los anulados no se listan: el registro queda (con su motivo, para auditoría) pero no se ve.
  * @param {RegistroAnticipo[]} [registros]
  * @returns {FilaAnticipo[]}
  */
 export function listarAnticipos(registros = REGISTROS_ANTICIPOS) {
   return registros
-    .filter((r) => r.trns === 'CE')
+    .filter((r) => r.trns === 'CE' && !r.anulado)
     .map((r) => {
       const aplicaciones = registros
         .filter((x) => x.trns === 'DP' && x.anticipoRef === r.numero && x.idTercero === r.idTercero)
         .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.numero.localeCompare(b.numero));
       const aplicadoTotal = redondear(aplicaciones.reduce((s, x) => s + x.aplicado, 0));
-      // Un anticipo anulado no deja saldo por aplicar.
-      const pendiente = r.anulado ? 0 : redondear(r.anticipo - aplicadoTotal);
+      const pendiente = redondear(r.anticipo - aplicadoTotal);
+      // Sin aplicaciones es "Sin aplicar" aunque el anticipo aún no tenga detalle (valor 0).
       /** @type {EstadoAnticipo} */
-      const estado = r.anulado ? 'anulado' : pendiente <= 0 ? 'aplicado' : aplicadoTotal > 0 ? 'parcial' : 'sin-aplicar';
+      const estado = aplicadoTotal <= 0 ? 'sin-aplicar' : pendiente <= 0 ? 'aplicado' : 'parcial';
       return { ...r, aplicaciones, aplicadoTotal, pendiente, estado };
     })
     .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.numero.localeCompare(a.numero));
@@ -92,17 +93,17 @@ export const contarPorEstado = (filas) => ({
  * @param {FilaAnticipo[]} filas
  */
 export function totalesAnticipos(filas) {
-  const vigentes = filas.filter((f) => f.estado !== 'anulado');
-  const anticipos = redondear(vigentes.reduce((s, f) => s + f.anticipo, 0));
-  const aplicados = redondear(vigentes.reduce((s, f) => s + f.aplicadoTotal, 0));
-  return { cantidad: vigentes.length, anticipos, aplicados, saldo: redondear(anticipos - aplicados) };
+  const anticipos = redondear(filas.reduce((s, f) => s + f.anticipo, 0));
+  const aplicados = redondear(filas.reduce((s, f) => s + f.aplicadoTotal, 0));
+  return { cantidad: filas.length, anticipos, aplicados, saldo: redondear(anticipos - aplicados) };
 }
 
 // ── Nuevo anticipo ──────────────────────────────────────────────────────────────────
-// Usa el formulario de "Nuevo comprobante de egreso" (un anticipo es un CE) más su detalle:
-// el registro "Adicionando nuevo registro" del sistema anterior (gasto, tercero, valor neto e
-// impuestos). El valor del anticipo es el Total neto del detalle. Los impuestos se calculan
-// con la misma lógica que el ítem de Documentos por pagar (itemDocumento.js).
+// Igual que un comprobante de egreso: el wizard crea solo el encabezado (el formulario de
+// "Nuevo comprobante de egreso") y el detalle se agrega después, ítem por ítem, desde "Ver
+// detalle". Cada ítem es el registro "Adicionando nuevo registro" del sistema anterior (gasto,
+// tercero, valor neto e impuestos); el valor del anticipo es la suma de sus Total neto. Los
+// impuestos se calculan con la misma lógica que el ítem de Documentos por pagar (itemDocumento.js).
 
 // Códigos de gasto del detalle del anticipo (ejemplo, sin backend), tomados del selector del
 // sistema anterior: los de anticipos y avances (E1330) y otros conceptos de egreso. En orden
@@ -132,7 +133,7 @@ export function filtrarGastosAnticipo(filtrar, porId) {
 }
 
 /**
- * Detalle vacío: arranca en "Anticipo a proveedores" y con el tercero (y sus impuestos) indicado.
+ * Formulario de un ítem vacío: arranca en "Anticipo a proveedores" y con el tercero (y sus impuestos) indicado.
  * @param {{ idSede?: string, cCosto?: string, idTercero?: string }} [base]
  */
 export function detalleInicial({ idSede = '01', cCosto = '', idTercero = '' } = {}) {
@@ -153,27 +154,16 @@ export function detalleInicial({ idSede = '01', cCosto = '', idTercero = '' } = 
   };
 }
 
-/** Cambia el tercero del detalle: trae sus datos tributarios e impuestos por defecto. */
+/** Cambia el tercero del ítem: trae sus datos tributarios e impuestos por defecto. */
 export const aplicarTerceroDetalle = aplicarTerceroItem;
 
-/**
- * Al entrar al paso Detalle: lo que el detalle aún no tiene (tercero, centro de costo, sede)
- * se toma del encabezado del comprobante. Lo ya digitado en el detalle no se pisa.
- */
-export function prepararDetalle(f) {
-  let d = f.detalle;
-  if (!d.idTercero.trim() && f.idTercero.trim()) d = aplicarTerceroDetalle(d, f.idTercero.trim());
-  if (!d.cCosto.trim() && f.cCosto.trim()) d = { ...d, cCosto: f.cCosto.trim() };
-  return d === f.detalle ? f : { ...f, detalle: d };
-}
-
-/** Valores del detalle: IVA, retenciones, Total neto (= valor del anticipo) y Neto más IVA. */
+/** Valores de un ítem: IVA, retenciones, Total neto y Neto más IVA. */
 export function calcularDetalle(d) {
   const { pct, valores, autRet } = calcularForm(d);
   return { pct, autRet, ...valores, netoMasIva: redondear(valores.neto + valores.iva) };
 }
 
-/** Errores del detalle, con clave "det.<campo>" para no chocar con los del encabezado. */
+/** Errores del formulario de un ítem, con clave "det.<campo>". */
 export function validarDetalle(d) {
   const e = {};
   if (!d.cCosto.trim()) e['det.cCosto'] = 'Selecciona el centro de costo.';
@@ -184,11 +174,11 @@ export function validarDetalle(d) {
   return e;
 }
 
-/** Formulario vacío: el del comprobante con el detalle del anticipo. */
-export const formularioAnticipo = (hoy, hora = '') => ({ ...formularioInicial(hoy, hora), detalle: detalleInicial() });
+/** Formulario vacío del encabezado: el mismo de un comprobante de egreso. */
+export const formularioAnticipo = (hoy, hora = '') => formularioInicial(hoy, hora);
 
-/** Errores del comprobante más los del detalle. */
-export const validarAnticipo = (f) => ({ ...validarFormulario(f), ...validarDetalle(f.detalle) });
+/** El encabezado se valida igual que un comprobante de egreso. */
+export const validarAnticipo = (f) => validarFormulario(f);
 
 /**
  * Siguiente número de CE (10 dígitos) a partir de los registros existentes.
@@ -200,85 +190,141 @@ export function siguienteNumeroAnticipo(registros) {
 }
 
 /**
- * Registro CE del anticipo a partir del formulario ya validado. Nace sin aplicar; el valor
- * entregado es el Total neto del detalle, que se guarda junto al registro. Lleva además todos
- * los campos del comprobante (los de construirComprobante), para poder editarlo después.
+ * Registro CE del anticipo a partir del encabezado ya validado. Nace sin detalle (valor 0) y
+ * sin aplicar, como un comprobante recién creado. Lleva todos los campos del comprobante (los
+ * de construirComprobante), para poder editarlo después.
  */
 export function construirAnticipo(f, numero) {
-  const d = f.detalle;
-  const g = gastoAnticipo(d.codGasto);
-  const c = calcularDetalle(d);
   return {
     ...construirComprobante(f, numero),
     trns: 'CE',
     observaciones: f.observaciones,
     prefijoTrans: f.prefijoTrans,
     idTrans: f.idTrans,
-    anticipo: c.total,
+    anticipo: 0,
     aplicado: 0,
-    detalle: {
-      item: 1,
-      idSede: d.idSede,
-      cCosto: d.cCosto.trim(),
-      codGasto: g.codGasto,
-      gasto: g.gasto,
-      egrCont: g.egrCont,
-      naturaleza: g.naturaleza,
-      idTercero: d.idTercero.trim(),
-      idImportacion: d.idImportacion,
-      valorNeto: c.neto,
-      ivaPct: c.pct.iva,
-      retefuentePct: c.pct.retefuente,
-      reteicaPct: c.pct.reteica,
-      reteivaPct: c.pct.reteiva,
-      autRet: c.autRet,
-      totalNeto: c.total,
-    },
+    detalles: [],
   };
 }
 
-// ── Editar anticipo ─────────────────────────────────────────────────────────────────
+// ── Detalle (ítems) ─────────────────────────────────────────────────────────────────
 
-/** Un anticipo se puede editar mientras no esté anulado y ningún documento por pagar lo haya aplicado. */
-export const anticipoEditable = (fila) => fila.aplicaciones.length === 0 && fila.estado !== 'anulado';
-
-/**
- * Formulario precargado con un anticipo (modo edición). Los de ejemplo no traen detalle: se
- * arma uno con el valor del anticipo como valor neto y sin impuestos, así el Total neto
- * coincide con lo entregado. Lo que el registro no trae queda vacío y se pide al guardar.
- * @param {RegistroAnticipo & { detalle?: object }} r
- * @param {string} hoy 'YYYY-MM-DD'
- */
-export function formularioDesdeAnticipo(r, hoy, hora = '') {
-  const f = formularioDesdeComprobante(r, hoy, hora);
-  const detalle = r.detalle
-    ? formDesdeItem(r.detalle, { sede: r.detalle.idSede })
-    : {
-      ...detalleInicial({ cCosto: r.cCosto ?? '', idTercero: r.idTercero }),
-      valorNeto: String(r.anticipo),
-      tipoIva: '00', tipoRtfn: '00', tipoReteica: '00', tipoReteiva: '00',
-    };
-  return { ...f, detalle };
+/** Ítem guardado a partir de su formulario ya validado. */
+export function construirItemAnticipo(d, item) {
+  const g = gastoAnticipo(d.codGasto);
+  const c = calcularDetalle(d);
+  return {
+    item,
+    idSede: d.idSede,
+    cCosto: d.cCosto.trim(),
+    codGasto: g.codGasto,
+    gasto: g.gasto,
+    egrCont: g.egrCont,
+    naturaleza: g.naturaleza,
+    idTercero: d.idTercero.trim(),
+    idImportacion: d.idImportacion,
+    valorNeto: c.neto,
+    ivaPct: c.pct.iva,
+    retefuentePct: c.pct.retefuente,
+    reteicaPct: c.pct.reteica,
+    reteivaPct: c.pct.reteiva,
+    autRet: c.autRet,
+    totalNeto: c.total,
+  };
 }
 
 /**
- * Lista nueva con el anticipo editado en su lugar (conserva número y lo ya aplicado).
+ * Ítems del anticipo. Los de ejemplo no traen detalle: se muestra uno con su valor como valor
+ * neto y sin impuestos, así el Total neto coincide con lo entregado. Los guardados antes con
+ * un único `detalle` se leen como un ítem.
+ * @param {RegistroAnticipo & { detalles?: object[], detalle?: object }} r
+ */
+export function itemsAnticipo(r) {
+  if (r.detalles) return r.detalles;
+  if (r.detalle) return [{ ...r.detalle, item: 1 }];
+  const d = {
+    ...detalleInicial({ cCosto: r.cCosto ?? '', idTercero: r.idTercero }),
+    valorNeto: String(r.anticipo),
+    tipoIva: '00', tipoRtfn: '00', tipoReteica: '00', tipoReteiva: '00',
+  };
+  return [construirItemAnticipo(d, 1)];
+}
+
+/** Formulario precargado con un ítem guardado (Editar ítem). */
+export const formularioDesdeItemAnticipo = (it) => formDesdeItem(it, { sede: it.idSede });
+
+/**
+ * Formulario de un ítem nuevo: tercero y centro de costo del encabezado del anticipo.
+ * @param {RegistroAnticipo & { cCosto?: string }} r
+ */
+export const nuevoItemAnticipo = (r) => detalleInicial({ cCosto: r.cCosto ?? '', idTercero: r.idTercero });
+
+// Anticipo con otros ítems: se renumeran y su valor pasa a ser la suma de los Total neto.
+function conItems(r, items) {
+  const { detalle: _viejo, ...resto } = r;
+  const detalles = items.map((it, i) => ({ ...it, item: i + 1 }));
+  return { ...resto, detalles, anticipo: redondear(detalles.reduce((s, it) => s + it.totalNeto, 0)) };
+}
+
+/** Anticipo nuevo con el ítem agregado al final. */
+export const agregarItemAnticipo = (r, d) => {
+  const items = itemsAnticipo(r);
+  return conItems(r, [...items, construirItemAnticipo(d, items.length + 1)]);
+};
+
+/** Anticipo nuevo con el ítem `item` reemplazado (mismo número). */
+export const reemplazarItemAnticipo = (r, item, d) => conItems(
+  r,
+  itemsAnticipo(r).map((it) => (it.item === item ? construirItemAnticipo(d, item) : it)),
+);
+
+/** Anticipo nuevo sin el ítem `item` (los siguientes se renumeran). */
+export const eliminarItemAnticipo = (r, item) => conItems(r, itemsAnticipo(r).filter((it) => it.item !== item));
+
+/**
+ * Lista nueva con el registro CE `r` en el lugar del de su mismo número.
+ * @param {RegistroAnticipo[]} registros
+ */
+export const reemplazarAnticipo = (registros, r) => registros
+  .map((x) => (x.trns === 'CE' && x.numero === r.numero ? r : x));
+
+// ── Editar anticipo ─────────────────────────────────────────────────────────────────
+
+/** Un anticipo (encabezado y detalle) se puede editar mientras ningún documento por pagar lo haya aplicado. */
+export const anticipoEditable = (fila) => fila.aplicaciones.length === 0;
+
+/**
+ * Formulario del encabezado precargado con un anticipo (modo edición). Lo que el registro no
+ * trae queda vacío y se pide al guardar.
+ * @param {RegistroAnticipo} r
+ * @param {string} hoy 'YYYY-MM-DD'
+ */
+export const formularioDesdeAnticipo = (r, hoy, hora = '') => formularioDesdeComprobante(r, hoy, hora);
+
+/**
+ * Anticipo con el encabezado editado: conserva número, detalle, valor y lo ya aplicado.
+ * @param {RegistroAnticipo} r
+ */
+export function actualizarEncabezadoAnticipo(r, f) {
+  return { ...construirAnticipo(f, r.numero), detalles: itemsAnticipo(r), anticipo: r.anticipo, aplicado: r.aplicado };
+}
+
+/**
+ * Lista nueva con el encabezado del anticipo editado en su lugar.
  * @param {RegistroAnticipo[]} registros
  */
 export function actualizarAnticipo(registros, numero, f) {
-  return registros.map((r) => (r.trns === 'CE' && r.numero === numero
-    ? { ...construirAnticipo(f, numero), aplicado: r.aplicado }
-    : r));
+  return registros.map((r) => (r.trns === 'CE' && r.numero === numero ? actualizarEncabezadoAnticipo(r, f) : r));
 }
 
 // ── Anular anticipo ─────────────────────────────────────────────────────────────────
 
-/** Mismo criterio que editar: solo se anula un anticipo vigente que nadie ha aplicado. */
+/** Mismo criterio que editar: solo se anula un anticipo que nadie ha aplicado. */
 export const anticipoAnulable = anticipoEditable;
 
 /**
- * Lista nueva con el anticipo marcado como anulado (no se borra: queda en la lista con su
- * motivo, para auditoría). Exige motivo; un anticipo ya anulado o aplicado no cambia.
+ * Lista nueva con el anticipo marcado como anulado: no se borra (queda con su motivo, para
+ * auditoría) pero sale de la lista. Exige motivo; un anticipo ya anulado o aplicado no cambia.
  * @param {RegistroAnticipo[]} registros
  * @param {string} numero
  * @param {{ motivo: string, fecha: string }} anulacion fecha 'YYYY-MM-DD'
@@ -296,26 +342,24 @@ export function anularAnticipo(registros, numero, { motivo, fecha }) {
 // ── Ver detalle ─────────────────────────────────────────────────────────────────────
 
 /**
- * Lo que muestra el modal "Ver detalle" de un anticipo: la fila de su detalle (gasto, valor
- * neto, IVA, retenciones y total neto), sus aplicaciones y los totales (anticipo, aplicado,
- * pendiente). Los anticipos de ejemplo no traen detalle: se muestra el mismo que abre Editar
- * (su valor como valor neto, sin impuestos).
- * @param {FilaAnticipo & { detalle?: object }} fila
+ * Lo que muestra el modal "Ver detalle" de un anticipo: sus ítems (gasto, valor neto, IVA,
+ * retenciones y total neto), sus aplicaciones y los totales (anticipo, aplicado, pendiente).
+ * @param {FilaAnticipo & { detalles?: object[] }} fila
  */
 export function detalleAnticipo(fila) {
-  const d = formularioDesdeAnticipo(fila, fila.fecha).detalle;
-  const c = calcularDetalle(d);
-  const g = gastoAnticipo(d.codGasto);
-  const detalle = [{
-    item: 1,
-    codGasto: d.codGasto,
-    gasto: g?.gasto ?? '',
-    cCosto: d.cCosto,
-    valorNeto: c.neto,
-    iva: c.iva,
-    retenciones: redondear(c.retefuente + c.reteica + c.reteiva),
-    totalNeto: c.total,
-  }];
+  const detalle = itemsAnticipo(fila).map((it) => {
+    const c = calcularDetalle(formularioDesdeItemAnticipo(it));
+    return {
+      item: it.item,
+      codGasto: it.codGasto,
+      gasto: gastoAnticipo(it.codGasto)?.gasto ?? it.gasto ?? '',
+      cCosto: it.cCosto,
+      valorNeto: c.neto,
+      iva: c.iva,
+      retenciones: redondear(c.retefuente + c.reteica + c.reteiva),
+      totalNeto: c.total,
+    };
+  });
   const aplicaciones = fila.aplicaciones.map((a, i) => ({
     item: i + 1, numero: a.numero, fecha: a.fecha, concepto: a.concepto, aplicado: a.aplicado,
   }));

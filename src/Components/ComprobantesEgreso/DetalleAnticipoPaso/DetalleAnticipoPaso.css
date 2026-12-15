@@ -1,5 +1,0 @@
-/* Campos (.cf-*): ../NuevoComprobanteModal/NuevoComprobanteModal.css. Franja, impuestos y total
-   (.ai-resumen, .ai-impuesto, .ai-lineas, .ai-total): DocumentosPorPagar/ItemDocumentoModal. */
-
-/* El total queda pegado al pie mientras se recorre el paso (.cf-body tiene 24px de padding). */
-.ai-total.dap-total{bottom:-24px;margin-top:0;}

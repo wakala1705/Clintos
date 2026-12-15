@@ -8,8 +8,8 @@ import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 
 // Confirmación antes de eliminar una fila del detalle de un comprobante. Se monta
 // por encima del modal de detalle (si está abierto): Escape cierra solo este diálogo.
-// `fila` null = cerrado.
-export default function ConfirmarEliminarDetalleModal({ comprobante, fila, onConfirm, onClose }) {
+// `fila` null = cerrado. `tipo` nombra el documento en el mensaje (también lo usan los anticipos).
+export default function ConfirmarEliminarDetalleModal({ comprobante, fila, onConfirm, onClose, tipo = 'comprobante' }) {
   const abierto = Boolean(comprobante && fila);
 
   useEffect(() => {
@@ -38,7 +38,7 @@ export default function ConfirmarEliminarDetalleModal({ comprobante, fila, onCon
           closeLabel="Cancelar"
         />
         <p className="ce-confirm-msg" id="ce-confirm-msg">
-          Se eliminará el ítem <strong>{fila.item}</strong> del comprobante <strong>{comprobante.numero}</strong>. Esta acción no se puede deshacer.
+          Se eliminará el ítem <strong>{fila.item}</strong> del {tipo} <strong>{comprobante.numero}</strong>. Esta acción no se puede deshacer.
         </p>
         <div className="modal-footer">
           <Button variant="secondary" onClick={onClose} autoFocus>Cancelar</Button>

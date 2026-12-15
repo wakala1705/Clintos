@@ -119,3 +119,8 @@ html[data-theme="dark"] .ce-toast{background:var(--surface-modal);border:1px sol
 .ce-row-action-btn:hover{background:var(--gray-bg);color:var(--ink-900);}
 .ce-row-action-btn:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
 .ce-row-action-icon{width:var(--dropdown-trigger-icon-size);height:var(--dropdown-trigger-icon-size);}
+
+/* Leyenda "* Campo obligatorio" a la izquierda del pie de los formularios de detalle
+   (DetalleDocPagarModal, ItemAnticipoModal). */
+.ce-leyenda-req{margin:0 auto 0 0;font-size:var(--fs-sm);color:var(--ink-500);}
+.ce-leyenda-req span{color:var(--red);}

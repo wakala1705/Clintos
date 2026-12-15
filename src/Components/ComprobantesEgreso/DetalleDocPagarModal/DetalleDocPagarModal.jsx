@@ -232,7 +232,7 @@ export default function DetalleDocPagarModal({ comprobante, item, inicial, otros
           </div>
 
           <div className="modal-footer">
-            <p className="dpd-leyenda"><span aria-hidden="true">*</span> Campo obligatorio</p>
+            <p className="ce-leyenda-req"><span aria-hidden="true">*</span> Campo obligatorio</p>
             <Button variant="secondary" onClick={onClose}>Cancelar</Button>
             <Button type="submit">Confirmar</Button>
           </div>

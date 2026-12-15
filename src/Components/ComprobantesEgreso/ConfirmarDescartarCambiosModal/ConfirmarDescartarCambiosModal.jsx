@@ -8,7 +8,8 @@ import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 
 // Confirmación al cerrar el modal de detalle con cambios sin guardar. Se monta por encima
 // de ese modal: Escape cierra solo este diálogo (= seguir editando). `comprobante` null = cerrado.
-export default function ConfirmarDescartarCambiosModal({ comprobante, onDescartar, onSeguir }) {
+// `tipo` nombra el documento en el mensaje (también lo usan los anticipos).
+export default function ConfirmarDescartarCambiosModal({ comprobante, onDescartar, onSeguir, tipo = 'comprobante' }) {
   const abierto = Boolean(comprobante);
 
   useEffect(() => {
@@ -36,7 +37,7 @@ export default function ConfirmarDescartarCambiosModal({ comprobante, onDescarta
           closeLabel="Seguir editando"
         />
         <p className="ce-confirm-msg" id="ce-descartar-msg">
-          El comprobante <strong>{comprobante.numero}</strong> tiene cambios sin guardar. Si cierras, se perderán.
+          {tipo === 'anticipo' ? 'El anticipo' : 'El comprobante'} <strong>{comprobante.numero}</strong> tiene cambios sin guardar. Si cierras, se perderán.
         </p>
         <div className="modal-footer">
           <Button variant="secondary" onClick={onSeguir} autoFocus>Seguir editando</Button>

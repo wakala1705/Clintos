@@ -1,0 +1,9 @@
+/* Estructura y campos: .ai-* de ../../DocumentosPorPagar/ItemDocumentoModal (dos columnas, como
+   DetalleDocPagarModal); leyenda del pie (.ce-leyenda-req), de ../shared/shared.css. Aquí solo
+   los mismos ajustes que DetalleDocPagarModal hace sobre esa base. */
+
+/* Datos que vienen del catálogo (razón social): sin borde, se leen como dato y no como campo. */
+.iam-modal .ai-input[readonly]:not(.ai-input-picker){border-color:transparent;}
+
+/* Franja de datos: misma tipografía en todos los valores (sin cifras tabulares). */
+.iam-modal .ai-resumen dd{font-variant-numeric:normal;}

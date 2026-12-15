@@ -20,30 +20,20 @@ import {
 } from '@/hooks/ComprobantesEgreso/nuevoComprobante';
 import { transaccionDeApertura } from '@/hooks/ComprobantesEgreso/aperturasCaja';
 import { ESTADO_LABEL } from '@/hooks/ComprobantesEgreso/mockComprobantes';
-import DetalleAnticipoPaso from '../DetalleAnticipoPaso/DetalleAnticipoPaso';
 import {
-  ESTADO_LABEL as ESTADO_ANTICIPO_LABEL, aplicarTerceroDetalle, formularioAnticipo, formularioDesdeAnticipo, prepararDetalle,
-  validarAnticipo,
+  ESTADO_LABEL as ESTADO_ANTICIPO_LABEL, formularioAnticipo, formularioDesdeAnticipo, validarAnticipo,
 } from '@/hooks/ComprobantesEgreso/anticipos';
 import { TERCEROS_SELECTOR } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
 import { anticiposDeTercero } from '@/hooks/DocumentosPorPagar/anticipos';
 import { useRegistrosAnticipos } from '@/hooks/DocumentosPorPagar/useRegistrosAnticipos';
 import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 
-const PASOS_BASE = [
+const PASOS = [
   { value: 'general', label: 'General', sub: 'Sede, dependencia, centro de costo y concepto', campos: ['idSede', 'dependencia', 'cCosto', 'fecha', 'concepto'] },
   { value: 'cuenta', label: 'Cuenta y destino', sub: 'Desembolso, cheque y cuenta destino', campos: ['ctaDesembolso', 'noCheque', 'fechaPago'] },
   { value: 'tercero', label: 'Tercero', sub: 'Beneficiario y tercero contable', campos: ['idTercero', 'idTerceroContable'] },
   { value: 'observaciones', label: 'Observaciones', sub: 'Notas e información de control (opcional)', campos: [] },
 ];
-
-// Un anticipo es un CE más su detalle (gasto, valor neto e impuestos), en un paso propio antes
-// de Observaciones. El Total neto del detalle es el valor del anticipo.
-const PASO_DETALLE = {
-  value: 'detalle', label: 'Detalle', sub: 'Gasto, valor neto e impuestos del anticipo',
-  campos: ['det.cCosto', 'det.codGasto', 'det.idTercero', 'det.valorNeto'],
-};
-const PASOS_ANTICIPO = [...PASOS_BASE.slice(0, -1), PASO_DETALLE, PASOS_BASE[PASOS_BASE.length - 1]];
 
 // Campo de formulario: etiqueta arriba, control y, si hay, mensaje de error.
 function Campo({ id, label, span = 4, requerido = false, error, children }) {
@@ -72,12 +62,11 @@ function BotonBuscar({ label, onClick }) {
 // apertura arranca limpia. `onGuardar` recibe el formulario ya validado.
 // Con `comprobante` el mismo formulario abre en modo edición, precargado.
 // Con `tipo="anticipo"` es el formulario de "Nuevo anticipo" (pantalla Anticipos): mismos
-// pasos y campos, más el paso Detalle (DetalleAnticipoPaso). Con `comprobante` (el anticipo)
-// abre en modo edición.
+// pasos y campos (solo el encabezado; su detalle se agrega después desde "Ver detalle", como en
+// un comprobante). Con `comprobante` (el anticipo) abre en modo edición.
 export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, tipo = 'comprobante', onClose, onGuardar, onAviso }) {
   const edicion = !!comprobante;
   const anticipo = tipo === 'anticipo';
-  const PASOS = anticipo ? PASOS_ANTICIPO : PASOS_BASE;
 
   const [inicial] = useState(() => {
     if (anticipo) return comprobante ? formularioDesdeAnticipo(comprobante, hoy, hora) : formularioAnticipo(hoy, hora);
@@ -87,10 +76,9 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
   const [tab, setTab] = useState('general');
   const [intentado, setIntentado] = useState(false);
   const [saliendo, setSaliendo] = useState(false);
-  // Qué campo de tercero abrió el selector: 'tercero' | 'contable' | 'detalle' | null.
+  // Qué campo de tercero abrió el selector: 'tercero' | 'contable' | null.
   const [buscandoTercero, setBuscandoTercero] = useState(null);
   const [buscandoApertura, setBuscandoApertura] = useState(false);
-  // Qué centro de costo abrió el selector: 'general' | 'detalle' | false.
   const [buscandoCCosto, setBuscandoCCosto] = useState(false);
   const formRef = useRef(null);
 
@@ -99,7 +87,6 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
   const cuenta = datosCuenta(form.ctaDesembolso);
   const destino = datosCuenta(form.cntDestino);
   const centroCosto = AREAS_FUNCIONALES_CATALOGO.find((a) => a.id === form.cCosto.trim()) ?? null;
-  const centroCostoDetalle = anticipo ? AREAS_FUNCIONALES_CATALOGO.find((a) => a.id === form.detalle.cCosto.trim()) ?? null : null;
   // Saldo por aplicar de los anticipos del tercero (almacén compartido con Anticipos y Documentos por pagar).
   const registrosAnticipos = useRegistrosAnticipos();
   const saldoAnticipos = anticipo ? 0 : anticiposDeTercero(form.idTercero, registrosAnticipos).totales.saldo;
@@ -157,8 +144,6 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
     }
     // El paso al que se llega arranca limpio, sin avisos hasta que se intente avanzar.
     setIntentado(false);
-    // El detalle del anticipo toma del encabezado el tercero y el centro de costo que le falten.
-    if (PASOS[i].value === 'detalle') setForm(prepararDetalle);
     setTab(PASOS[i].value);
   }
 
@@ -487,14 +472,6 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
             {tab === 'general' && paso1}
             {tab === 'cuenta' && paso2}
             {tab === 'tercero' && paso3}
-            {tab === 'detalle' && (
-              <DetalleAnticipoPaso
-                detalle={form.detalle}
-                onChange={(fn) => setForm((f) => ({ ...f, detalle: fn(f.detalle) }))}
-                err={err}
-                onBuscar={(que) => (que === 'tercero' ? setBuscandoTercero('detalle') : setBuscandoCCosto('detalle'))}
-              />
-            )}
             {tab === 'observaciones' && paso4}
           </div>
 
@@ -513,10 +490,7 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
             catalogo={TERCEROS_SELECTOR}
             titulo={buscandoTercero === 'contable' ? 'Seleccionar tercero contable' : 'Seleccionar tercero'}
             onClose={() => setBuscandoTercero(null)}
-            onSelect={(id) => setForm((f) => {
-              if (buscandoTercero === 'detalle') return { ...f, detalle: aplicarTerceroDetalle(f.detalle, id) };
-              return buscandoTercero === 'contable' ? aplicarTerceroContable(f, id) : aplicarTercero(f, id);
-            })}
+            onSelect={(id) => setForm((f) => (buscandoTercero === 'contable' ? aplicarTerceroContable(f, id) : aplicarTercero(f, id)))}
           />
         )}
 
@@ -531,11 +505,9 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
           <AreaFuncionalPickerModal
             titulo="Seleccionar Centro de costo"
             nombre="centro de costo"
-            area={buscandoCCosto === 'detalle' ? centroCostoDetalle : centroCosto}
+            area={centroCosto}
             onClose={() => setBuscandoCCosto(false)}
-            onSelect={(a) => (buscandoCCosto === 'detalle'
-              ? setForm((f) => ({ ...f, detalle: { ...f.detalle, cCosto: a.id } }))
-              : set({ cCosto: a.id }))}
+            onSelect={(a) => set({ cCosto: a.id })}
           />
         )}
 

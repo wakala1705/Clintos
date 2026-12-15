@@ -9,14 +9,15 @@ import Badge from '@/Components/Badge/Badge';
 import DropdownMenu from '@/Components/DropdownMenu/DropdownMenu';
 import Tooltip from '@/Components/Tooltip/Tooltip';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
-import { ESTADO_LABEL, ESTADO_TONE, anticipoAnulable, anticipoEditable } from '@/hooks/ComprobantesEgreso/anticipos';
+import { ESTADO_LABEL, ESTADO_TONE, anticipoAnulable, anticipoEditable, itemsAnticipo } from '@/hooks/ComprobantesEgreso/anticipos';
 
 // Lista de anticipos (un CE por fila). El chevron despliega debajo los documentos por
 // pagar (DP) que aplicaron ese anticipo. Base de tabla (.ce-table, .ce-num…) en
 // ../shared/shared.css.
 // `onAccion(accion, anticipo)`: ver | imprimir | editar | anular. Clic / Enter en la fila, el ojo
 // y "Ver detalle" del menú abren el detalle (como en ComprobantesTable). "Ver aplicaciones" lo resuelve la
-// tabla (despliega la fila). Un anticipo aplicado o anulado no se edita ni se anula.
+// tabla (despliega la fila). Un anticipo aplicado no se edita ni se anula; uno anulado sale
+// de la lista (listarAnticipos no lo devuelve).
 export default function AnticiposTable({ anticipos, onAccion }) {
   const [abiertos, setAbiertos] = useState(() => new Set());
 
@@ -59,7 +60,6 @@ export default function AnticiposTable({ anticipos, onAccion }) {
           {anticipos.map((a) => {
             const abierto = abiertos.has(a.numero);
             const conAplicaciones = a.aplicaciones.length > 0;
-            const anulado = a.estado === 'anulado';
             const detalleId = `ant-aplicaciones-${a.numero}`;
             const items = [
               { id: 'ver', label: 'Ver detalle', icon: LuEye, onSelect: () => onAccion?.('ver', a) },
@@ -77,7 +77,7 @@ export default function AnticiposTable({ anticipos, onAccion }) {
             return (
               <Fragment key={a.numero}>
                 <tr
-                  className={[abierto && 'ant-row-open', anulado && 'ant-row-anulada'].filter(Boolean).join(' ') || undefined}
+                  className={abierto ? 'ant-row-open' : undefined}
                   tabIndex={0}
                   onClick={() => onAccion?.('ver', a)}
                   // preventDefault: si no, el Enter llega al botón Cerrar del modal (que toma el foco al abrir) y lo cierra.
@@ -101,7 +101,7 @@ export default function AnticiposTable({ anticipos, onAccion }) {
                     <div className="ce-cell-2">
                       <span className="ce-strong">{a.numero}</span>
                       <span className="ce-sub">
-                        {anulado ? `Anulado · ${formatFecha(a.fechaAnulacion)}` : conAplicaciones ? `${a.aplicaciones.length} ${a.aplicaciones.length === 1 ? 'aplicación' : 'aplicaciones'}` : 'Sin aplicaciones'}
+                        {itemsAnticipo(a).length === 0 ? 'Sin detalle' : conAplicaciones ? `${a.aplicaciones.length} ${a.aplicaciones.length === 1 ? 'aplicación' : 'aplicaciones'}` : 'Sin aplicaciones'}
                       </span>
                     </div>
                   </td>
@@ -117,9 +117,9 @@ export default function AnticiposTable({ anticipos, onAccion }) {
                   </td>
                   <td className="ce-num ant-col-anticipo">{formatMoneda(a.anticipo)}</td>
                   <td className="ce-num">{a.aplicadoTotal ? formatMoneda(a.aplicadoTotal) : <span className="ce-muted">—</span>}</td>
-                  <td className="ce-num ce-strong">{anulado ? <span className="ce-muted">—</span> : formatMoneda(a.pendiente)}</td>
+                  <td className="ce-num ce-strong">{formatMoneda(a.pendiente)}</td>
                   <td>
-                    <Badge tone={ESTADO_TONE[a.estado]} title={anulado ? `Motivo: ${a.motivoAnulacion}` : undefined}>{ESTADO_LABEL[a.estado]}</Badge>
+                    <Badge tone={ESTADO_TONE[a.estado]}>{ESTADO_LABEL[a.estado]}</Badge>
                   </td>
                   <td className="ant-td-acciones" onClick={(e) => e.stopPropagation()}>
                     <div className="ce-row-actions">

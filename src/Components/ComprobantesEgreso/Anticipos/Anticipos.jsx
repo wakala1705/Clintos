@@ -11,9 +11,13 @@ import AnticiposTable from '../AnticiposTable/AnticiposTable';
 import NuevoComprobanteModal from '../NuevoComprobanteModal/NuevoComprobanteModal';
 import AnularAnticipoModal from '../AnularAnticipoModal/AnularAnticipoModal';
 import AnticipoDetalleModal from '../AnticipoDetalleModal/AnticipoDetalleModal';
+import ItemAnticipoModal from '../ItemAnticipoModal/ItemAnticipoModal';
+import ConfirmarEliminarDetalleModal from '../ConfirmarEliminarDetalleModal/ConfirmarEliminarDetalleModal';
+import ConfirmarDescartarCambiosModal from '../ConfirmarDescartarCambiosModal/ConfirmarDescartarCambiosModal';
 import {
-  ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, actualizarAnticipo, anticipoAnulable, anticipoEditable, anularAnticipo, construirAnticipo,
-  contarPorEstado, filtrarAnticipos, listarAnticipos, siguienteNumeroAnticipo,
+  ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, actualizarEncabezadoAnticipo, agregarItemAnticipo, anticipoAnulable, anticipoEditable,
+  anularAnticipo, construirAnticipo, contarPorEstado, eliminarItemAnticipo, filtrarAnticipos, formularioDesdeItemAnticipo,
+  itemsAnticipo, listarAnticipos, nuevoItemAnticipo, reemplazarAnticipo, reemplazarItemAnticipo, siguienteNumeroAnticipo,
 } from '@/hooks/ComprobantesEgreso/anticipos';
 import { hoyISO } from '@/hooks/DocumentosPorPagar/formato';
 import { actualizarRegistrosAnticipos, useRegistrosAnticipos } from '@/hooks/DocumentosPorPagar/useRegistrosAnticipos';
@@ -31,20 +35,32 @@ export default function Anticipos({ seccion }) {
   const [hoy] = useState(hoyISO);
   const [horaNuevo, setHoraNuevo] = useState('');
   const [nuevoAbierto, setNuevoAbierto] = useState(false);
-  // Registros (anticipos y sus aplicaciones): arrancan con los de ejemplo; crear y editar
-  // los reemplazan en memoria (sin backend), nunca mutan los de ejemplo.
+  // Registros (anticipos y sus aplicaciones): arrancan con los de ejemplo; crear, guardar el
+  // detalle, editar y anular los reemplazan (sin backend), nunca mutan los de ejemplo.
   const registros = useRegistrosAnticipos();
   const setRegistros = actualizarRegistrosAnticipos;
   // Anticipo abierto en el formulario en modo edición (null = ninguno).
   const [editando, setEditando] = useState(null);
   // Anticipo pendiente de confirmar su anulación (null = ninguno).
   const [anulando, setAnulando] = useState(null);
-  // Número del anticipo abierto en "Ver detalle" (null = cerrado). Se guarda el número y no
-  // la fila, para que el modal muestre la versión vigente tras editar o anular desde él.
-  const [detalleId, setDetalleId] = useState(null);
+  // Borrador del anticipo abierto en "Ver detalle" (null = cerrado), como el de un comprobante
+  // de egreso: agregar, editar o eliminar ítems y editar el encabezado cambian el borrador, y
+  // pasan a los registros solo al pulsar Guardar; cerrar con cambios pide confirmación.
+  const [borrador, setBorrador] = useState(null);
+  const [confirmarCierre, setConfirmarCierre] = useState(false);
+  // Formulario de ítem abierto: { item|null, numeroItem, inicial } | null.
+  const [formItem, setFormItem] = useState(null);
+  // Ítem pendiente de confirmar su eliminación (fila del detalle) | null.
+  const [eliminarItem, setEliminarItem] = useState(null);
 
   const todos = useMemo(() => listarAnticipos(registros), [registros]);
-  const enDetalle = todos.find((a) => a.numero === detalleId) ?? null;
+  const guardado = (numero) => registros.find((r) => r.trns === 'CE' && r.numero === numero) ?? null;
+  const borradorSucio = borrador !== null && borrador !== guardado(borrador.numero);
+  // Fila del modal: la del borrador (con aplicaciones y saldo calculados sobre él).
+  const enDetalle = useMemo(
+    () => (borrador ? listarAnticipos(reemplazarAnticipo(registros, borrador)).find((a) => a.numero === borrador.numero) ?? null : null),
+    [borrador, registros],
+  );
   const counts = useMemo(() => contarPorEstado(filtrarAnticipos(todos, filtros, 'estado')), [todos, filtros]);
   const anticipos = useMemo(() => filtrarAnticipos(todos, filtros), [todos, filtros]);
 
@@ -67,29 +83,58 @@ export default function Anticipos({ seccion }) {
     setNuevoAbierto(true);
   }
 
-  // Guarda el anticipo y lo deja primero en la lista (sin filtros, primera página).
+  function abrirDetalle(numero) {
+    setBorrador(guardado(numero));
+  }
+  // Cerrar con cambios pide confirmación; sin cambios cierra directo.
+  function cerrarDetalle() {
+    if (borradorSucio) setConfirmarCierre(true);
+    else setBorrador(null);
+  }
+  function descartarBorrador() {
+    toast(`Cambios del anticipo ${borrador?.numero} descartados.`);
+    setConfirmarCierre(false);
+    setBorrador(null);
+  }
+  function guardarBorrador() {
+    const b = borrador;
+    if (!b) return;
+    setRegistros((rs) => reemplazarAnticipo(rs, b));
+    toast(`Anticipo ${b.numero} guardado.`);
+    setBorrador(null);
+  }
+  // Aplica un cambio al borrador (detalle abierto en ese anticipo) o directo a los registros.
+  function aplicar(numero, cambiar) {
+    if (borrador?.numero === numero) setBorrador(cambiar(borrador));
+    else setRegistros((rs) => rs.map((r) => (r.trns === 'CE' && r.numero === numero ? cambiar(r) : r)));
+  }
+
+  // Guarda el encabezado y abre su detalle para agregarle los ítems (nace sin detalle, valor 0),
+  // primero en la lista (sin filtros, primera página).
   function handleGuardarNuevo(form) {
     const nuevo = construirAnticipo(form, siguienteNumeroAnticipo(registros));
     setRegistros((rs) => [...rs, nuevo]);
     setFiltros(FILTROS_INICIALES);
     setPage(1);
     setNuevoAbierto(false);
-    toast(`Anticipo ${nuevo.numero} guardado.`);
+    setBorrador(nuevo);
+    toast(`Anticipo ${nuevo.numero} guardado. Agrégale su detalle.`);
   }
 
-  // Guarda los cambios en el mismo lugar de la lista (mismo número; filtros y página se conservan).
+  // Guarda el encabezado editado (mismo número, detalle y valor; filtros y página se conservan).
   // `editando?.`: con el React Compiler, leer una propiedad de un estado que puede ser null
   // sin optional chaining rompe el render (ver ComprobantesEgreso, mismo caso).
   function handleGuardarEdicion(form) {
     const numero = editando?.numero;
     if (!numero) return;
-    setRegistros((rs) => actualizarAnticipo(rs, numero, form));
+    aplicar(numero, (r) => actualizarEncabezadoAnticipo(r, form));
     setEditando(null);
     toast(`Anticipo ${numero} actualizado.`);
   }
 
-  // Marca el anticipo como anulado (queda en la lista, con su motivo). `anulando?.`: mismo
-  // caso del React Compiler que handleGuardarEdicion.
+  // Marca el anticipo como anulado: el registro queda (con su motivo) pero sale de la tabla.
+  // Solo se anula desde el menú ⋯ de la fila, nunca desde el detalle. `anulando?.`: mismo caso
+  // del React Compiler que handleGuardarEdicion.
   function handleAnular(motivo) {
     const numero = anulando?.numero;
     if (!numero) return;
@@ -98,10 +143,40 @@ export default function Anticipos({ seccion }) {
     toast(`Anticipo ${numero} anulado.`);
   }
 
-  // Imprimir aún no tiene pantalla: solo avisa (sin backend).
-  function handleAccion(accion, a) {
+  // Guarda el ítem en el borrador (el valor del anticipo se recalcula solo).
+  function guardarItem(form) {
+    const it = formItem;
+    if (!it || !borrador) return;
+    setBorrador(it.item ? reemplazarItemAnticipo(borrador, it.item, form) : agregarItemAnticipo(borrador, form));
+    setFormItem(null);
+    toast(`Ítem ${it.item ?? it.numeroItem} ${it.item ? 'actualizado' : 'agregado'} en el anticipo ${borrador.numero}.`);
+  }
+  function confirmarEliminarItem() {
+    const fila = eliminarItem;
+    if (!fila || !borrador) return;
+    setBorrador(eliminarItemAnticipo(borrador, fila.item));
+    setEliminarItem(null);
+    toast(`Ítem ${fila.item} eliminado del anticipo ${borrador.numero}.`);
+  }
+
+  // Imprimir aún no tiene pantalla: solo avisa (sin backend). `detalle` = { fila } en las
+  // acciones por fila del detalle.
+  function handleAccion(accion, a, detalle) {
     if (accion === 'ver') {
-      setDetalleId(a.numero);
+      abrirDetalle(a.numero);
+      return;
+    }
+    if (accion === 'nuevoDetalle' || accion === 'editarDetalle' || accion === 'eliminarDetalle') {
+      if (!borrador || !anticipoEditable(a)) return;
+      const items = itemsAnticipo(borrador);
+      if (accion === 'nuevoDetalle') {
+        setFormItem({ item: null, numeroItem: items.length + 1, inicial: nuevoItemAnticipo(borrador) });
+        return;
+      }
+      const it = items.find((x) => x.item === detalle?.fila?.item);
+      if (!it) return;
+      if (accion === 'editarDetalle') setFormItem({ item: it.item, numeroItem: it.item, inicial: formularioDesdeItemAnticipo(it) });
+      else setEliminarItem(detalle.fila);
       return;
     }
     if (accion === 'anular') {
@@ -176,8 +251,42 @@ export default function Anticipos({ seccion }) {
       </div>
 
       {enDetalle && (
-        <AnticipoDetalleModal key={enDetalle.numero} anticipo={enDetalle} onClose={() => setDetalleId(null)} onAccion={handleAccion} />
+        <AnticipoDetalleModal
+          key={enDetalle.numero}
+          anticipo={enDetalle}
+          sucio={borradorSucio}
+          onGuardar={guardarBorrador}
+          onClose={cerrarDetalle}
+          onAccion={handleAccion}
+        />
       )}
+
+      {formItem && borrador && (
+        <ItemAnticipoModal
+          key={`${borrador.numero}-${formItem.item ?? 'nuevo'}`}
+          anticipo={borrador}
+          item={formItem.item}
+          numeroItem={formItem.numeroItem}
+          inicial={formItem.inicial}
+          onGuardar={guardarItem}
+          onClose={() => setFormItem(null)}
+        />
+      )}
+
+      <ConfirmarEliminarDetalleModal
+        tipo="anticipo"
+        comprobante={eliminarItem ? borrador : null}
+        fila={eliminarItem}
+        onConfirm={confirmarEliminarItem}
+        onClose={() => setEliminarItem(null)}
+      />
+
+      <ConfirmarDescartarCambiosModal
+        tipo="anticipo"
+        comprobante={confirmarCierre ? borrador : null}
+        onDescartar={descartarBorrador}
+        onSeguir={() => setConfirmarCierre(false)}
+      />
 
       {nuevoAbierto && (
         <NuevoComprobanteModal

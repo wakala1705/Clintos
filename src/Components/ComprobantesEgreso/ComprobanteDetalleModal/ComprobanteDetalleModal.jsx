@@ -47,14 +47,13 @@ export default function ComprobanteDetalleModal({ comprobante, onClose, onGuarda
             onEliminarDetalle={(c, detalle) => onAccion?.('eliminarDetalle', c, detalle)}
           />
         </div>
-        {/* Imprimir a la izquierda, separado de las acciones que cambian el comprobante. */}
-        <div className="modal-footer ce-detalle-modal-footer">
+        {/* Todas las acciones juntas a la derecha (.modal-footer ya alinea a flex-end), en el
+            orden del flujo: Imprimir (no cambia nada) · Editar · Guardar · Contabilizar. */}
+        <div className="modal-footer">
           <Button variant="secondary-accent" icon={LuPrinter} onClick={() => onAccion?.('imprimir', comprobante)}>Imprimir</Button>
-          <div className="ce-detalle-modal-acciones">
-            <Button variant="secondary-accent" icon={LuPencil} disabled={sinCambios} title={motivoSinCambios(comprobante)} onClick={() => onAccion?.('editar', comprobante)}>Editar</Button>
-            <Button variant="secondary-accent" icon={LuSave} disabled={!sucio} title={sucio ? undefined : 'No hay cambios por guardar'} onClick={() => onGuardar?.(comprobante)}>Guardar</Button>
-            <Button variant="secondary-accent" icon={LuBookCheck} disabled={!!motivoNoContabilizable(comprobante)} title={motivoNoContabilizable(comprobante)} onClick={() => onAccion?.('contabilizar', comprobante)}>Contabilizar</Button>
-          </div>
+          <Button variant="secondary-accent" icon={LuPencil} disabled={sinCambios} title={motivoSinCambios(comprobante)} onClick={() => onAccion?.('editar', comprobante)}>Editar</Button>
+          <Button variant="secondary-accent" icon={LuSave} disabled={!sucio} title={sucio ? undefined : 'No hay cambios por guardar'} onClick={() => onGuardar?.(comprobante)}>Guardar</Button>
+          <Button variant="secondary-accent" icon={LuBookCheck} disabled={!!motivoNoContabilizable(comprobante)} title={motivoNoContabilizable(comprobante)} onClick={() => onAccion?.('contabilizar', comprobante)}>Contabilizar</Button>
         </div>
       </div>
     </div>
