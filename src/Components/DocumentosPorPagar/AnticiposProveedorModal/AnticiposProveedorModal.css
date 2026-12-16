@@ -1,7 +1,7 @@
 /* .modal-overlay / .modal-card / .modal-footer, .dpp-table*, .dpp-empty y
    .dpp-totales / .dpp-total-cell vienen de ../shared/shared.css. */
 /* Por encima del formulario de nuevo documento (+1), debajo del aviso (+3). */
-.anp-overlay{z-index:calc(var(--z-modal) + 1);}
+.modal-overlay.anp-overlay{z-index:calc(var(--z-modal) + 1);}
 .modal-card.anp-modal{width:1120px;height:min(660px,calc(100vh - 48px));}
 
 .anp-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:16px 24px;}

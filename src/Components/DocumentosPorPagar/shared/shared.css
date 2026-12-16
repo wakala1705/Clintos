@@ -114,7 +114,7 @@ label.fp-section-title{display:block;}
 
 /* ---------- Diálogo de confirmación (ConfirmarEliminarItemModal, ContabilizarDocumentoModal) ---------- */
 /* Por encima del modal de detalle y del de ítem (+1), debajo del aviso. */
-.dpp-confirm-overlay{z-index:calc(var(--z-modal) + 2);}
+.modal-overlay.dpp-confirm-overlay{z-index:calc(var(--z-modal) + 2);}
 .modal-card.dpp-confirm-modal{width:440px;}
 .dpp-confirm-msg{
   margin:0;padding:20px 24px;

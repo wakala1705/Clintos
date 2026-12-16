@@ -1,5 +1,5 @@
 /* .modal-overlay / .modal-card vienen de ../shared/shared.css. Encima del formulario del comprobante (+2). */
-.ac-overlay{z-index:calc(var(--z-modal) + 2);}
+.modal-overlay.ac-overlay{z-index:calc(var(--z-modal) + 2);}
 .modal-card.ac-modal{width:860px;max-width:calc(100vw - 48px);height:min(640px,85vh);max-height:85vh;display:flex;flex-direction:column;}
 
 .ac-filtros{display:flex;align-items:flex-end;flex-wrap:wrap;gap:16px;padding:12px 24px;background:var(--bg);border-bottom:1px solid var(--border);}
