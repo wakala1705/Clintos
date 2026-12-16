@@ -7,4 +7,13 @@
 .dpp-detalle-banda-accion{margin-left:auto;}
 .dpp-detalle-valor{font-size:var(--fs-base);font-weight:var(--fw-medium);color:var(--ink-900);}
 
+/* Ocupa una línea propia; texto libre: respeta saltos de línea y se corta a 2 líneas
+   (el texto completo queda en el title) para no comerse el alto del panel de ítems. */
+.dpp-detalle-observaciones{flex-basis:100%;}
+.dpp-detalle-observaciones .dpp-detalle-valor{
+  font-weight:var(--fw-regular);color:var(--ink-700);
+  white-space:pre-line;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;
+}
+
 .dpp-detalle-panel{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;}

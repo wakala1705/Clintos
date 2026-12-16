@@ -125,12 +125,14 @@ export default function CatalogoDocumentos({ seccion }) {
     setConfirmarCierre(false);
     setBorrador(null);
   }
+  // Guardar no cierra el modal: lo guardado pasa a ser la nueva base (sin cambios pendientes),
+  // así se puede seguir agregando detalle, imprimir o contabilizar sin volver a abrirlo.
   function guardarBorrador() {
     const { numero, items } = borrador;
     setEditados((m) => ({ ...m, [numero]: borrador }));
     setItemsPorDoc((m) => ({ ...m, [numero]: items }));
     toast(`Documento ${numero} guardado como borrador.`);
-    setBorrador(null);
+    setBorradorBase(borrador);
   }
   // Contabilizar pide confirmación primero: el cambio de estado es definitivo.
   function pedirContabilizar(d) {

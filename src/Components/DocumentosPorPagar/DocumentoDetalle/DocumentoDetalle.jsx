@@ -62,6 +62,13 @@ export default function DocumentoDetalle({ documento, itemsConPanel = false, con
           <Badge tone="info" dot>Con documento equivalente de factura</Badge>
         )}
         {bandaAccion && <div className="dpp-detalle-banda-accion">{bandaAccion}</div>}
+        {/* Paso 3 del wizard (opcional): en su propia línea, solo si se escribió algo. */}
+        {documento.observaciones && (
+          <div className="dpp-detalle-dato dpp-detalle-observaciones">
+            <span className="dpp-detalle-label">Observaciones</span>
+            <span className="dpp-detalle-valor" title={documento.observaciones}>{documento.observaciones}</span>
+          </div>
+        )}
       </div>
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} ariaLabel="Detalle del documento" />
