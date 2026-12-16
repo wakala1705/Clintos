@@ -61,7 +61,8 @@ export default function PagosCuentasPorPagar({ seccion }) {
   const [pageSize, setPageSize] = useState(10);
   const [seleccionadoId, setSeleccionadoId] = useState(null);
   // Borrador del comprobante abierto en el modal de detalle (null = cerrado): sus cambios (nuevo,
-  // editar, eliminar ítems) solo pasan a `editados` al pulsar Guardar; cerrar los descarta.
+  // editar, eliminar ítems) solo pasan a `editados` al pulsar Guardar (que no cierra el modal);
+  // cerrar con cambios sin guardar pide confirmación y los descarta.
   const [borrador, setBorrador] = useState(null);
   const modo = useVistaModo();
   const splitRatio = useSplitRatio();
@@ -126,10 +127,11 @@ export default function PagosCuentasPorPagar({ seccion }) {
     setConfirmarCierre(false);
     setBorrador(null);
   }
+  // Guardar no cierra el detalle (como en Anticipos y Documentos por pagar): el borrador pasa a
+  // ser lo guardado, así deja de estar "sucio" y se puede seguir agregando detalle o contabilizar.
   function guardarBorrador() {
     setEditados((e) => ({ ...e, [borrador.numero]: borrador }));
     toast(`Comprobante ${borrador.numero} guardado.`);
-    setBorrador(null);
   }
 
   // En lista, seleccionar = abrir el detalle en un modal; en dividida, mostrarlo abajo.
