@@ -16,8 +16,9 @@ import { ESTADO_LABEL, ESTADO_TONE, anticipoAnulable, anticipoEditable, itemsAnt
 // ../shared/shared.css.
 // `onAccion(accion, anticipo)`: ver | imprimir | editar | anular. Clic / Enter en la fila, el ojo
 // y "Ver detalle" del menú abren el detalle (como en ComprobantesTable). "Ver aplicaciones" lo resuelve la
-// tabla (despliega la fila). Un anticipo aplicado no se edita ni se anula; uno anulado sale
-// de la lista (listarAnticipos no lo devuelve).
+// tabla (despliega la fila). Estado = activo / contabilizado, como un comprobante. Un anticipo
+// contabilizado o ya aplicado no se edita; uno aplicado tampoco se anula; uno anulado sale de
+// la lista (listarAnticipos no lo devuelve).
 export default function AnticiposTable({ anticipos, onAccion }) {
   const [abiertos, setAbiertos] = useState(() => new Set());
 

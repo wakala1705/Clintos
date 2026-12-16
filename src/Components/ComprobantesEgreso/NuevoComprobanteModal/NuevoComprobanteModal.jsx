@@ -21,7 +21,7 @@ import {
 import { etiquetaTransaccion, transaccionDeApertura } from '@/hooks/ComprobantesEgreso/aperturasCaja';
 import { ESTADO_LABEL } from '@/hooks/ComprobantesEgreso/mockComprobantes';
 import {
-  ESTADO_LABEL as ESTADO_ANTICIPO_LABEL, formularioAnticipo, formularioDesdeAnticipo, validarAnticipo,
+  CONCEPTO_ANTICIPO_OPTIONS, formularioAnticipo, formularioDesdeAnticipo, validarAnticipo,
 } from '@/hooks/ComprobantesEgreso/anticipos';
 import { TERCEROS_SELECTOR } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
 import { anticiposDeTercero } from '@/hooks/DocumentosPorPagar/anticipos';
@@ -107,9 +107,11 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   // Un concepto guardado que no está en el catálogo (p. ej. los anticipos de ejemplo) se
   // ofrece igual, para no perderlo al editar.
-  const conceptoOptions = anticipo && inicial.concepto && !CONCEPTO_OPTIONS.some((o) => o.value === inicial.concepto)
-    ? [{ value: inicial.concepto, label: inicial.concepto }, ...CONCEPTO_OPTIONS]
-    : CONCEPTO_OPTIONS;
+  // Un anticipo solo ofrece conceptos de anticipo.
+  const catalogoConceptos = anticipo ? CONCEPTO_ANTICIPO_OPTIONS : CONCEPTO_OPTIONS;
+  const conceptoOptions = anticipo && inicial.concepto && !catalogoConceptos.some((o) => o.value === inicial.concepto)
+    ? [{ value: inicial.concepto, label: inicial.concepto }, ...catalogoConceptos]
+    : catalogoConceptos;
 
   function pedirCerrar() {
     if (guardando) return;
@@ -406,7 +408,7 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
         )}
 
         <Campo id="cf-estado" label="Estado" span={4}>
-          <input id="cf-estado" className="cf-input" value={anticipo ? ESTADO_ANTICIPO_LABEL[comprobante?.estado ?? 'sin-aplicar'] : ESTADO_LABEL[comprobante?.estado ?? 'activo']} readOnly />
+          <input id="cf-estado" className="cf-input" value={ESTADO_LABEL[comprobante?.estado ?? 'activo']} readOnly />
         </Campo>
       </div>
     </section>

@@ -20,6 +20,8 @@ import { formatMoneda } from './formato.js';
  * @property {string} [docPorPagar] En un DP: número del documento por pagar (de esta app)
  *                               que lo generó al aplicar el anticipo. Los de ejemplo no lo traen.
  * @property {boolean} [anulado] En un CE: anticipo anulado (ya no se puede aplicar).
+ * @property {'activo' | 'contabilizado'} [estado] En un CE: como un comprobante de egreso;
+ *                               nace activo y al contabilizarse ya no admite cambios.
  */
 
 /**
@@ -31,8 +33,8 @@ import { formatMoneda } from './formato.js';
 const DMC = ['900123456', 'DISTRIBUIDORA MEDICA DEL CARIBE S.A.S.'];
 const LAB = ['901234567', 'LABORATORIOS ANDINOS S.A.S.'];
 const MANT = ['900334455', 'MANTENIMIENTO BIOMEDICO INTEGRAL S.A.S.'];
-const ce = ([idTercero, razonSocial], numero, fecha, concepto, anticipo) => ({
-  trns: 'CE', numero, fecha, idTercero, razonSocial, concepto, anticipo, aplicado: 0,
+const ce = ([idTercero, razonSocial], numero, fecha, concepto, anticipo, estado = 'contabilizado') => ({
+  trns: 'CE', numero, fecha, idTercero, razonSocial, concepto, anticipo, aplicado: 0, estado,
 });
 const dp = ([idTercero, razonSocial], numero, fecha, concepto, aplicado, anticipoRef) => ({
   trns: 'DP', numero, fecha, idTercero, razonSocial, concepto, anticipo: 0, aplicado, anticipoRef,
@@ -40,7 +42,7 @@ const dp = ([idTercero, razonSocial], numero, fecha, concepto, aplicado, anticip
 
 // Ejemplos: Distribuidora Médica tiene dos anticipos con pendiente (4.500.000 y
 // 2.449.999,50); Laboratorios Andinos, uno ya aplicado por completo; Mantenimiento
-// Biomédico, uno sin aplicar (3.200.000).
+// Biomédico, uno sin aplicar (3.200.000), el único aún activo (sin contabilizar).
 /** @type {RegistroAnticipo[]} */
 export const REGISTROS_ANTICIPOS = [
   ce(DMC, '0100000412', '2026-09-15', 'Anticipo compra de insumos médicos', 12000000),
@@ -49,7 +51,7 @@ export const REGISTROS_ANTICIPOS = [
   dp(DMC, '0100000203', '2026-11-20', 'Aplicación factura FV-9034', 2350000.5, '0100000457'),
   ce(LAB, '0100000430', '2026-10-10', 'Anticipo reactivos de laboratorio', 6500000),
   dp(LAB, '0100000197', '2026-10-28', 'Aplicación factura LA-2210', 6500000, '0100000430'),
-  ce(MANT, '0100000461', '2026-11-12', 'Anticipo mantenimiento preventivo equipos', 3200000),
+  ce(MANT, '0100000461', '2026-11-12', 'Anticipo mantenimiento preventivo equipos', 3200000, 'activo'),
 ];
 
 /**

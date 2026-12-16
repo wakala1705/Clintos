@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { LuFileText, LuPencil, LuPlus, LuPrinter, LuSave } from 'react-icons/lu';
+import { LuBookCheck, LuFileText, LuPencil, LuPlus, LuPrinter, LuSave } from 'react-icons/lu';
 import './AnticipoDetalleModal.css';
 // Mismo modal que "Ver detalle" de un comprobante de egreso: banda de datos, pestañas, grilla
 // y franja de totales con las clases de esos componentes (.ce-detalle-*, .ce-totales).
@@ -15,7 +15,7 @@ import Tabs from '@/Components/Tabs/Tabs';
 import DetalleGrid from '../DetalleGrid/DetalleGrid';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import {
-  ESTADO_LABEL, ESTADO_TONE, anticipoEditable, detalleAnticipo,
+  ESTADO_LABEL, ESTADO_TONE, detalleAnticipo, motivoNoContabilizableAnticipo, motivoNoEditableAnticipo,
 } from '@/hooks/ComprobantesEgreso/anticipos';
 
 const COL_DETALLE = [
@@ -49,15 +49,15 @@ const TOTALES = [
   { key: 'pendiente', label: 'Pendiente por aplicar', destacado: true },
 ];
 
-const MOTIVO_NO_EDITABLE = 'El anticipo ya tiene aplicaciones';
-
 // "Ver detalle" de un anticipo (clic en la fila, ojo o menú ⋯ de AnticiposTable): se comporta
-// como el detalle de un comprobante de egreso (ComprobanteDetalleModal). `anticipo` es la fila
-// del borrador abierto (con sus cambios sin guardar), así que agregar, editar o eliminar ítems,
-// o editar el encabezado desde aquí se ve al instante. Los ítems se agregan con
-// "Agregar detalle" y se editan/eliminan por fila; pasan al anticipo al pulsar Guardar (`sucio`
-// = hay cambios). Anular no se ofrece aquí (solo en el menú ⋯ de la fila).
-// `onAccion(accion, anticipo, detalle?)`: imprimir | editar |
+// como el detalle de un comprobante de egreso (ComprobanteDetalleModal), con sus mismos dos
+// estados (activo / contabilizado). `anticipo` es la fila del borrador abierto (con sus cambios
+// sin guardar), así que agregar, editar o eliminar ítems, o editar el encabezado desde aquí se
+// ve al instante. Los ítems se agregan con "Agregar detalle" y se editan/eliminan por fila;
+// pasan al anticipo al pulsar Guardar (`sucio` = hay cambios), que no cierra el modal.
+// Contabilizar (definitivo) pide confirmación al padre. Anular no se ofrece aquí (solo en el
+// menú ⋯ de la fila).
+// `onAccion(accion, anticipo, detalle?)`: imprimir | editar | contabilizar |
 // nuevoDetalle | editarDetalle | eliminarDetalle (`detalle` = { fila }).
 // El padre lo monta con `key={anticipo.numero}` para que la pestaña vuelva a la primera.
 export default function AnticipoDetalleModal({ anticipo, onClose, onAccion, onGuardar, sucio = false }) {
@@ -73,7 +73,9 @@ export default function AnticipoDetalleModal({ anticipo, onClose, onAccion, onGu
   }, [onClose]);
 
   const { detalle, aplicaciones, totales } = detalleAnticipo(anticipo);
-  const editable = anticipoEditable(anticipo);
+  const motivoNoEditable = motivoNoEditableAnticipo(anticipo);
+  const editable = !motivoNoEditable;
+  const motivoNoContabilizable = motivoNoContabilizableAnticipo(anticipo);
   const tabs = [
     { value: 'detalle', label: 'Detalle del anticipo', count: detalle.length },
     { value: 'aplicaciones', label: 'Aplicaciones', count: aplicaciones.length },
@@ -83,7 +85,7 @@ export default function AnticipoDetalleModal({ anticipo, onClose, onAccion, onGu
     onEditar: (fila) => onAccion('editarDetalle', anticipo, { fila }),
     onEliminar: (fila) => onAccion('eliminarDetalle', anticipo, { fila }),
     disabled: !editable,
-    disabledTitle: editable ? undefined : MOTIVO_NO_EDITABLE,
+    disabledTitle: motivoNoEditable,
   };
   const datos = [
     ['Razón social', anticipo.razonSocial],
@@ -119,7 +121,7 @@ export default function AnticipoDetalleModal({ anticipo, onClose, onAccion, onGu
               size="sm"
               icon={LuPlus}
               disabled={!editable}
-              title={editable ? undefined : MOTIVO_NO_EDITABLE}
+              title={motivoNoEditable}
               onClick={() => onAccion('nuevoDetalle', anticipo)}
             >
               Agregar detalle
@@ -146,12 +148,13 @@ export default function AnticipoDetalleModal({ anticipo, onClose, onAccion, onGu
             ))}
           </dl>
         </div>
-        {/* Todas las acciones juntas a la derecha (.modal-footer ya alinea a flex-end). Anular no
-            se ofrece aquí; sigue disponible desde el menú ⋯ de la fila en AnticiposTable. */}
+        {/* Mismo pie que el comprobante de egreso, en el orden del flujo: Imprimir · Editar ·
+            Guardar · Contabilizar. Anular no se ofrece aquí; sigue en el menú ⋯ de la fila. */}
         <div className="modal-footer">
           <Button variant="secondary-accent" icon={LuPrinter} onClick={() => onAccion('imprimir', anticipo)}>Imprimir</Button>
-          <Button variant="secondary-accent" icon={LuPencil} disabled={!editable} title={editable ? undefined : MOTIVO_NO_EDITABLE} onClick={() => onAccion('editar', anticipo)}>Editar</Button>
+          <Button variant="secondary-accent" icon={LuPencil} disabled={!editable} title={motivoNoEditable} onClick={() => onAccion('editar', anticipo)}>Editar</Button>
           <Button variant="secondary-accent" icon={LuSave} disabled={!sucio} title={sucio ? undefined : 'No hay cambios por guardar'} onClick={() => onGuardar?.(anticipo)}>Guardar</Button>
+          <Button variant="secondary-accent" icon={LuBookCheck} disabled={!!motivoNoContabilizable} title={motivoNoContabilizable} onClick={() => onAccion('contabilizar', anticipo)}>Contabilizar</Button>
         </div>
       </div>
     </div>

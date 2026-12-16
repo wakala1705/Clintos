@@ -9,14 +9,28 @@ import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import { cantidadDetalles } from '@/hooks/ComprobantesEgreso/estados';
 import { ESTADO_LABEL, ESTADO_TONE } from '@/hooks/ComprobantesEgreso/mockComprobantes';
 import { calcularTotales } from '@/hooks/ComprobantesEgreso/totales';
+import { itemsAnticipo } from '@/hooks/ComprobantesEgreso/anticipos';
 import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
+
+// Qué cambia según el documento: nombre, cantidad de ítems y el valor que se muestra.
+const TIPOS = {
+  comprobante: {
+    nombre: 'comprobante', titulo: 'Comprobante', etiquetaTotal: 'Total egreso',
+    detalles: cantidadDetalles, total: (c) => calcularTotales(c).egreso,
+  },
+  anticipo: {
+    nombre: 'anticipo', titulo: 'Anticipo', etiquetaTotal: 'Valor del anticipo',
+    detalles: (a) => itemsAnticipo(a).length, total: (a) => a.anticipo,
+  },
+};
 
 // Confirmación antes de contabilizar un comprobante activo (mismo diálogo que
 // ContabilizarDocumentoModal de Documentos por pagar): el cambio de estado es definitivo,
 // después solo se puede imprimir. Se monta por encima del modal de detalle: Escape cierra
 // solo este diálogo. `comprobante` null = cerrado. `sucio`: hay cambios sin guardar, que
-// se contabilizan igual (se avisa). Clases .ce-confirm-* en ../shared/shared.css.
-export default function ConfirmarContabilizarModal({ comprobante, sucio = false, onConfirm, onClose }) {
+// se contabilizan igual (se avisa). `tipo="anticipo"`: el mismo diálogo para un anticipo
+// (`comprobante` = su registro). Clases .ce-confirm-* en ../shared/shared.css.
+export default function ConfirmarContabilizarModal({ comprobante, sucio = false, onConfirm, onClose, tipo = 'comprobante' }) {
   const abierto = Boolean(comprobante);
 
   useEffect(() => {
@@ -33,8 +47,9 @@ export default function ConfirmarContabilizarModal({ comprobante, sucio = false,
 
   if (!abierto) return null;
 
-  const { egreso } = calcularTotales(comprobante);
-  const nDetalles = cantidadDetalles(comprobante);
+  const t = TIPOS[tipo] ?? TIPOS.comprobante;
+  const total = t.total(comprobante);
+  const nDetalles = t.detalles(comprobante);
 
   return (
     <div className="modal-overlay ce-confirm-overlay" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -42,9 +57,9 @@ export default function ConfirmarContabilizarModal({ comprobante, sucio = false,
         <ModalHeader
           icon={LuBookCheck}
           tone="warning"
-          title="Contabilizar comprobante"
+          title={`Contabilizar ${t.nombre}`}
           titleId="ccc-title"
-          subtitle={`Comprobante ${comprobante.numero}`}
+          subtitle={`${t.titulo} ${comprobante.numero}`}
           onClose={onClose}
           closeLabel="Cancelar"
         />
@@ -57,14 +72,14 @@ export default function ConfirmarContabilizarModal({ comprobante, sucio = false,
           </div>
 
           <p className="ce-confirm-msg ccc-msg" id="ccc-msg">
-            Una vez contabilizado, el comprobante <strong>ya no podrá modificarse</strong>: no podrás
+            Una vez contabilizado, el {t.nombre} <strong>ya no podrá modificarse</strong>: no podrás
             editar sus datos ni agregar, editar o eliminar detalles. Solo podrás imprimirlo.
           </p>
 
           <dl className="ccc-resumen">
             <div><dt>Razón social</dt><dd>{comprobante.razonSocial}</dd></div>
             <div><dt>Detalles</dt><dd>{nDetalles} {nDetalles === 1 ? 'ítem' : 'ítems'}</dd></div>
-            <div><dt>Total egreso</dt><dd className="ccc-total">{formatMoneda(egreso)}</dd></div>
+            <div><dt>{t.etiquetaTotal}</dt><dd className="ccc-total">{formatMoneda(total)}</dd></div>
           </dl>
 
           {sucio && (

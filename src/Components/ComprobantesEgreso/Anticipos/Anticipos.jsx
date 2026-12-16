@@ -15,9 +15,11 @@ import AnticipoDetalleModal from '../AnticipoDetalleModal/AnticipoDetalleModal';
 import ItemAnticipoModal from '../ItemAnticipoModal/ItemAnticipoModal';
 import ConfirmarEliminarDetalleModal from '../ConfirmarEliminarDetalleModal/ConfirmarEliminarDetalleModal';
 import ConfirmarDescartarCambiosModal from '../ConfirmarDescartarCambiosModal/ConfirmarDescartarCambiosModal';
+import ConfirmarContabilizarModal from '../ConfirmarContabilizarModal/ConfirmarContabilizarModal';
 import {
   ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, actualizarEncabezadoAnticipo, agregarItemAnticipo, anticipoAnulable, anticipoEditable,
-  anularAnticipo, contarPorEstado, eliminarItemAnticipo, filtrarAnticipos, formularioDesdeItemAnticipo,
+  anularAnticipo, contabilizarAnticipo, contarPorEstado, eliminarItemAnticipo, filtrarAnticipos, formularioDesdeItemAnticipo,
+  motivoNoContabilizableAnticipo,
   itemsAnticipo, listarAnticipos, nuevoItemAnticipo, reemplazarAnticipo, reemplazarItemAnticipo, siguienteNumeroAnticipo,
 } from '@/hooks/ComprobantesEgreso/anticipos';
 import { hoyISO } from '@/hooks/DocumentosPorPagar/formato';
@@ -53,6 +55,8 @@ export default function Anticipos({ seccion }) {
   const [formItem, setFormItem] = useState(null);
   // Ítem pendiente de confirmar su eliminación (fila del detalle) | null.
   const [eliminarItem, setEliminarItem] = useState(null);
+  // Número del anticipo pendiente de confirmar su contabilización (null = ninguno).
+  const [contabilizarNum, setContabilizarNum] = useState(null);
 
   const todos = useMemo(() => listarAnticipos(registros), [registros]);
   const guardado = (numero) => registros.find((r) => r.trns === 'CE' && r.numero === numero) ?? null;
@@ -97,12 +101,26 @@ export default function Anticipos({ seccion }) {
     setConfirmarCierre(false);
     setBorrador(null);
   }
+  // Guardar no cierra el detalle: el borrador pasa a ser lo guardado (deja de estar "sucio"),
+  // así se puede seguir agregando detalle o contabilizar sin volver a abrirlo.
   function guardarBorrador() {
     const b = borrador;
     if (!b) return;
     setRegistros((rs) => reemplazarAnticipo(rs, b));
     toast(`Anticipo ${b.numero} guardado.`);
-    setBorrador(null);
+  }
+  // Contabilizar pide confirmación (el cambio de estado es definitivo) y, como en un
+  // comprobante, contabiliza lo que se ve: si es el del detalle, con sus cambios sin guardar.
+  // Se trabaja sobre el registro (borrador o guardado), no sobre la fila con sus aplicaciones.
+  const porContabilizar = contabilizarNum
+    ? (borrador?.numero === contabilizarNum ? borrador : guardado(contabilizarNum))
+    : null;
+  function confirmarContabilizar(r) {
+    const contabilizado = contabilizarAnticipo(r);
+    setRegistros((rs) => reemplazarAnticipo(rs, contabilizado));
+    setContabilizarNum(null);
+    if (borrador?.numero === r.numero) setBorrador(null);
+    toast(`Anticipo ${r.numero} contabilizado.`);
   }
   // Aplica un cambio al borrador (detalle abierto en ese anticipo) o directo a los registros.
   function aplicar(numero, cambiar) {
@@ -183,6 +201,10 @@ export default function Anticipos({ seccion }) {
     }
     if (accion === 'anular') {
       if (anticipoAnulable(a)) setAnulando(a);
+      return;
+    }
+    if (accion === 'contabilizar') {
+      if (!motivoNoContabilizableAnticipo(a)) setContabilizarNum(a.numero);
       return;
     }
     if (accion === 'editar') {
@@ -288,6 +310,14 @@ export default function Anticipos({ seccion }) {
         comprobante={confirmarCierre ? borrador : null}
         onDescartar={descartarBorrador}
         onSeguir={() => setConfirmarCierre(false)}
+      />
+
+      <ConfirmarContabilizarModal
+        tipo="anticipo"
+        comprobante={porContabilizar}
+        sucio={borradorSucio && borrador?.numero === contabilizarNum}
+        onConfirm={confirmarContabilizar}
+        onClose={() => setContabilizarNum(null)}
       />
 
       {nuevoAbierto && (

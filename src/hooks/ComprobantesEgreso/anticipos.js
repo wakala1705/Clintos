@@ -11,24 +11,24 @@ import {
   aNumero, aplicarTerceroItem, calcularForm, datosTercero, formDesdeItem, impuestosDeTercero, retencionesDeTercero,
 } from '../DocumentosPorPagar/itemDocumento.js';
 import { buscarTercero } from '../DocumentosPorPagar/nuevoDocumento.js';
+import { ESTADO_LABEL, ESTADO_TONE } from './mockComprobantes.js';
 
-export { REGISTROS_ANTICIPOS };
+export { REGISTROS_ANTICIPOS, ESTADO_LABEL, ESTADO_TONE };
 
 /**
  * @typedef {import('../DocumentosPorPagar/anticipos.js').RegistroAnticipo} RegistroAnticipo
- * @typedef {'sin-aplicar' | 'parcial' | 'aplicado'} EstadoAnticipo
+ * @typedef {'activo' | 'contabilizado'} EstadoAnticipo
  * @typedef {RegistroAnticipo & {
  *   aplicaciones: RegistroAnticipo[], aplicadoTotal: number, pendiente: number, estado: EstadoAnticipo,
  * }} FilaAnticipo
  */
 
-export const ESTADO_LABEL = { 'sin-aplicar': 'Sin aplicar', parcial: 'Aplicado parcial', aplicado: 'Aplicado' };
-export const ESTADO_TONE = { 'sin-aplicar': 'info', parcial: 'warn', aplicado: 'success' };
-
+// Un anticipo tiene los mismos dos estados que un comprobante de egreso (activo y
+// contabilizado, con sus mismas etiquetas y tonos). Lo aplicado y el saldo no son un estado:
+// salen de los DP que lo cruzan (columnas Aplicado / Pendiente).
 export const ESTADO_FILTER_OPTIONS = [
   { value: 'todos', label: 'Todos' },
-  { value: 'con-saldo', label: 'Con saldo' },
-  { value: 'aplicado', label: 'Aplicados' },
+  ...Object.entries(ESTADO_LABEL).map(([value, label]) => ({ value, label })),
 ];
 
 export const FILTROS_INICIALES = { query: '', estado: 'todos' };
@@ -48,9 +48,9 @@ export function listarAnticipos(registros = REGISTROS_ANTICIPOS) {
         .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.numero.localeCompare(b.numero));
       const aplicadoTotal = redondear(aplicaciones.reduce((s, x) => s + x.aplicado, 0));
       const pendiente = redondear(r.anticipo - aplicadoTotal);
-      // Sin aplicaciones es "Sin aplicar" aunque el anticipo aún no tenga detalle (valor 0).
+      // Sin estado guardado = activo (como un comprobante recién creado).
       /** @type {EstadoAnticipo} */
-      const estado = aplicadoTotal <= 0 ? 'sin-aplicar' : pendiente <= 0 ? 'aplicado' : 'parcial';
+      const estado = r.estado === 'contabilizado' ? 'contabilizado' : 'activo';
       return { ...r, aplicaciones, aplicadoTotal, pendiente, estado };
     })
     .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.numero.localeCompare(a.numero));
@@ -68,10 +68,7 @@ const normalizar = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-
 export function filtrarAnticipos(filas, filtros, omitir) {
   const q = normalizar(filtros.query.trim());
   return filas.filter((f) => {
-    if (omitir !== 'estado') {
-      if (filtros.estado === 'con-saldo' && f.pendiente <= 0) return false;
-      if (filtros.estado === 'aplicado' && f.estado !== 'aplicado') return false;
-    }
+    if (omitir !== 'estado' && filtros.estado !== 'todos' && f.estado !== filtros.estado) return false;
     if (!q) return true;
     const texto = [f.numero, f.razonSocial, f.idTercero, f.concepto, ...f.aplicaciones.map((a) => a.numero)].join(' ');
     return normalizar(texto).includes(q);
@@ -84,8 +81,8 @@ export function filtrarAnticipos(filas, filtros, omitir) {
  */
 export const contarPorEstado = (filas) => ({
   todos: filas.length,
-  'con-saldo': filas.filter((f) => f.pendiente > 0).length,
-  aplicado: filas.filter((f) => f.estado === 'aplicado').length,
+  activo: filas.filter((f) => f.estado === 'activo').length,
+  contabilizado: filas.filter((f) => f.estado === 'contabilizado').length,
 });
 
 /**
@@ -104,6 +101,20 @@ export function totalesAnticipos(filas) {
 // detalle". Cada ítem es el registro "Adicionando nuevo registro" del sistema anterior (gasto,
 // tercero, valor neto e impuestos); el valor del anticipo es la suma de sus Total neto. Los
 // impuestos se calculan con la misma lógica que el ítem de Documentos por pagar (itemDocumento.js).
+
+// Conceptos del encabezado de un anticipo: solo de anticipos (los del comprobante de egreso
+// — pagos de honorarios, servicios públicos… — no aplican). Siguen los tipos de anticipo de
+// los gastos E1330 de abajo, en orden alfabético. Un concepto guardado que no esté aquí (los
+// anticipos de ejemplo) lo sigue ofreciendo el formulario al editar.
+export const CONCEPTO_ANTICIPO_OPTIONS = [
+  'Anticipo a contratistas',
+  'Anticipo a empleados para gastos de viaje',
+  'Anticipo a médicos',
+  'Anticipo a proveedores',
+  'Anticipo a trabajadores',
+  'Anticipo exámenes apoyo diagnóstico',
+  'Anticipos otros',
+].map((c) => ({ value: c, label: c }));
 
 // Códigos de gasto del detalle del anticipo (ejemplo, sin backend), tomados del selector del
 // sistema anterior: los de anticipos y avances (E1330) y otros conceptos de egreso. En orden
@@ -290,8 +301,40 @@ export const reemplazarAnticipo = (registros, r) => registros
 
 // ── Editar anticipo ─────────────────────────────────────────────────────────────────
 
-/** Un anticipo (encabezado y detalle) se puede editar mientras ningún documento por pagar lo haya aplicado. */
-export const anticipoEditable = (fila) => fila.aplicaciones.length === 0;
+/**
+ * Por qué un anticipo no admite cambios en encabezado ni detalle (para el `title` del botón
+ * deshabilitado); undefined si los admite. Como un comprobante: contabilizado ya no cambia; y
+ * tampoco uno que algún documento por pagar ya aplicó.
+ * @param {FilaAnticipo} fila
+ */
+export function motivoNoEditableAnticipo(fila) {
+  if (fila.estado === 'contabilizado') return 'Un anticipo contabilizado no admite cambios';
+  if (fila.aplicaciones.length > 0) return 'El anticipo ya tiene aplicaciones';
+  return undefined;
+}
+
+/** @param {FilaAnticipo} fila */
+export const anticipoEditable = (fila) => !motivoNoEditableAnticipo(fila);
+
+// ── Contabilizar ────────────────────────────────────────────────────────────────────
+
+/**
+ * Por qué no se puede contabilizar (para el `title` del botón deshabilitado); undefined si se
+ * puede: tiene que estar activo y tener al menos un ítem de detalle (como un comprobante).
+ * @param {FilaAnticipo} fila
+ */
+export function motivoNoContabilizableAnticipo(fila) {
+  if (fila.estado === 'contabilizado') return 'El anticipo ya está contabilizado';
+  if (itemsAnticipo(fila).length === 0) return 'Agrega al menos un detalle para contabilizar';
+  return undefined;
+}
+
+/**
+ * Registro CE contabilizado: cambio definitivo, después ya no admite cambios. Uno ya
+ * contabilizado se devuelve igual.
+ * @param {RegistroAnticipo} r
+ */
+export const contabilizarAnticipo = (r) => (r.estado === 'contabilizado' ? r : { ...r, estado: 'contabilizado' });
 
 /**
  * Formulario del encabezado precargado con un anticipo (modo edición). Lo que el registro no
@@ -306,7 +349,10 @@ export const formularioDesdeAnticipo = (r, hoy, hora = '') => formularioDesdeCom
  * @param {RegistroAnticipo} r
  */
 export function actualizarEncabezadoAnticipo(r, f) {
-  return { ...construirAnticipo(f, r.numero), detalles: itemsAnticipo(r), anticipo: r.anticipo, aplicado: r.aplicado };
+  return {
+    ...construirAnticipo(f, r.numero),
+    detalles: itemsAnticipo(r), anticipo: r.anticipo, aplicado: r.aplicado, estado: r.estado ?? 'activo',
+  };
 }
 
 /**
@@ -319,8 +365,8 @@ export function actualizarAnticipo(registros, numero, f) {
 
 // ── Anular anticipo ─────────────────────────────────────────────────────────────────
 
-/** Mismo criterio que editar: solo se anula un anticipo que nadie ha aplicado. */
-export const anticipoAnulable = anticipoEditable;
+/** Solo se anula un anticipo que nadie ha aplicado (esté activo o contabilizado). */
+export const anticipoAnulable = (fila) => fila.aplicaciones.length === 0;
 
 /**
  * Lista nueva con el anticipo marcado como anulado: no se borra (queda con su motivo, para

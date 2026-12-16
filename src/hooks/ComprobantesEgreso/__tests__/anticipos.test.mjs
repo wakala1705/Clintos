@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   FILTROS_INICIALES, REGISTROS_ANTICIPOS, actualizarAnticipo, agregarItemAnticipo, anticipoAnulable, anticipoEditable, anularAnticipo,
-  calcularDetalle, construirAnticipo, contarPorEstado, detalleAnticipo, eliminarItemAnticipo, filtrarAnticipos, filtrarGastosAnticipo,
-  formularioAnticipo, formularioDesdeAnticipo, formularioDesdeItemAnticipo, itemsAnticipo, listarAnticipos, nuevoItemAnticipo,
+  calcularDetalle, construirAnticipo, contabilizarAnticipo, contarPorEstado, detalleAnticipo, eliminarItemAnticipo, filtrarAnticipos, filtrarGastosAnticipo,
+  formularioAnticipo, formularioDesdeAnticipo, formularioDesdeItemAnticipo, itemsAnticipo, listarAnticipos, motivoNoContabilizableAnticipo,
+  motivoNoEditableAnticipo, nuevoItemAnticipo,
   reemplazarAnticipo, reemplazarItemAnticipo, siguienteNumeroAnticipo, totalesAnticipos, validarAnticipo, validarDetalle,
 } from '../anticipos.js';
 import { anticiposDeTercero } from '../../DocumentosPorPagar/anticipos.js';
@@ -13,15 +14,15 @@ test('una fila por anticipo (CE), más recientes primero', () => {
   assert.deepEqual(filas.map((f) => f.numero), ['0100000461', '0100000457', '0100000430', '0100000412']);
 });
 
-test('aplicado, pendiente y estado salen de los DP que cruzan cada anticipo', () => {
+test('aplicado y pendiente salen de los DP que cruzan cada anticipo; el estado es el guardado', () => {
   const por = Object.fromEntries(listarAnticipos().map((f) => [f.numero, f]));
   assert.equal(por['0100000412'].aplicadoTotal, 7500000);
   assert.equal(por['0100000412'].pendiente, 4500000);
-  assert.equal(por['0100000412'].estado, 'parcial');
+  assert.equal(por['0100000412'].estado, 'contabilizado');
   assert.equal(por['0100000457'].pendiente, 2449999.5);
   assert.equal(por['0100000430'].pendiente, 0);
-  assert.equal(por['0100000430'].estado, 'aplicado');
-  assert.equal(por['0100000461'].estado, 'sin-aplicar');
+  assert.equal(por['0100000430'].estado, 'contabilizado');
+  assert.equal(por['0100000461'].estado, 'activo');
   assert.deepEqual(por['0100000412'].aplicaciones.map((a) => a.numero), ['0100000188']);
 });
 
@@ -34,16 +35,16 @@ test('el pendiente coincide con el del modal de anticipos del tercero', () => {
 
 test('filtra por estado y por texto (sin tildes ni mayúsculas, también el N° de la aplicación)', () => {
   const filas = listarAnticipos();
-  assert.equal(filtrarAnticipos(filas, { ...FILTROS_INICIALES, estado: 'con-saldo' }).length, 3);
-  assert.deepEqual(filtrarAnticipos(filas, { ...FILTROS_INICIALES, estado: 'aplicado' }).map((f) => f.numero), ['0100000430']);
+  assert.deepEqual(filtrarAnticipos(filas, { ...FILTROS_INICIALES, estado: 'activo' }).map((f) => f.numero), ['0100000461']);
+  assert.equal(filtrarAnticipos(filas, { ...FILTROS_INICIALES, estado: 'contabilizado' }).length, 3);
   assert.deepEqual(filtrarAnticipos(filas, { query: 'biomedico', estado: 'todos' }).map((f) => f.numero), ['0100000461']);
   assert.deepEqual(filtrarAnticipos(filas, { query: '0100000203', estado: 'todos' }).map((f) => f.numero), ['0100000457']);
-  assert.equal(filtrarAnticipos(filas, { query: 'caribe', estado: 'aplicado' }, 'estado').length, 2);
+  assert.equal(filtrarAnticipos(filas, { query: 'caribe', estado: 'activo' }, 'estado').length, 2);
 });
 
 test('conteos y totales', () => {
   const filas = listarAnticipos();
-  assert.deepEqual(contarPorEstado(filas), { todos: 4, 'con-saldo': 3, aplicado: 1 });
+  assert.deepEqual(contarPorEstado(filas), { todos: 4, activo: 1, contabilizado: 3 });
   assert.deepEqual(totalesAnticipos(filas), {
     cantidad: 4, anticipos: 26500000, aplicados: 16350000.5, saldo: 10149999.5,
   });
@@ -112,7 +113,7 @@ test('nuevo anticipo: número consecutivo y registro CE sin detalle (valor 0, si
   assert.deepEqual(itemsAnticipo(r), []);
   const primera = listarAnticipos([...REGISTROS_ANTICIPOS, r])[0];
   assert.equal(primera.numero, numero);
-  assert.equal(primera.estado, 'sin-aplicar');
+  assert.equal(primera.estado, 'activo');
   assert.equal(primera.pendiente, 0);
 });
 
@@ -149,10 +150,31 @@ test('detalle: un anticipo de ejemplo (sin detalle guardado) muestra un ítem po
   assert.equal(agregarItemAnticipo(r, item(r, { cCosto: '20', valorNeto: '100000', tipoIva: '00', tipoRtfn: '00', tipoReteica: '00', tipoReteiva: '00' })).anticipo, 3300000);
 });
 
-test('editar: solo los anticipos sin aplicaciones', () => {
+test('editar: solo los anticipos activos y sin aplicaciones', () => {
   const por = Object.fromEntries(listarAnticipos().map((f) => [f.numero, f]));
   assert.equal(anticipoEditable(por['0100000461']), true);
   assert.equal(anticipoEditable(por['0100000457']), false);
+  assert.equal(motivoNoEditableAnticipo(por['0100000457']), 'Un anticipo contabilizado no admite cambios');
+  // Activo pero ya aplicado por un DP: tampoco.
+  const activoAplicado = { ...por['0100000412'], estado: 'activo' };
+  assert.equal(motivoNoEditableAnticipo(activoAplicado), 'El anticipo ya tiene aplicaciones');
+});
+
+test('contabilizar: activo y con detalle; después ya no admite cambios', () => {
+  const r0 = creado();
+  const fila = (r) => listarAnticipos([...REGISTROS_ANTICIPOS, r]).find((x) => x.numero === r.numero);
+  assert.equal(motivoNoContabilizableAnticipo(fila(r0)), 'Agrega al menos un detalle para contabilizar');
+  const r1 = agregarItemAnticipo(r0, item(r0, { valorNeto: '1000000' }));
+  assert.equal(motivoNoContabilizableAnticipo(fila(r1)), undefined);
+  const r2 = contabilizarAnticipo(r1);
+  assert.equal(r2.estado, 'contabilizado');
+  assert.equal(r1.estado, 'activo'); // no muta
+  assert.equal(contabilizarAnticipo(r2), r2);
+  assert.equal(motivoNoContabilizableAnticipo(fila(r2)), 'El anticipo ya está contabilizado');
+  assert.equal(anticipoEditable(fila(r2)), false);
+  // Editar el encabezado de un activo no le cambia el estado.
+  const editado = actualizarAnticipo([r2], r2.numero, formularioDesdeAnticipo(r2, '2026-12-20'))[0];
+  assert.equal(editado.estado, 'contabilizado');
 });
 
 test('editar: el encabezado abre con lo guardado', () => {
@@ -197,8 +219,8 @@ test('anular: el registro queda con su motivo pero sale de la lista, los chips y
   assert.equal(REGISTROS_ANTICIPOS.find((x) => x.numero === '0100000461').anulado, undefined); // no muta
   const filas = listarAnticipos(nueva);
   assert.equal(filas.find((x) => x.numero === '0100000461'), undefined);
-  assert.deepEqual(contarPorEstado(filas), { todos: 3, 'con-saldo': 2, aplicado: 1 });
-  assert.deepEqual(filtrarAnticipos(filas, { ...FILTROS_INICIALES, estado: 'aplicado' }).map((x) => x.numero), ['0100000430']);
+  assert.deepEqual(contarPorEstado(filas), { todos: 3, activo: 0, contabilizado: 3 });
+  assert.deepEqual(filtrarAnticipos(filas, { ...FILTROS_INICIALES, estado: 'activo' }), []);
   assert.equal(totalesAnticipos(filas).cantidad, 3);
   // Anularlo de nuevo no cambia nada.
   assert.equal(anularAnticipo(nueva, '0100000461', { motivo: 'Otra vez', fecha: '2026-12-16' }), nueva);
@@ -225,4 +247,10 @@ test('ver detalle: fila del detalle, aplicaciones y totales', () => {
   assert.equal(v2.totales.anticipo, 1365000);
   // Sin ítems: el detalle queda vacío.
   assert.deepEqual(detalleAnticipo(listarAnticipos([...REGISTROS_ANTICIPOS, r0]).find((x) => x.numero === '0100000462')).detalle, []);
+});
+
+test('el concepto de un anticipo solo ofrece conceptos de anticipo', async () => {
+  const { CONCEPTO_ANTICIPO_OPTIONS } = await import('../anticipos.js');
+  assert.ok(CONCEPTO_ANTICIPO_OPTIONS.length > 0);
+  assert.ok(CONCEPTO_ANTICIPO_OPTIONS.every((o) => /^anticipo/i.test(o.value) && o.label === o.value));
 });
