@@ -33,8 +33,12 @@ import { formatMoneda } from './formato.js';
 const DMC = ['900123456', 'DISTRIBUIDORA MEDICA DEL CARIBE S.A.S.'];
 const LAB = ['901234567', 'LABORATORIOS ANDINOS S.A.S.'];
 const MANT = ['900334455', 'MANTENIMIENTO BIOMEDICO INTEGRAL S.A.S.'];
-const ce = ([idTercero, razonSocial], numero, fecha, concepto, anticipo, estado = 'contabilizado') => ({
-  trns: 'CE', numero, fecha, idTercero, razonSocial, concepto, anticipo, aplicado: 0, estado,
+// Datos del encabezado de un CE de ejemplo (sede, centro de costo, cuenta, pago electrónico),
+// los que usan los filtros de la pantalla Anticipos, como en un comprobante de egreso.
+const ENC_BASE = { sede: '01', cCosto: '111801', ctaDesembolso: '4800024051', pagoElectronico: false };
+const ENC_ELECTRONICO = { sede: '01', cCosto: '111802', ctaDesembolso: '4800030122', pagoElectronico: true };
+const ce = ([idTercero, razonSocial], numero, fecha, concepto, anticipo, estado = 'contabilizado', enc = ENC_BASE) => ({
+  trns: 'CE', numero, fecha, idTercero, razonSocial, concepto, anticipo, aplicado: 0, estado, ...enc,
 });
 const dp = ([idTercero, razonSocial], numero, fecha, concepto, aplicado, anticipoRef) => ({
   trns: 'DP', numero, fecha, idTercero, razonSocial, concepto, anticipo: 0, aplicado, anticipoRef,
@@ -49,21 +53,33 @@ export const REGISTROS_ANTICIPOS = [
   dp(DMC, '0100000188', '2026-10-02', 'Aplicación factura FV-8812', 7500000, '0100000412'),
   ce(DMC, '0100000457', '2026-11-04', 'Anticipo pedido de guantes y jeringas', 4800000),
   dp(DMC, '0100000203', '2026-11-20', 'Aplicación factura FV-9034', 2350000.5, '0100000457'),
-  ce(LAB, '0100000430', '2026-10-10', 'Anticipo reactivos de laboratorio', 6500000),
+  ce(LAB, '0100000430', '2026-10-10', 'Anticipo reactivos de laboratorio', 6500000, 'contabilizado', ENC_ELECTRONICO),
   dp(LAB, '0100000197', '2026-10-28', 'Aplicación factura LA-2210', 6500000, '0100000430'),
-  ce(MANT, '0100000461', '2026-11-12', 'Anticipo mantenimiento preventivo equipos', 3200000, 'activo'),
+  ce(MANT, '0100000461', '2026-11-12', 'Anticipo mantenimiento preventivo equipos', 3200000, 'activo', ENC_ELECTRONICO),
 ];
 
 /**
+ * Un CE se puede aplicar si está contabilizado y no anulado. Uno activo (aún sin contabilizar,
+ * se puede seguir editando) todavía no. Sin `estado` = contabilizado: así llegan los registros
+ * que no pasaron por el formulario; los creados en la app siempre lo traen.
+ * @param {RegistroAnticipo} r
+ */
+export const anticipoAplicable = (r) => r.trns === 'CE' && !r.anulado && r.estado !== 'activo';
+
+/**
  * Registros de un tercero (más antiguos primero) y sus totales: saldo = anticipos − aplicados.
- * Cada CE lleva además su `pendiente` (lo que aún se puede aplicar); los DP, 0.
+ * Cada CE lleva además su `pendiente` (lo que aún se puede aplicar); los DP, 0. Solo cuentan
+ * los anticipos aplicables (contabilizados, no anulados) y los DP que los aplican.
  * @param {string} idTercero
  * @param {RegistroAnticipo[]} [registros]
  */
 export function anticiposDeTercero(idTercero, registros = REGISTROS_ANTICIPOS) {
   const id = idTercero.trim();
-  // Un anticipo anulado no tiene nada que aplicar: no se muestra ni suma al saldo.
-  const propios = id ? registros.filter((r) => r.idTercero === id && !r.anulado) : [];
+  const delTercero = id ? registros.filter((r) => r.idTercero === id) : [];
+  // Un anticipo anulado o sin contabilizar no tiene nada que aplicar: no se muestra ni suma al
+  // saldo, y tampoco las aplicaciones que tuviera.
+  const aplicables = new Set(delTercero.filter(anticipoAplicable).map((r) => r.numero));
+  const propios = delTercero.filter((r) => (r.trns === 'CE' ? aplicables.has(r.numero) : !r.anticipoRef || aplicables.has(r.anticipoRef)));
   const filas = propios
     .map((r) => ({
       ...r,

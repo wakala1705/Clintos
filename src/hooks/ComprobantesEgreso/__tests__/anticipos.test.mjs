@@ -26,20 +26,40 @@ test('aplicado y pendiente salen de los DP que cruzan cada anticipo; el estado e
   assert.deepEqual(por['0100000412'].aplicaciones.map((a) => a.numero), ['0100000188']);
 });
 
-test('el pendiente coincide con el del modal de anticipos del tercero', () => {
+test('el pendiente coincide con el del modal de anticipos del tercero (que solo ofrece los contabilizados)', () => {
   for (const f of listarAnticipos()) {
     const delModal = anticiposDeTercero(f.idTercero).filas.find((x) => x.numero === f.numero);
-    assert.equal(f.pendiente, delModal.pendiente);
+    if (f.estado === 'activo') assert.equal(delModal, undefined);
+    else assert.equal(f.pendiente, delModal.pendiente);
   }
 });
 
-test('filtra por estado y por texto (sin tildes ni mayúsculas, también el N° de la aplicación)', () => {
+const HOY = '2026-12-16';
+const F = (patch) => ({ ...FILTROS_INICIALES, ...patch });
+
+test('filtra por estado y por texto en el campo elegido (sin tildes ni mayúsculas)', () => {
   const filas = listarAnticipos();
-  assert.deepEqual(filtrarAnticipos(filas, { ...FILTROS_INICIALES, estado: 'activo' }).map((f) => f.numero), ['0100000461']);
-  assert.equal(filtrarAnticipos(filas, { ...FILTROS_INICIALES, estado: 'contabilizado' }).length, 3);
-  assert.deepEqual(filtrarAnticipos(filas, { query: 'biomedico', estado: 'todos' }).map((f) => f.numero), ['0100000461']);
-  assert.deepEqual(filtrarAnticipos(filas, { query: '0100000203', estado: 'todos' }).map((f) => f.numero), ['0100000457']);
-  assert.equal(filtrarAnticipos(filas, { query: 'caribe', estado: 'activo' }, 'estado').length, 2);
+  const nums = (f) => filtrarAnticipos(filas, f, HOY).map((x) => x.numero);
+  assert.deepEqual(nums(F({ estado: 'activo' })), ['0100000461']);
+  assert.equal(nums(F({ estado: 'contabilizado' })).length, 3);
+  // "Número" también encuentra el anticipo por el N° de su aplicación.
+  assert.deepEqual(nums(F({ query: '0100000203' })), ['0100000457']);
+  assert.deepEqual(nums(F({ query: 'biomedico' })), []);
+  assert.deepEqual(nums(F({ query: 'biomedico', campoBusqueda: 'tercero' })), ['0100000461']);
+  assert.deepEqual(nums(F({ query: 'reactivos', campoBusqueda: 'concepto' })), ['0100000430']);
+  assert.equal(filtrarAnticipos(filas, F({ query: 'caribe', campoBusqueda: 'tercero', estado: 'activo' }), HOY, 'estado').length, 2);
+});
+
+test('filtros avanzados, los mismos de un comprobante de egreso', () => {
+  const filas = listarAnticipos();
+  const nums = (f, hoy = HOY) => filtrarAnticipos(filas, f, hoy).map((x) => x.numero);
+  assert.deepEqual(nums(F({ pagoElectronico: 'si' })), ['0100000461', '0100000430']);
+  assert.deepEqual(nums(F({ pagoElectronico: 'no' })), ['0100000457', '0100000412']);
+  assert.deepEqual(nums(F({ cCosto: '111802' })), ['0100000461', '0100000430']);
+  assert.deepEqual(nums(F({ idCuenta: '4800024051' })), ['0100000457', '0100000412']);
+  assert.equal(nums(F({ sede: '01' })).length, 4);
+  assert.deepEqual(nums(F({ anio: '2025' })), []);
+  assert.deepEqual(nums(F({ delDia: true }), '2026-11-04'), ['0100000457']);
 });
 
 test('conteos y totales', () => {
@@ -220,7 +240,7 @@ test('anular: el registro queda con su motivo pero sale de la lista, los chips y
   const filas = listarAnticipos(nueva);
   assert.equal(filas.find((x) => x.numero === '0100000461'), undefined);
   assert.deepEqual(contarPorEstado(filas), { todos: 3, activo: 0, contabilizado: 3 });
-  assert.deepEqual(filtrarAnticipos(filas, { ...FILTROS_INICIALES, estado: 'activo' }), []);
+  assert.deepEqual(filtrarAnticipos(filas, { ...FILTROS_INICIALES, estado: 'activo' }, '2026-12-16'), []);
   assert.equal(totalesAnticipos(filas).cantidad, 3);
   // Anularlo de nuevo no cambia nada.
   assert.equal(anularAnticipo(nueva, '0100000461', { motivo: 'Otra vez', fecha: '2026-12-16' }), nueva);

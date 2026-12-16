@@ -8,6 +8,7 @@ import SearchField from '@/Components/SearchField/SearchField';
 import SegmentedFilterBar from '@/Components/SegmentedFilterBar/SegmentedFilterBar';
 import TablePagination from '@/Components/TablePagination/TablePagination';
 import AnticiposTable from '../AnticiposTable/AnticiposTable';
+import ComprobantesMasFiltros from '../ComprobantesMasFiltros/ComprobantesMasFiltros';
 import NuevoComprobanteModal from '../NuevoComprobanteModal/NuevoComprobanteModal';
 import { crearAnticipo } from '@/hooks/ComprobantesEgreso/encabezadosService';
 import AnularAnticipoModal from '../AnularAnticipoModal/AnularAnticipoModal';
@@ -17,11 +18,12 @@ import ConfirmarEliminarDetalleModal from '../ConfirmarEliminarDetalleModal/Conf
 import ConfirmarDescartarCambiosModal from '../ConfirmarDescartarCambiosModal/ConfirmarDescartarCambiosModal';
 import ConfirmarContabilizarModal from '../ConfirmarContabilizarModal/ConfirmarContabilizarModal';
 import {
-  ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, actualizarEncabezadoAnticipo, agregarItemAnticipo, anticipoAnulable, anticipoEditable,
+  CAMPO_BUSQUEDA_OPTIONS, ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, actualizarEncabezadoAnticipo, agregarItemAnticipo, anticipoAnulable, anticipoEditable,
   anularAnticipo, contabilizarAnticipo, contarPorEstado, eliminarItemAnticipo, filtrarAnticipos, formularioDesdeItemAnticipo,
   motivoNoContabilizableAnticipo,
   itemsAnticipo, listarAnticipos, nuevoItemAnticipo, reemplazarAnticipo, reemplazarItemAnticipo, siguienteNumeroAnticipo,
 } from '@/hooks/ComprobantesEgreso/anticipos';
+import { contarFiltrosAvanzados, hayFiltrosActivos } from '@/hooks/ComprobantesEgreso/filtros';
 import { hoyISO } from '@/hooks/DocumentosPorPagar/formato';
 import { actualizarRegistrosAnticipos, useRegistrosAnticipos } from '@/hooks/DocumentosPorPagar/useRegistrosAnticipos';
 
@@ -66,14 +68,12 @@ export default function Anticipos({ seccion }) {
     () => (borrador ? listarAnticipos(reemplazarAnticipo(registros, borrador)).find((a) => a.numero === borrador.numero) ?? null : null),
     [borrador, registros],
   );
-  const counts = useMemo(() => contarPorEstado(filtrarAnticipos(todos, filtros, 'estado')), [todos, filtros]);
-  const anticipos = useMemo(() => filtrarAnticipos(todos, filtros), [todos, filtros]);
+  const counts = useMemo(() => contarPorEstado(filtrarAnticipos(todos, filtros, hoy, 'estado')), [todos, filtros, hoy]);
+  const anticipos = useMemo(() => filtrarAnticipos(todos, filtros, hoy), [todos, filtros, hoy]);
 
   const totalPages = Math.max(1, Math.ceil(anticipos.length / pageSize));
   const paginaActual = Math.min(page, totalPages);
   const visibles = anticipos.slice((paginaActual - 1) * pageSize, paginaActual * pageSize);
-  // Los chips de estado son un filtro rápido: no cuentan para "Limpiar filtros".
-  const hayFiltros = filtros.query.trim() !== '';
 
   // Aviso propio de la pantalla (mismo patrón que Pagos cuentas por pagar).
   function toast(msg) {
@@ -242,8 +242,11 @@ export default function Anticipos({ seccion }) {
             className="ant-search"
             value={filtros.query}
             onChange={(v) => cambiar({ query: v })}
-            placeholder="Buscar por número, tercero o concepto"
+            placeholder="Buscar…"
             ariaLabel="Buscar anticipos"
+            fields={CAMPO_BUSQUEDA_OPTIONS}
+            field={filtros.campoBusqueda}
+            onChangeField={(v) => cambiar({ campoBusqueda: v })}
           />
 
           <div className="filter-spacer" />
@@ -255,8 +258,18 @@ export default function Anticipos({ seccion }) {
             ariaLabel="Estado del anticipo"
           />
 
-          {hayFiltros && (
-            <Button variant="secondary" icon={LuFilterX} onClick={() => cambiar({ query: FILTROS_INICIALES.query })}>
+          <div className="filter-cluster">
+            <ComprobantesMasFiltros
+              filtros={filtros}
+              filtrosIniciales={FILTROS_INICIALES}
+              onChange={cambiar}
+              activeCount={contarFiltrosAvanzados(filtros)}
+              ariaLabel="Filtros de anticipos"
+            />
+          </div>
+
+          {hayFiltrosActivos(filtros) && (
+            <Button variant="secondary" icon={LuFilterX} onClick={() => { setFiltros(FILTROS_INICIALES); setPage(1); }}>
               Limpiar filtros
             </Button>
           )}

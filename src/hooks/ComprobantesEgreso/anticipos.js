@@ -12,6 +12,7 @@ import {
 } from '../DocumentosPorPagar/itemDocumento.js';
 import { buscarTercero } from '../DocumentosPorPagar/nuevoDocumento.js';
 import { ESTADO_LABEL, ESTADO_TONE } from './mockComprobantes.js';
+import { FILTROS_INICIALES as FILTROS_COMPROBANTES } from './filtros.js';
 
 export { REGISTROS_ANTICIPOS, ESTADO_LABEL, ESTADO_TONE };
 
@@ -31,7 +32,19 @@ export const ESTADO_FILTER_OPTIONS = [
   ...Object.entries(ESTADO_LABEL).map(([value, label]) => ({ value, label })),
 ];
 
-export const FILTROS_INICIALES = { query: '', estado: 'todos' };
+// Mismos filtros que Comprobantes de egreso (búsqueda por campo, chips de estado y el popover
+// "Filtros": año, sede, centro de costo, cuenta, pago electrónico y "Solo del día"), así la
+// barra reutiliza ComprobantesMasFiltros y contarFiltrosAvanzados/hayFiltrosActivos.
+export const FILTROS_INICIALES = FILTROS_COMPROBANTES;
+
+// Campos del buscador: los de un comprobante, sin N° factura proveedor (un anticipo no
+// paga facturas). "Número" también encuentra el anticipo por el N° de sus aplicaciones (DP).
+export const CAMPO_BUSQUEDA_OPTIONS = [
+  { value: 'numero', label: 'Número' },
+  { value: 'tercero', label: 'Tercero' },
+  { value: 'noCheque', label: 'N° cheque' },
+  { value: 'concepto', label: 'Concepto' },
+];
 
 /**
  * Una fila por anticipo (CE), con sus aplicaciones (DP) y el saldo. Más recientes primero.
@@ -48,9 +61,10 @@ export function listarAnticipos(registros = REGISTROS_ANTICIPOS) {
         .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.numero.localeCompare(b.numero));
       const aplicadoTotal = redondear(aplicaciones.reduce((s, x) => s + x.aplicado, 0));
       const pendiente = redondear(r.anticipo - aplicadoTotal);
-      // Sin estado guardado = activo (como un comprobante recién creado).
+      // Sin estado guardado = contabilizado, igual que en Documentos por pagar (anticipoAplicable):
+      // los creados en la app nacen con estado 'activo' (construirComprobante).
       /** @type {EstadoAnticipo} */
-      const estado = r.estado === 'contabilizado' ? 'contabilizado' : 'activo';
+      const estado = r.estado === 'activo' ? 'activo' : 'contabilizado';
       return { ...r, aplicaciones, aplicadoTotal, pendiente, estado };
     })
     .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.numero.localeCompare(a.numero));
@@ -58,20 +72,36 @@ export function listarAnticipos(registros = REGISTROS_ANTICIPOS) {
 
 const normalizar = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
+function textoDelCampo(f, campo) {
+  switch (campo) {
+    case 'tercero': return `${f.idTercero} ${f.razonSocial}`;
+    case 'noCheque': return String(f.noCheque ?? '');
+    case 'concepto': return f.concepto;
+    default: return [f.numero, ...f.aplicaciones.map((a) => a.numero)].join(' ');
+  }
+}
+
 /**
- * Filtra por texto (número del anticipo o de sus aplicaciones, tercero, Id o concepto) y
- * por estado. `omitir: 'estado'` ignora el estado (para contar los chips).
+ * Mismos criterios que filtrarComprobantes: texto en el campo elegido (sin tildes ni
+ * mayúsculas), estado y los filtros avanzados. `omitir: 'estado'` ignora el estado (para
+ * contar los chips).
  * @param {FilaAnticipo[]} filas
- * @param {{ query: string, estado: string }} filtros
+ * @param {typeof FILTROS_INICIALES} f
+ * @param {string} hoy 'YYYY-MM-DD' (para "Solo del día")
  * @param {'estado'} [omitir]
  */
-export function filtrarAnticipos(filas, filtros, omitir) {
-  const q = normalizar(filtros.query.trim());
-  return filas.filter((f) => {
-    if (omitir !== 'estado' && filtros.estado !== 'todos' && f.estado !== filtros.estado) return false;
-    if (!q) return true;
-    const texto = [f.numero, f.razonSocial, f.idTercero, f.concepto, ...f.aplicaciones.map((a) => a.numero)].join(' ');
-    return normalizar(texto).includes(q);
+export function filtrarAnticipos(filas, f, hoy, omitir) {
+  const q = normalizar(f.query.trim());
+  return filas.filter((a) => {
+    if (q && !normalizar(textoDelCampo(a, f.campoBusqueda)).includes(q)) return false;
+    if (omitir !== 'estado' && f.estado !== 'todos' && a.estado !== f.estado) return false;
+    if (f.anio !== 'todos' && !a.fecha.startsWith(f.anio)) return false;
+    if (f.sede !== 'todos' && a.sede !== f.sede) return false;
+    if (f.cCosto !== 'todos' && a.cCosto !== f.cCosto) return false;
+    if (f.idCuenta !== 'todos' && a.ctaDesembolso !== f.idCuenta) return false;
+    if (f.pagoElectronico !== 'todos' && Boolean(a.pagoElectronico) !== (f.pagoElectronico === 'si')) return false;
+    if (f.delDia && a.fecha !== hoy) return false;
+    return true;
   });
 }
 

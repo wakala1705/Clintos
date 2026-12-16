@@ -17,7 +17,7 @@ const pickAvanzados = (f) => Object.fromEntries(KEYS_AVANZADOS.map((k) => [k, f[
 // hasta "Aplicar"; "Limpiar filtros" resetea los del popover y aplica de una vez.
 // Estilos .filters-more-btn / .filter-popover / .fp-* en ../shared/shared.css.
 export default function ComprobantesMasFiltros({
-  filtros, filtrosIniciales, onChange, activeCount,
+  filtros, filtrosIniciales, onChange, activeCount, ariaLabel = 'Filtros de comprobantes',
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(() => pickAvanzados(filtros));
@@ -78,7 +78,7 @@ export default function ComprobantesMasFiltros({
       </button>
 
       {open && (
-        <div className="filter-popover filter-popover-right ce-more-popover" role="dialog" aria-label="Filtros de comprobantes">
+        <div className="filter-popover filter-popover-right ce-more-popover" role="dialog" aria-label={ariaLabel}>
           <div className="ce-more-body">
             <div className="fp-section">
               <label htmlFor="ce-mf-anio" className="fp-section-title">Año</label>

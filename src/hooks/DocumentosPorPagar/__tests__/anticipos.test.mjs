@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  REGISTROS_ANTICIPOS, anticiposDeTercero, parseMoneda, registrosSinDocumento, seleccionDesdeAplicados,
+  REGISTROS_ANTICIPOS, anticipoAplicable, anticiposDeTercero, parseMoneda, registrosSinDocumento, seleccionDesdeAplicados,
   sincronizarAplicacionesDocumentos, totalAplicado, validarAplicacion,
 } from '../anticipos.js';
 import { crearAnticiposStore } from '../anticiposStore.js';
@@ -106,15 +106,31 @@ const docConAnticipo = (extra = {}) => ({
   noDocumento: 'FV-100', estado: 'borrador', anticipos: [{ numero: '0100000461', valor: 1000000 }], ...extra,
 });
 
+// En los ejemplos el 0100000461 está activo (no se puede aplicar); estos casos lo usan ya contabilizado.
+const REGS = REGISTROS_ANTICIPOS.map((r) => (r.numero === '0100000461' ? { ...r, estado: 'contabilizado' } : r));
+
+test('solo se ofrecen los anticipos contabilizados: uno activo no aparece ni suma al saldo', () => {
+  assert.equal(anticipoAplicable(REGISTROS_ANTICIPOS.find((r) => r.numero === '0100000461')), false);
+  assert.deepEqual(anticiposDeTercero('900334455').filas, []);
+  assert.equal(anticiposDeTercero('900334455').totales.saldo, 0);
+  assert.equal(anticiposDeTercero('900334455', REGS).totales.saldo, 3200000);
+  // Un DP que aplica a un anticipo activo tampoco cuenta.
+  const conAplicacion = sincronizarAplicacionesDocumentos(REGISTROS_ANTICIPOS, [docConAnticipo()]);
+  assert.deepEqual(anticiposDeTercero('900334455', conAplicacion).totales, { anticipos: 0, aplicados: 0, saldo: 0 });
+  // Sin estado (registro que no pasó por el formulario) = contabilizado.
+  assert.equal(anticipoAplicable(reg({})), true);
+  assert.equal(anticipoAplicable(reg({ estado: 'activo' })), false);
+});
+
 test('un anticipo anulado no aparece ni suma al saldo del tercero', () => {
-  const regs = REGISTROS_ANTICIPOS.map((r) => (r.numero === '0100000461' ? { ...r, anulado: true } : r));
+  const regs = REGS.map((r) => (r.numero === '0100000461' ? { ...r, anulado: true } : r));
   const { filas, totales } = anticiposDeTercero('900334455', regs);
   assert.equal(filas.length, 0);
   assert.equal(totales.saldo, 0);
 });
 
 test('sincronizar: el documento que aplica un anticipo genera su DP y baja el pendiente', () => {
-  const regs = sincronizarAplicacionesDocumentos(REGISTROS_ANTICIPOS, [docConAnticipo()]);
+  const regs = sincronizarAplicacionesDocumentos(REGS, [docConAnticipo()]);
   const dpNuevo = regs.find((r) => r.docPorPagar === '0000000901');
   assert.deepEqual(
     [dpNuevo.trns, dpNuevo.anticipoRef, dpNuevo.aplicado, dpNuevo.concepto],
@@ -132,12 +148,12 @@ test('sincronizar: el documento que aplica un anticipo genera su DP y baja el pe
   for (const docs of [[docConAnticipo({ estado: 'anulado' })], [docConAnticipo({ anticipos: [] })], []]) {
     const r = sincronizarAplicacionesDocumentos(regs, docs);
     assert.equal(r.some((x) => x.docPorPagar), false);
-    assert.equal(r.length, REGISTROS_ANTICIPOS.length);
+    assert.equal(r.length, REGS.length);
   }
 });
 
 test('al editar un documento, lo que él aplicó vuelve a estar disponible', () => {
-  const regs = sincronizarAplicacionesDocumentos(REGISTROS_ANTICIPOS, [docConAnticipo()]);
+  const regs = sincronizarAplicacionesDocumentos(REGS, [docConAnticipo()]);
   assert.equal(anticiposDeTercero('900334455', registrosSinDocumento(regs, '0000000901')).totales.saldo, 3200000);
   assert.equal(registrosSinDocumento(regs, undefined), regs);
 });
