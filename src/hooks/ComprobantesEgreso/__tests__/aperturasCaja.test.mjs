@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { APERTURAS_CAJA, fechaHoraApertura, filtrarAperturas, transaccionDeApertura } from '../aperturasCaja.js';
+import {
+  APERTURAS_CAJA, etiquetaTransaccion, fechaHoraApertura, filtrarAperturas, transaccionDeApertura,
+} from '../aperturasCaja.js';
 
 test('sin filtros devuelve todas, la más reciente primero', () => {
   const r = filtrarAperturas(APERTURAS_CAJA, {});
@@ -25,4 +27,11 @@ test('fecha y hora en formato DD.MES.AAAA - HH:mm', () => {
 
 test('la transacción es ACJ + consecutivo a 10 dígitos', () => {
   assert.deepEqual(transaccionDeApertura(APERTURAS_CAJA[0]), { prefijoTrans: 'ACJ', idTrans: '0100011214' });
+});
+
+test('el campo muestra prefijo - id, o solo la parte que haya', () => {
+  assert.equal(etiquetaTransaccion(transaccionDeApertura(APERTURAS_CAJA[0])), 'ACJ - 0100011214');
+  assert.equal(etiquetaTransaccion({ prefijoTrans: '', idTrans: '0100011214' }), '0100011214');
+  assert.equal(etiquetaTransaccion({ prefijoTrans: 'ACJ', idTrans: ' ' }), 'ACJ');
+  assert.equal(etiquetaTransaccion({}), '');
 });

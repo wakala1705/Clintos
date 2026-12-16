@@ -84,3 +84,12 @@ export function fechaHoraApertura(a) {
 export function transaccionDeApertura(a) {
   return { prefijoTrans: PREFIJO_APERTURA, idTrans: a.apertura.padStart(10, '0') };
 }
+
+/**
+ * Texto del campo Id. transacción: "ACJ - 0100011214". Si falta una de las dos partes
+ * (comprobantes guardados antes), muestra solo la que haya; sin ninguna, ''.
+ * @param {{ prefijoTrans?: string, idTrans?: string }} f
+ */
+export function etiquetaTransaccion(f) {
+  return [f.prefijoTrans, f.idTrans].map((s) => (s ?? '').trim()).filter(Boolean).join(' - ');
+}

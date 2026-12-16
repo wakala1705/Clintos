@@ -18,7 +18,7 @@ import {
   TIPO_OPERACION_OPTIONS, aplicarPostfechado, aplicarTercero, aplicarTerceroContable, datosCuenta,
   formularioDesdeComprobante, formularioInicial, validarFormulario,
 } from '@/hooks/ComprobantesEgreso/nuevoComprobante';
-import { transaccionDeApertura } from '@/hooks/ComprobantesEgreso/aperturasCaja';
+import { etiquetaTransaccion, transaccionDeApertura } from '@/hooks/ComprobantesEgreso/aperturasCaja';
 import { ESTADO_LABEL } from '@/hooks/ComprobantesEgreso/mockComprobantes';
 import {
   ESTADO_LABEL as ESTADO_ANTICIPO_LABEL, formularioAnticipo, formularioDesdeAnticipo, validarAnticipo,
@@ -187,12 +187,25 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
         </Campo>
 
         <Campo id="cf-trans" label="Id. transacción" span={6}>
-          <div className="cf-group">
-            <input className="cf-input cf-input-pref" value={form.prefijoTrans} maxLength={3} aria-label="Prefijo de la transacción" onChange={(e) => set({ prefijoTrans: e.target.value })} />
-            <div className="cf-input-wrap">
-              <input id="cf-trans" className="cf-input" value={form.idTrans} onChange={(e) => set({ idTrans: e.target.value })} />
-              <BotonBuscar label="Buscar transacción" onClick={() => setBuscandoApertura(true)} />
-            </div>
+          {/* Un solo campo: se elige desde "Elegir apertura de caja" y muestra
+              "prefijo - id" (ACJ - 0100011214); guarda las dos partes por separado. */}
+          <div className="cf-input-wrap">
+            <input
+              id="cf-trans"
+              className="cf-input cf-input-picker"
+              value={etiquetaTransaccion(form)}
+              placeholder="Selecciona una apertura de caja"
+              readOnly
+              aria-haspopup="dialog"
+              onClick={() => setBuscandoApertura(true)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setBuscandoApertura(true);
+                }
+              }}
+            />
+            <BotonBuscar label="Buscar transacción" onClick={() => setBuscandoApertura(true)} />
           </div>
         </Campo>
 
