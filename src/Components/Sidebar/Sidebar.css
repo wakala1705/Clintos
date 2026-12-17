@@ -70,7 +70,7 @@ html:not([data-theme="dark"]) .theme-icon-moon{display:none;}
 
 /* Grupo que contiene la ruta actual (.has-active, lo pone Sidebar.jsx): título
    semibold y chevron blanco. Sin fondo: ese queda reservado para la hoja. */
-.nav-group.has-active > .nav-head{font-weight:var(--fw-semibold);position:relative;}
+.nav-group.has-active > .nav-head{font-weight:var(--fw-medium);position:relative;}
 .nav-group.has-active > .nav-head .chev{color:#fff;}/* Riel colapsado: el body no se ve, el ícono del grupo es la única pista. */
 .sidebar.collapsed .nav-group.has-active > .nav-head{background:rgba(255,255,255,.16);}
 
