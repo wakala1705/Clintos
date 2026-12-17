@@ -20,7 +20,7 @@ import { formatFecha } from '@/hooks/DocumentosPorPagar/formato';
 // `conDatosDocumento`: agrega a la banda el tipo, número y fecha del documento
 // (el modal los muestra ahí en vez de como subtítulo del encabezado).
 // `bandaAccion`: acción opcional al final de la banda, alineada a la derecha
-// (el modal pone ahí "Agregar detalle").
+// (el modal pone ahí "Editar" y "Agregar detalle" si es borrador).
 export default function DocumentoDetalle({ documento, itemsConPanel = false, conDatosDocumento = false, bandaAccion, onEditarItem, onEliminarItem }) {
   const [tab, setTab] = useState('items');
 
@@ -62,7 +62,7 @@ export default function DocumentoDetalle({ documento, itemsConPanel = false, con
           <Badge tone="info" dot>Con documento equivalente de factura</Badge>
         )}
         {bandaAccion && <div className="dpp-detalle-banda-accion">{bandaAccion}</div>}
-        {/* Paso 3 del wizard (opcional): en su propia línea, solo si se escribió algo. */}
+        {/* Observaciones del wizard (opcional, paso 2): en su propia línea, solo si se escribió algo. */}
         {documento.observaciones && (
           <div className="dpp-detalle-dato dpp-detalle-observaciones">
             <span className="dpp-detalle-label">Observaciones</span>

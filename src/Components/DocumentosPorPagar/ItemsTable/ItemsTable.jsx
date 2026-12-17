@@ -127,7 +127,6 @@ function ItemsConPanel({ items, onEditar, onEliminar }) {
         <table className="dpp-table dpp-items-table">
           <thead>
             <tr>
-              <th>Ítem</th>
               <th>Gasto o servicio</th>
               <th>Detalle</th>
               <th className="dpp-num">Valor neto</th>
@@ -148,7 +147,6 @@ function ItemsConPanel({ items, onEditar, onEliminar }) {
                   onClick={() => setSeleccionadoId(it.item)}
                   onKeyDown={(e) => onKeyDown(e, it.item)}
                 >
-                  <td>{it.item}</td>
                   <td>
                     <div className="dpp-cell-2">
                       <span className="dpp-main">{it.gasto}</span>

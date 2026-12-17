@@ -33,9 +33,15 @@
 
 .dpp-item-panel-section{font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-900);margin-bottom:6px;}
 
-/* Columna de acciones (editar / eliminar) al final de cada fila. */
-.dpp-acciones-th{text-align:center;width:1%;white-space:nowrap;}
-.dpp-acciones-td{width:1%;white-space:nowrap;}
+/* Columna de acciones (editar / eliminar) fija a la derecha: no se pierde con el
+   scroll lateral. Lleva el fondo de su fila (según el estado) para tapar lo que pasa
+   por debajo, y una línea a la izquierda que la separa de las demás columnas. */
+.dpp-acciones-th,
+.dpp-acciones-td{position:sticky;right:0;width:1%;white-space:nowrap;box-shadow:inset 1px 0 0 var(--border);}
+.dpp-acciones-th{text-align:center;z-index:calc(var(--z-sticky) + 1);}
+.dpp-acciones-td{background:var(--surface);}
+.dpp-items-table tbody tr:hover .dpp-acciones-td{background:var(--bg);}
+.dpp-items-table tbody tr.selected .dpp-acciones-td{background:var(--primary-50);}
 .dpp-acciones{display:flex;align-items:center;justify-content:center;gap:4px;}
 .dpp-acc-btn{
   display:inline-flex;align-items:center;justify-content:center;

@@ -1,0 +1,8 @@
+/* Franja de datos de catálogo (solo lectura). */
+.dpp-resumen{
+  display:flex;flex-wrap:wrap;gap:8px 24px;margin:0;padding:10px 12px;
+  border-radius:var(--radius);background:var(--bg);
+}
+.dpp-resumen-dato{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.dpp-resumen dt{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--ink-500);}
+.dpp-resumen dd{margin:0;font-size:var(--fs-base);font-weight:var(--fw-medium);color:var(--ink-900);font-variant-numeric:tabular-nums;}

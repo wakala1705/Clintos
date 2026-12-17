@@ -32,7 +32,6 @@ const ENC_META = [
   { l: 'Fecha doc.', req: 1, ...FECHA, a: 'Fecha del documento del proveedor, DD/MM/AAAA.' },
   { l: 'Fecha vence', req: 1, ...FECHA, a: 'Vencimiento, DD/MM/AAAA. No puede ser anterior a Fecha doc.' },
   { l: 'Pago electrónico', req: 0, w: 15, lista: SINO, a: 'Sí o No. Vacío = No.' },
-  { l: 'Id tercero Rtn.', req: 0, w: 15, a: 'Tercero al que se le practica la retención, si es distinto del emisor.' },
   { l: 'Observaciones', req: 0, w: 36, a: 'Notas del documento, texto libre.' },
 ];
 const DET_META = [

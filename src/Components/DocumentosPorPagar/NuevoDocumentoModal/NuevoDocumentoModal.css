@@ -92,13 +92,16 @@
 .nd-input.nd-input-picker{background:var(--surface);color:var(--ink-900);cursor:pointer;text-overflow:ellipsis;}
 .nd-input.nd-input-picker:focus{outline:2px solid var(--primary);outline-offset:1px;}
 .nd-num{text-align:right;font-variant-numeric:tabular-nums;}
-.nd-textarea{height:auto;padding:10px 12px;resize:vertical;line-height:1.45;}
 
-/* Fila de varios inputs (actividad + código). */
-.nd-group{display:flex;align-items:center;gap:8px;min-width:0;}
-.nd-group > .nd-input{flex:1 1 0;width:auto;}
-.nd-group .nd-input-wrap{flex:1 1 0;}
-.nd-group .nd-input-wrap-cod{flex:1 1 0;}
+/* Badge de anticipo disponible: abajo de la celda y con el alto del input, para quedar
+   centrado con él (la etiqueta "Anticipos" ocupa la parte de arriba de la fila). */
+.nd-anticipos-disponible{align-self:end;display:flex;align-items:center;min-height:var(--input-md);}
+.nd-textarea{height:auto;padding:10px 12px;resize:vertical;line-height:1.45;}
+/* "(opcional)" junto a la etiqueta: más suave que el texto de la etiqueta. */
+.nd-opcional{font-weight:var(--fw-regular);color:var(--ink-500);}
+/* Separa los datos del soporte (fechas) de las observaciones; el gap de la grilla da el aire. */
+.nd-divider{margin:0;border:0;border-top:1px solid var(--border);}
+
 /* Input con la lupa integrada a la derecha, dentro del mismo borde. */
 .nd-input-wrap{position:relative;flex:1;min-width:0;}
 .nd-input-wrap .nd-input{padding-right:40px;}

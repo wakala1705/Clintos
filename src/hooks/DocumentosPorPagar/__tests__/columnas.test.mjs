@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  COLUMNAS_DEFAULT, lineaDocumento, parseColumnas, toggleColumna,
+  COLUMNAS_DEFAULT, parseColumnas, toggleColumna,
 } from '../columnas.js';
 import { diasEntre, venceRelativo } from '../formato.js';
 
@@ -27,14 +27,6 @@ test('toggle invierte solo la columna pedida sin mutar', () => {
   assert.equal(v.tipoDoc, false);
   assert.equal(COLUMNAS_DEFAULT.tipoDoc, true);
   assert.equal(v.cia, false);
-});
-
-test('la línea bajo el número omite el tipo si su columna está visible', () => {
-  const d = { tipoDoc: 'Factura', noDocumento: 'FE-48812' };
-  const sinTipo = { ...COLUMNAS_DEFAULT, tipoDoc: false };
-  assert.equal(lineaDocumento(d, sinTipo), 'Factura · FE-48812');
-  assert.equal(lineaDocumento(d, COLUMNAS_DEFAULT), 'FE-48812');
-  assert.equal(lineaDocumento({ tipoDoc: 'Factura', noDocumento: '' }, sinTipo), 'Factura');
 });
 
 test('diasEntre cruza meses y años', () => {

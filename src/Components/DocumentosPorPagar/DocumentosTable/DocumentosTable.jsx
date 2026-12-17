@@ -8,7 +8,7 @@ import DropdownMenu from '@/Components/DropdownMenu/DropdownMenu';
 import { calcularTotales } from '@/hooks/DocumentosPorPagar/calculos';
 import { estaVencido } from '@/hooks/DocumentosPorPagar/filtros';
 import { formatFecha, formatMoneda, venceRelativo } from '@/hooks/DocumentosPorPagar/formato';
-import { COLUMNAS_DEFAULT, lineaDocumento } from '@/hooks/DocumentosPorPagar/columnas';
+import { COLUMNAS_DEFAULT } from '@/hooks/DocumentosPorPagar/columnas';
 import {
   ESTADO_LABEL, ESTADO_TONE, ESTADOS_EDITABLES,
 } from '@/hooks/DocumentosPorPagar/mockCatalogo';
@@ -17,8 +17,8 @@ import {
 // se muestra debajo). Estilos de tabla base (.dpp-table, .dpp-num, .dpp-cell-2…)
 // en ../shared/shared.css.
 // Orden de lectura: qué documento → a quién → por qué → cuándo → estado → cuánto.
-// El tipo y N° del documento del proveedor van bajo el número; `columnas` (ver
-// hooks/DocumentosPorPagar/columnas.js) agrega Tipo de documento y Cia / Sede /
+// El N° del documento del proveedor no va aquí: ya está en el detalle. `columnas`
+// (ver hooks/DocumentosPorPagar/columnas.js) agrega Tipo de documento y Cia / Sede /
 // C. costo como columnas opcionales.
 export default function DocumentosTable({
   documentos, seleccionadoId, hoy, onSeleccionar, onAccion, columnas = COLUMNAS_DEFAULT,
@@ -56,13 +56,13 @@ export default function DocumentosTable({
             const seleccionado = d.numero === seleccionadoId;
             const vencido = estaVencido(d, hoy);
             const total = calcularTotales(d.items).total;
-            // Mismas acciones y orden que el pie del modal de detalle: un borrador se edita,
-            // imprime y contabiliza (con al menos un detalle); un contabilizado solo se imprime.
+            // Mismas acciones y orden que el pie del modal de detalle: un borrador se edita
+            // y contabiliza (con al menos un detalle); solo un contabilizado se imprime.
             const editable = ESTADOS_EDITABLES.includes(d.estado);
             const sinDetalle = d.items.length === 0;
             const items = [
               editable && { id: 'editar', label: 'Editar', icon: LuPencil, onSelect: () => onAccion('editar', d) },
-              { id: 'imprimir', label: 'Imprimir', icon: LuPrinter, onSelect: () => onAccion('imprimir', d) },
+              d.estado === 'contabilizado' && { id: 'imprimir', label: 'Imprimir', icon: LuPrinter, onSelect: () => onAccion('imprimir', d) },
               editable && {
                 id: 'contabilizar', label: 'Contabilizar', icon: LuBookCheck, onSelect: () => onAccion('contabilizar', d), disabled: sinDetalle,
               },
@@ -76,12 +76,7 @@ export default function DocumentosTable({
                 onClick={() => onSeleccionar(d.numero)}
                 onKeyDown={(e) => { if (e.key === 'Enter') onSeleccionar(d.numero); }}
               >
-                <td>
-                  <div className="dpp-cell-2">
-                    <span className="dpp-strong">{d.numero}</span>
-                    <span className="dpp-sub">{lineaDocumento(d, columnas)}</span>
-                  </div>
-                </td>
+                <td><span className="dpp-strong">{d.numero}</span></td>
                 {columnas.tipoDoc && <td>{d.tipoDoc}</td>}
                 {columnas.cia && <td>{d.cia}</td>}
                 {columnas.sede && <td>{d.sede}</td>}
@@ -121,7 +116,7 @@ export default function DocumentosTable({
                         <LuEye className="dpp-row-action-icon" aria-hidden="true" />
                       </button>
                     </Tooltip>
-                    <DropdownMenu label={`Más acciones para el documento ${d.numero}`} items={items} />
+                    <DropdownMenu label={`Más acciones para el documento ${d.numero}`} items={items} emptyLabel="Sin acciones disponibles" />
                   </div>
                 </td>
               </tr>

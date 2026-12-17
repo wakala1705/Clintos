@@ -5,6 +5,7 @@ import {
   LuArrowRight, LuCheck, LuChevronLeft, LuFileText, LuSearch, LuTriangleAlert, LuX,
 } from 'react-icons/lu';
 import './NuevoDocumentoModal.css';
+import Badge from '@/Components/Badge/Badge';
 import Button from '@/Components/Button/Button';
 import CatalogoAseguradorasModal from '@/Components/CatalogoAseguradorasModal/CatalogoAseguradorasModal';
 import AreaFuncionalPickerModal from '@/Components/AreaFuncionalPickerModal/AreaFuncionalPickerModal';
@@ -14,20 +15,21 @@ import DatePicker from '@/Components/DatePicker/DatePicker';
 import FormSelect from '@/Components/FormSelect/FormSelect';
 import {
   CONCEPTO_OPTIONS, CUENTA_OPTIONS, SEDE_FORM_OPTIONS, TERCEROS_SELECTOR, TIPO_DOC_OPTIONS,
-  aplicarTercero, aplicarTerceroRtn, buscarTercero, datosCuenta, formularioDesdeDocumento, formularioInicial, validarFormulario,
+  aplicarTercero, buscarTercero, datosCuenta, formularioDesdeDocumento, formularioInicial, validarFormulario,
 } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
 import { anticiposDeTercero, registrosSinDocumento, totalAplicado } from '@/hooks/DocumentosPorPagar/anticipos';
 import { useRegistrosAnticipos } from '@/hooks/DocumentosPorPagar/useRegistrosAnticipos';
 import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import AnticiposProveedorModal from '../AnticiposProveedorModal/AnticiposProveedorModal';
+import ResumenDatos from '../ResumenDatos/ResumenDatos';
 
-// Campos del paso 1; el resto de los obligatorios son del paso 2. Observaciones no exige nada.
+// Campos del paso 1; el resto de los obligatorios son del paso 2 (Observaciones, también
+// del paso 2, no exige nada).
 const CAMPOS_PASO1 = ['idSede', 'cCosto', 'fecha', 'concepto', 'inicioDepreciacion', 'cuenta'];
 
 const PASOS = [
   { value: 'documento', label: 'Documento', sub: 'Sede, centro de costo, concepto y cuenta' },
-  { value: 'emisor', label: 'Emisor', sub: 'Tercero, datos tributarios y soporte' },
-  { value: 'observaciones', label: 'Observaciones', sub: 'Notas del documento (opcional)' },
+  { value: 'emisor', label: 'Emisor', sub: 'Tercero, soporte y observaciones' },
 ];
 
 // Campo de formulario: etiqueta arriba, control y, si hay, mensaje de error o texto de ayuda.
@@ -52,15 +54,13 @@ function BotonBuscar({ label, onClick, icon: Icon = LuSearch }) {
   );
 }
 
-// Modal "Nuevo documento": wizard de 3 pasos (Documento, Emisor, Observaciones) con riel
+// Modal "Nuevo documento": wizard de 2 pasos (Documento, Emisor + observaciones) con riel
 // lateral y stepper, como el de nueva cita. Guarda un borrador sin ítems. El padre lo monta solo mientras está abierto,
 // así cada apertura arranca con un formulario limpio. `onGuardar` recibe el formulario
 // ya validado. Con `documento` (un borrador existente) es el mismo formulario en modo
 // edición: precargado y con otros textos; `onGuardar` recibe el formulario para actualizarlo.
 export default function NuevoDocumentoModal({ hoy, documento = null, onClose, onGuardar, onAviso }) {
   const edicion = Boolean(documento);
-  // Cuando algo no tiene catálogo propio todavía, el botón de lupa avisa en vez de no hacer nada.
-  const buscador = (nombre) => () => onAviso?.(`Buscador de ${nombre} (próxima iteración).`);
 
   const [inicial] = useState(() => (documento ? formularioDesdeDocumento(documento, hoy) : formularioInicial(hoy)));
   const [form, setForm] = useState(inicial);
@@ -71,7 +71,7 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
   // dura, el formulario no se cierra ni cambia de paso; si falla, se muestra `errorGuardar`.
   const [guardando, setGuardando] = useState(false);
   const [errorGuardar, setErrorGuardar] = useState(null);
-  // Qué campo de tercero abrió el selector: 'emisor' | 'rtn' | null.
+  // Selector de tercero abierto ('emisor') o cerrado (null).
   const [buscandoTercero, setBuscandoTercero] = useState(null);
   // Centro de costo: mismo picker y catálogo que el de área funcional del login.
   const [buscandoCCosto, setBuscandoCCosto] = useState(false);
@@ -90,6 +90,7 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
   const registrosAnticipos = registrosSinDocumento(useRegistrosAnticipos(), documento?.numero);
   const saldoAnticipos = tercero ? anticiposDeTercero(tercero.id, registrosAnticipos).totales.saldo : 0;
   const disponibleAnticipos = Math.max(0, saldoAnticipos - anticiposAplicados);
+  const hayDisponible = disponibleAnticipos > 0;
   function abrirAnticipos() {
     if (tercero) {
       setViendoAnticipos(true);
@@ -289,11 +290,23 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
             <input id="nd-razon" className="nd-input" value={form.razonSocial} readOnly />
           </Campo>
 
+          {/* Vienen del tercero y no se editan aquí: una franja de resumen, no inputs. */}
+          <div className="nd-span-12">
+            <ResumenDatos
+              label="Datos tributarios del tercero"
+              datos={[
+                ['Contribuyente', form.contribuyente],
+                ['Autorretenedor', form.autorretenedor],
+                ['Cat. reteica', form.catReteica],
+                ['Cat. reteiva', form.catReteiva],
+                ['Act. económica', [form.actEcon, form.actEconCod].filter(Boolean).join(' · ')],
+              ]}
+            />
+          </div>
+
           <Campo
             id="nd-anticipos"
             label="Anticipos"
-            span={3}
-            ayuda={saldoAnticipos > 0 ? `Disponible: ${formatMoneda(disponibleAnticipos)}` : undefined}
           >
             <div className="nd-input-wrap">
               {/* Lo aplicado a este documento; clic/Enter/lupa abre los anticipos del tercero. */}
@@ -303,7 +316,7 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
                 value={formatMoneda(anticiposAplicados)}
                 readOnly
                 aria-haspopup="dialog"
-                aria-describedby={saldoAnticipos > 0 ? 'nd-anticipos-help' : undefined}
+                aria-describedby={hayDisponible ? 'nd-anticipos-disponible' : undefined}
                 onClick={abrirAnticipos}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -316,48 +329,15 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
             </div>
           </Campo>
 
-          <Campo id="nd-contribuyente" label="Contribuyente" span={3}>
-            <input id="nd-contribuyente" className="nd-input" value={form.contribuyente} readOnly />
-          </Campo>
-
-          <Campo id="nd-autorret" label="Autorretenedor" span={3}>
-            <input id="nd-autorret" className="nd-input" value={form.autorretenedor} readOnly />
-          </Campo>
-
-          <Campo id="nd-cat-reteica" label="Cat. reteica" span={3}>
-            <div className="nd-input-wrap">
-              <input id="nd-cat-reteica" className="nd-input" value={form.catReteica} readOnly />
-              <BotonBuscar label="Buscar categoría de reteica" onClick={buscador('categorías de reteica')} />
-            </div>
-          </Campo>
-
-          <Campo id="nd-cat-reteiva" label="Cat. reteiva" span={3}>
-            <div className="nd-input-wrap">
-              <input id="nd-cat-reteiva" className="nd-input" value={form.catReteiva} readOnly />
-              <BotonBuscar label="Buscar categoría de reteiva" onClick={buscador('categorías de reteiva')} />
-            </div>
-          </Campo>
-
-          <Campo id="nd-act-econ" label="Act. econ." span={6}>
-            <div className="nd-group">
-              <input id="nd-act-econ" className="nd-input" value={form.actEcon} readOnly />
-              <div className="nd-input-wrap nd-input-wrap-cod">
-                <input className="nd-input" value={form.actEconCod} readOnly aria-label="Código de actividad económica" />
-                <BotonBuscar label="Buscar actividad económica" onClick={buscador('actividades económicas')} />
-              </div>
-            </div>
-          </Campo>
-
-          <Campo id="nd-retecree" label="% retecree" span={3} error={err('retecree')}>
-            <input
-              id="nd-retecree"
-              className="nd-input nd-num"
-              value={form.retecree}
-              inputMode="decimal"
-              aria-invalid={!!err('retecree')}
-              onChange={(e) => set({ retecree: e.target.value })}
-            />
-          </Campo>
+          {/* Saldo de anticipos del tercero sin aplicar: en la misma fila del campo y como
+              badge, para que no pase desapercibido. Sin saldo, la celda queda vacía. */}
+          <div className="nd-span-8 nd-anticipos-disponible">
+            {hayDisponible && (
+              <Badge id="nd-anticipos-disponible" tone="success" dot>
+                Anticipo disponible: {formatMoneda(disponibleAnticipos)}
+              </Badge>
+            )}
+          </div>
 
           <Campo id="nd-tipo-doc" label="Tipo documento" requerido error={err('tipoDoc')}>
             <FormSelect
@@ -402,32 +382,24 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
             />
           </Campo>
 
-          <div className="nd-span-4" aria-hidden="true" />
+          <hr className="nd-divider nd-span-12" />
 
-          <Campo id="nd-tercero-rtn" label="Id. tercero Rtn.">
-            <div className="nd-input-wrap">
-              <input
-                id="nd-tercero-rtn"
-                className="nd-input"
-                value={form.idTerceroRtn}
-                inputMode="numeric"
-                onChange={(e) => setForm((f) => aplicarTerceroRtn(f, e.target.value))}
-              />
-              <BotonBuscar label="Buscar tercero de retención" onClick={() => setBuscandoTercero('rtn')} />
-            </div>
-          </Campo>
+          {/* Opcional: antes era un paso propio; aquí, al final, ahorra un paso. */}
+          <div className="nd-field nd-span-12">
+            <label htmlFor="nd-observaciones" className="nd-label">
+              Observaciones <span className="nd-opcional">(opcional)</span>
+            </label>
+            <textarea
+              id="nd-observaciones"
+              className="nd-input nd-textarea"
+              rows={3}
+              value={form.observaciones}
+              onChange={(e) => set({ observaciones: e.target.value })}
+            />
+          </div>
 
-          <Campo id="nd-razon-rtn" label="Razón social" span={8}>
-            <input id="nd-razon-rtn" className="nd-input" value={form.razonSocialRtn} onChange={(e) => set({ razonSocialRtn: e.target.value })} />
-          </Campo>
-
-          <Campo id="nd-estado" label="Estado" span={4}>
-            <input id="nd-estado" className="nd-input" value="Borrador" readOnly />
-          </Campo>
-
-          <Campo id="nd-tipo-registro" label="Tipo de registro" span={8}>
-            <input id="nd-tipo-registro" className="nd-input" value="DocumentosPorPagar" readOnly />
-          </Campo>
+          {/* Sin "Id. tercero Rtn."/"Razón social" (repetían el emisor: aplicarTercero los
+              mantiene iguales) ni Estado/Tipo de registro (siempre Borrador/DocumentosPorPagar). */}
         </div>
       </section>
   );
@@ -498,19 +470,6 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
             )}
             {tab === 'documento' && paso1}
             {tab === 'emisor' && paso2}
-
-            {tab === 'observaciones' && (
-              <div className="nd-field">
-                <label htmlFor="nd-observaciones" className="nd-label">Observaciones</label>
-                <textarea
-                  id="nd-observaciones"
-                  className="nd-input nd-textarea"
-                  rows={8}
-                  value={form.observaciones}
-                  onChange={(e) => set({ observaciones: e.target.value })}
-                />
-              </div>
-            )}
           </div>
 
           <div className="nd-footer">
@@ -528,7 +487,7 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
             catalogo={TERCEROS_SELECTOR}
             titulo="Seleccionar tercero"
             onClose={() => setBuscandoTercero(null)}
-            onSelect={(id) => setForm((f) => (buscandoTercero === 'rtn' ? aplicarTerceroRtn(f, id) : aplicarTercero(f, id)))}
+            onSelect={(id) => setForm((f) => aplicarTercero(f, id))}
           />
         )}
 

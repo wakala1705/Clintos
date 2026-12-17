@@ -19,7 +19,7 @@ import {
   TIPOS_RETEFUENTE, aplicarTerceroItem, construirItem, gastoPorCodigo, itemInicial,
 } from './itemDocumento.js';
 import {
-  CONCEPTO_OPTIONS, CUENTA_OPTIONS, SEDE_FORM_OPTIONS, TIPO_DOC_OPTIONS, aplicarTercero, aplicarTerceroRtn,
+  CONCEPTO_OPTIONS, CUENTA_OPTIONS, SEDE_FORM_OPTIONS, TIPO_DOC_OPTIONS, aplicarTercero,
   buscarTercero, construirDocumento, formularioInicial, siguienteNumero,
 } from './nuevoDocumento.js';
 
@@ -44,7 +44,6 @@ export const COLUMNAS_ENCABEZADO = [
   { key: 'fechaDoc', label: 'Fecha doc.', req: true },
   { key: 'vence', label: 'Fecha vence', req: true },
   { key: 'pagoElectronico', label: 'Pago electrónico', req: false },
-  { key: 'idTerceroRtn', label: 'Id tercero Rtn.', req: false },
   { key: 'observaciones', label: 'Observaciones', req: false },
 ];
 
@@ -211,8 +210,6 @@ function leerEncabezado(f) {
 
   const idTercero = f.texto('idTercero');
   if (idTercero && !buscarTercero(idTercero)) err(`no existe un tercero con id ${idTercero}.`);
-  const idTerceroRtn = f.texto('idTerceroRtn');
-  if (idTerceroRtn && !buscarTercero(idTerceroRtn)) err(`Id tercero Rtn.: no existe un tercero con id ${idTerceroRtn}.`);
 
   const fechaReg = fecha('fecha', 'Fecha');
   const inicioDepreciacion = fecha('inicioDepreciacion', 'Inicio depreciación');
@@ -229,7 +226,6 @@ function leerEncabezado(f) {
   }
 
   let form = aplicarTercero(formularioInicial(fechaReg), idTercero);
-  if (idTerceroRtn) form = aplicarTerceroRtn(form, idTerceroRtn);
   form = {
     ...form,
     idSede: lista('idSede', 'Id sede', SEDE_FORM_OPTIONS),

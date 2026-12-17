@@ -16,7 +16,7 @@ export const CUENTAS = {
 };
 export const CUENTA_OPTIONS = Object.keys(CUENTAS).map((c) => ({ value: c, label: c }));
 
-export const TIPO_DOC_OPTIONS = ['Factura', 'Cuenta Cobro'].map((t) => ({ value: t, label: t }));
+export const TIPO_DOC_OPTIONS = ['Factura', 'Cuenta Cobro', 'Documento equivalente'].map((t) => ({ value: t, label: t }));
 
 // Datos tributarios del tercero (los trae al digitar su id). Lo que no esté acá
 // toma los valores por defecto de DATOS_TRIBUTARIOS_DEFECTO.
@@ -92,15 +92,14 @@ export function formularioInicial(hoy) {
 export const datosCuenta = (cuenta) => CUENTAS[cuenta] ?? { tipoCuenta: '', tipoEntidad: '' };
 
 /**
- * Aplica el id de tercero digitado: trae sus datos si existe y deja el emisor de
- * retención (Rtn.) igualado mientras el usuario no lo haya cambiado a mano.
+ * Aplica el id de tercero digitado: trae sus datos si existe. El tercero de
+ * retención (Rtn.) es siempre el mismo emisor: no se elige aparte.
  * @param {ReturnType<typeof formularioInicial>} f
  * @param {string} idTercero
  */
 export function aplicarTercero(f, idTercero) {
   const t = buscarTercero(idTercero);
-  const sigueIgual = f.idTerceroRtn === '' || f.idTerceroRtn === f.idTercero;
-  const next = {
+  return {
     ...f,
     idTercero,
     razonSocial: t?.razonSocial ?? '',
@@ -112,18 +111,9 @@ export function aplicarTercero(f, idTercero) {
     actEconCod: t?.actEconCod ?? '',
     // Los anticipos aplicados son del tercero anterior: otro tercero arranca sin ninguno.
     anticipos: idTercero.trim() === f.idTercero.trim() ? f.anticipos : [],
+    idTerceroRtn: idTercero,
+    razonSocialRtn: t?.razonSocial ?? '',
   };
-  if (sigueIgual) {
-    next.idTerceroRtn = idTercero;
-    next.razonSocialRtn = t?.razonSocial ?? '';
-  }
-  return next;
-}
-
-/** Id de Rtn. digitado: autocompleta su razón social si el tercero existe. */
-export function aplicarTerceroRtn(f, idTerceroRtn) {
-  const t = buscarTercero(idTerceroRtn);
-  return { ...f, idTerceroRtn, razonSocialRtn: t ? t.razonSocial : f.razonSocialRtn };
 }
 
 const REQUERIDOS = {
@@ -195,8 +185,9 @@ export function construirDocumento(f, numero) {
     referencia: f.referencia.trim(),
     cuenta: f.cuenta,
     inicioDepreciacion: f.inicioDepreciacion,
-    idTerceroRtn: f.idTerceroRtn.trim(),
-    razonSocialRtn: f.razonSocialRtn.trim(),
+    // Rtn. = emisor siempre (también al editar uno que lo tenía distinto).
+    idTerceroRtn: f.idTercero.trim(),
+    razonSocialRtn: f.razonSocial,
     observaciones: f.observaciones.trim(),
   };
 }
@@ -228,8 +219,6 @@ export function formularioDesdeDocumento(d, hoy) {
   }, d.idTercero ?? '');
   // Después de aplicarTercero: al pasar del tercero vacío al del documento los limpiaría.
   f.anticipos = (d.anticipos ?? []).map((a) => ({ ...a }));
-  if (d.idTerceroRtn !== undefined) f.idTerceroRtn = d.idTerceroRtn;
-  if (d.razonSocialRtn !== undefined) f.razonSocialRtn = d.razonSocialRtn;
   return f;
 }
 

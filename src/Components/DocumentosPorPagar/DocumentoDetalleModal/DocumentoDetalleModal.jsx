@@ -23,7 +23,7 @@ export default function DocumentoDetalleModal({ documento, onClose, sucio = fals
 
   if (!documento) return null;
 
-  // En borrador se puede imprimir (una vez que tenga detalle); contabilizado solo se imprime.
+  // Imprimir solo en contabilizado; el borrador tiene Editar, Guardar y Contabilizar.
   const esBorrador = documento.estado === 'borrador';
   const esContabilizado = documento.estado === 'contabilizado';
 
@@ -46,9 +46,14 @@ export default function DocumentoDetalleModal({ documento, onClose, sucio = fals
             itemsConPanel
             conDatosDocumento
             bandaAccion={esBorrador && (
-              <Button variant="primary" icon={LuPlus} onClick={() => onAccion?.('agregarItems', documento)}>
-                Agregar detalle
-              </Button>
+              <>
+                <Button variant="secondary-accent" icon={LuPencil} onClick={() => onAccion?.('editar', documento)}>
+                  Editar
+                </Button>
+                <Button variant="primary" icon={LuPlus} onClick={() => onAccion?.('agregarItems', documento)}>
+                  Agregar detalle
+                </Button>
+              </>
             )}
             onEditarItem={esBorrador ? (it) => onAccion?.('editarItem', documento, it) : undefined}
             onEliminarItem={esBorrador ? (it) => onAccion?.('eliminarItem', documento, it) : undefined}
@@ -56,18 +61,6 @@ export default function DocumentoDetalleModal({ documento, onClose, sucio = fals
         </div>
         {esBorrador && (
           <div className="modal-footer">
-            <Button variant="secondary-accent" icon={LuPencil} onClick={() => onAccion?.('editar', documento)}>
-              Editar
-            </Button>
-            <Button
-              variant="secondary-accent"
-              icon={LuPrinter}
-              disabled={documento.items.length === 0}
-              title={documento.items.length === 0 ? 'Agrega al menos un detalle para imprimir' : undefined}
-              onClick={() => onAccion?.('imprimir', documento)}
-            >
-              Imprimir
-            </Button>
             <Button variant="secondary-accent" icon={LuSave} disabled={!sucio} title={sucio ? undefined : 'No hay cambios por guardar'} onClick={() => onAccion?.('guardar', documento)}>
               Guardar
             </Button>

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DOCUMENTOS } from '../mockCatalogo.js';
 import {
-  aplicarTercero, aplicarTerceroRtn, buscarTercero, construirDocumento, datosCuenta,
+  aplicarTercero, buscarTercero, construirDocumento, datosCuenta,
   formularioInicial, siguienteNumero, validarFormulario,
 } from '../nuevoDocumento.js';
 
@@ -52,13 +52,26 @@ test('un tercero desconocido limpia los datos que había traído', () => {
   assert.equal(f.contribuyente, '');
 });
 
-test('el tercero Rtn. acompaña al tercero hasta que se cambia a mano', () => {
+test('el tercero Rtn. es siempre el mismo Id. tercero', () => {
   let f = aplicarTercero(formularioInicial(HOY), '900123456');
   assert.equal(f.idTerceroRtn, '900123456');
-  f = aplicarTerceroRtn(f, '800199436');
-  assert.equal(f.razonSocialRtn, 'ELECTRICARIBE S.A. E.S.P.');
-  f = aplicarTercero(f, '890204567');
+  assert.equal(f.razonSocialRtn, 'DISTRIBUIDORA MEDICA DEL CARIBE S.A.S.');
+  f = aplicarTercero(f, '800199436');
   assert.equal(f.idTerceroRtn, '800199436');
+  assert.equal(f.razonSocialRtn, 'ELECTRICARIBE S.A. E.S.P.');
+});
+
+test('al editar un documento con Rtn. distinto, se guarda igual al Id. tercero', async () => {
+  const { formularioDesdeDocumento } = await import('../nuevoDocumento.js');
+  const doc = {
+    ...construirDocumento(aplicarTercero(formularioInicial(HOY), '900123456'), '0000000001'),
+    idTerceroRtn: '800199436', razonSocialRtn: 'ELECTRICARIBE S.A. E.S.P.',
+  };
+  const f = formularioDesdeDocumento(doc, HOY);
+  assert.equal(f.idTerceroRtn, '900123456');
+  const d = construirDocumento(aplicarTercero(f, '890204567'), doc.numero);
+  assert.equal(d.idTerceroRtn, '890204567');
+  assert.equal(d.razonSocialRtn, d.razonSocial);
 });
 
 test('la fecha de vencimiento no puede ser anterior a la del documento', () => {

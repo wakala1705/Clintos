@@ -56,13 +56,3 @@ export function parseColumnas(raw) {
 export function toggleColumna(visibles, id) {
   return { ...visibles, [id]: !visibles[id] };
 }
-
-/**
- * Línea secundaria bajo el número: "Factura · FE-48812". Con la columna Tipo de
- * documento visible, solo el N° (el tipo ya está en su columna).
- * @param {{ tipoDoc?: string, noDocumento?: string }} d
- * @param {ColumnasVisibles} visibles
- */
-export function lineaDocumento(d, visibles) {
-  return [visibles.tipoDoc ? null : d.tipoDoc, d.noDocumento].filter(Boolean).join(' · ');
-}

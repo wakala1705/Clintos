@@ -9,6 +9,7 @@ import FormSelect from '@/Components/FormSelect/FormSelect';
 import AreaFuncionalPickerModal from '@/Components/AreaFuncionalPickerModal/AreaFuncionalPickerModal';
 import { AREAS_FUNCIONALES_CATALOGO } from '@/hooks/AreaFuncional/areaFuncional';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
+import ResumenDatos from '../ResumenDatos/ResumenDatos';
 import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import { TERCEROS_SELECTOR } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
 import {
@@ -27,20 +28,6 @@ function Campo({ id, label, span = 6, requerido = false, error, children }) {
       {children}
       {error && <p className="ai-error" id={`${id}-error`} role="alert">{error}</p>}
     </div>
-  );
-}
-
-// Datos derivados de un catálogo (solo lectura): una franja compacta en vez de un input por dato.
-function Resumen({ label, datos }) {
-  return (
-    <dl className="ai-resumen" aria-label={label}>
-      {datos.map(([k, v]) => (
-        <div key={k} className="ai-resumen-dato">
-          <dt>{k}</dt>
-          <dd>{v || '—'}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }
 
@@ -190,7 +177,7 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
                 />
               </Campo>
               <div className="ai-span-12">
-                <Resumen
+                <ResumenDatos
                   label="Datos del gasto"
                   datos={[['Egr. cont.', gasto?.egrCont], ['Cuenta del gasto', gasto?.cuentaGasto], ['Naturaleza', gasto?.naturaleza]]}
                 />
@@ -261,7 +248,7 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
                 <input id="ai-razon" className="ai-input" value={form.razonSocial} readOnly tabIndex={-1} />
               </Campo>
               <div className="ai-span-12">
-                <Resumen
+                <ResumenDatos
                   label="Datos tributarios del tercero"
                   datos={[
                     ['Contribuyente', form.contribuyente], ['Autorretenedor', form.autorretenedor],
