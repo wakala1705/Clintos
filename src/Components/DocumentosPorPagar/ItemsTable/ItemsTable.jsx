@@ -147,13 +147,13 @@ function ItemsConPanel({ items, onEditar, onEliminar }) {
                   onClick={() => setSeleccionadoId(it.item)}
                   onKeyDown={(e) => onKeyDown(e, it.item)}
                 >
-                  <td>
+                  <td className="dpp-items-wrap">
                     <div className="dpp-cell-2">
                       <span className="dpp-main">{it.gasto}</span>
                       <span className="dpp-sub">Cód: {it.codGasto}</span>
                     </div>
                   </td>
-                  <td><span className="dpp-ellipsis" title={it.detalle}>{it.detalle}</span></td>
+                  <td className="dpp-items-wrap">{it.detalle}</td>
                   <td className="dpp-num">{formatMoneda(calc.neto)}</td>
                   <td className="dpp-num dpp-strong">{formatMoneda(calc.total)}</td>
                   {conAcciones && (

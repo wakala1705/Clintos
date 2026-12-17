@@ -56,8 +56,8 @@ export default function ContabilizarDocumentoModal({ documento, sucio = false, o
           </div>
 
           <p className="dpp-confirm-msg cdm-msg" id="cdm-msg">
-            Una vez contabilizado, el documento <strong>ya no podrá modificarse</strong>: no podrás
-            editar sus datos ni agregar, editar o eliminar detalles. Solo podrás imprimirlo.
+            Una vez contabilizado, el documento y sus detalles <strong>no podrán modificarse</strong>.
+            Solo podrás imprimirlo.
           </p>
 
           <dl className="cdm-resumen">

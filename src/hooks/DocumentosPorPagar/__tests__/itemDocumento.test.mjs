@@ -66,6 +66,23 @@ test('formDesdeItem es el inverso de construirItem', () => {
   assert.deepEqual(construirItem(form, 3), item);
 });
 
+test('descuento y sobretasa editables: restan del total y se conservan al editar', () => {
+  const f = { ...valido(), descuento: '50000', sobretasaPct: '1,5' };
+  const { valores } = calcularForm(f);
+  const sin = calcularForm(valido()).valores;
+  assert.equal(valores.sobretasa, 11250);
+  assert.equal(valores.total, sin.total - 50000 - 11250);
+  const item = construirItem(f, 1);
+  assert.equal(item.sobretasaPct, 1.5);
+  assert.equal(item.descuento, 50000);
+  assert.deepEqual(construirItem(formDesdeItem(item, { cCosto: '01' }), 1), item);
+});
+
+test('la sobretasa no puede superar el 100%', () => {
+  assert.ok(validarItem({ ...valido(), sobretasaPct: '101' }).sobretasaPct);
+  assert.equal(validarItem({ ...valido(), sobretasaPct: '100' }).sobretasaPct, undefined);
+});
+
 test('reemplazarItem cambia solo ese número y conserva campos extra', () => {
   const lista = [{ item: 1, a: 1, extra: 'x' }, { item: 2, a: 2 }];
   const r = reemplazarItem(lista, { item: 1, a: 9 });

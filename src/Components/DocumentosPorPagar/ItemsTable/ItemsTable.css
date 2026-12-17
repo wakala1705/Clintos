@@ -7,6 +7,9 @@
 .dpp-items-table tbody tr:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
 .dpp-items-table tbody tr.selected{background:var(--primary-50);}
 .dpp-items-table tbody tr.selected td:first-child{box-shadow:inset 3px 0 0 var(--primary);}
+/* Gasto o servicio y Detalle hacen wrap (el resto queda en una línea), así la tabla
+   cabe en el ancho del modal sin scroll horizontal. */
+.dpp-items-table tbody td.dpp-items-wrap{white-space:normal;overflow-wrap:anywhere;min-width:140px;}
 
 /* Panel "Ítem seleccionado": scrollea por dentro si el alto no alcanza. */
 .dpp-item-panel{

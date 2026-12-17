@@ -101,6 +101,7 @@ export function itemInicial(doc = {}) {
     ...impuestosDeTercero(idTercero),
     ...retencionesDeTercero(tercero),
     descuento: '',
+    sobretasaPct: '',
   };
 }
 
@@ -118,6 +119,8 @@ export function calcularForm(form) {
     retefuente: TIPOS_RETEFUENTE[form.tipoRtfn] ?? 0,
     reteica: CAT_RETEICA[form.tipoReteica] ?? 0,
     reteiva: CAT_RETEIVA[form.tipoReteiva] ?? 0,
+    // Sobretasa: porcentaje digitado (no viene de un catálogo).
+    sobretasa: aNumero(form.sobretasaPct),
   };
   const valores = calcularItem({
     valorNeto: aNumero(form.valorNeto),
@@ -126,7 +129,7 @@ export function calcularForm(form) {
     retefuentePct: pct.retefuente,
     reteicaPct: pct.reteica,
     reteivaPct: pct.reteiva,
-    sobretasaPct: 0,
+    sobretasaPct: pct.sobretasa,
     autRet,
   });
   return { pct, valores, autRet };
@@ -144,6 +147,7 @@ export function validarItem(form) {
   const neto = aNumero(form.valorNeto);
   if (neto <= 0) e.valorNeto = 'El valor neto debe ser mayor que cero.';
   else if (aNumero(form.descuento) > neto) e.descuento = 'El descuento no puede superar el valor neto.';
+  if (aNumero(form.sobretasaPct) > 100) e.sobretasaPct = 'La sobretasa no puede superar el 100%.';
   return e;
 }
 
@@ -169,7 +173,7 @@ export function construirItem(form, numeroItem) {
     retecreePct: 0,
     reteicaPct: pct.reteica,
     reteivaPct: pct.reteiva,
-    sobretasaPct: 0,
+    sobretasaPct: pct.sobretasa,
     autRet,
     codDiferido: form.esDiferido ? form.codDiferido : '',
     noActivo: form.manejoActivoFijo ? form.noActivo : '',
@@ -202,6 +206,7 @@ export function formDesdeItem(item, doc = {}) {
     tipoReteica: codigoDePct(CAT_RETEICA, item.reteicaPct ?? 0),
     tipoReteiva: codigoDePct(CAT_RETEIVA, item.reteivaPct ?? 0),
     descuento: item.descuento ? String(item.descuento) : '',
+    sobretasaPct: item.sobretasaPct ? String(item.sobretasaPct) : '',
   };
 }
 

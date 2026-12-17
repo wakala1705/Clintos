@@ -72,8 +72,8 @@ export default function ConfirmarContabilizarModal({ comprobante, sucio = false,
           </div>
 
           <p className="ce-confirm-msg ccc-msg" id="ccc-msg">
-            Una vez contabilizado, el {t.nombre} <strong>ya no podrá modificarse</strong>: no podrás
-            editar sus datos ni agregar, editar o eliminar detalles. Solo podrás imprimirlo.
+            Una vez contabilizado, el {t.nombre} y sus detalles <strong>no podrán modificarse</strong>.
+            Solo podrás imprimirlo.
           </p>
 
           <dl className="ccc-resumen">

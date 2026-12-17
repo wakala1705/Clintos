@@ -133,10 +133,10 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
         <div className="ai-body" ref={bodyRef}>
           <div className="ai-main">
             <section className="ai-grid" aria-label="Imputación del gasto">
-              <Campo id="ai-sede" label="Sede" span={6}>
+              <Campo id="ai-sede" label="Sede" span={4}>
                 <FormSelect id="ai-sede" value={form.idSede} onChange={(x) => set({ idSede: x })} options={SEDE_ITEM_OPTIONS} />
               </Campo>
-              <Campo id="ai-ccosto" label="Centro de costo" span={6} requerido error={err('cCosto')}>
+              <Campo id="ai-ccosto" label="Centro de costo" span={8} requerido error={err('cCosto')}>
                 {/* Igual que en el nuevo documento: se elige solo desde el selector,
                     muestra "ID - Descripción" y guarda el ID. */}
                 <div className="ai-input-wrap">
@@ -263,10 +263,8 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
           </div>
 
           <aside className="ai-side" aria-label="Valores e impuestos">
-            {/* El descuento no se edita (va en .ai-lineas): si el valor neto queda por debajo
-                de él, el aviso se muestra aquí, en el único campo que lo corrige. */}
-            <Campo id="ai-neto" label="Valor neto" span={12} requerido error={err('valorNeto') || err('descuento')}>
-              <InputMoneda id="ai-neto" value={form.valorNeto} invalid={!!(err('valorNeto') || err('descuento'))} onChange={(x) => set({ valorNeto: x })} />
+            <Campo id="ai-neto" label="Valor neto" span={12} requerido error={err('valorNeto')}>
+              <InputMoneda id="ai-neto" value={form.valorNeto} invalid={!!err('valorNeto')} onChange={(x) => set({ valorNeto: x })} />
             </Campo>
 
             <div className="ai-impuesto">
@@ -298,10 +296,33 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
                 <output className="ai-valor" aria-label="Valor reteiva">{formatMoneda(v.reteiva)}</output>
               </div>
             </div>
+            {/* Sobretasa: % digitado sobre el valor neto; al lado, su valor. */}
+            <div className="ai-impuesto">
+              <label htmlFor="ai-sobretasa" className="ai-label">Sobretasa (%)</label>
+              <div className="ai-impuesto-fila">
+                <input
+                  id="ai-sobretasa"
+                  className="ai-input ai-num"
+                  value={form.sobretasaPct}
+                  inputMode="decimal"
+                  placeholder="0"
+                  aria-invalid={!!err('sobretasaPct')}
+                  aria-describedby={err('sobretasaPct') ? 'ai-sobretasa-error' : undefined}
+                  onChange={(e) => set({ sobretasaPct: e.target.value.replace(/[^\d.,]/g, '') })}
+                />
+                <output className="ai-valor" aria-label="Valor sobretasa">{formatMoneda(v.sobretasa)}</output>
+              </div>
+              {err('sobretasaPct') && <p className="ai-error" id="ai-sobretasa-error" role="alert">{err('sobretasaPct')}</p>}
+            </div>
+            <div className="ai-impuesto">
+              <label htmlFor="ai-descuento" className="ai-label">Descuento</label>
+              <div className="ai-impuesto-fila">
+                <InputMoneda id="ai-descuento" value={form.descuento} invalid={!!err('descuento')} onChange={(x) => set({ descuento: x })} />
+              </div>
+              {err('descuento') && <p className="ai-error" id="ai-descuento-error" role="alert">{err('descuento')}</p>}
+            </div>
 
             <dl className="ai-lineas">
-              <div><dt>Descuento</dt><dd>{formatMoneda(v.descuento)}</dd></div>
-              <div><dt>Sobretasa</dt><dd>{formatMoneda(v.sobretasa)}</dd></div>
               <div><dt>Redondeo</dt><dd>1.000</dd></div>
               <div><dt>Autorretención</dt><dd>{autRet ? 'Sí' : 'No'}</dd></div>
             </dl>

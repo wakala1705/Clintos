@@ -9,6 +9,7 @@ import { calcularTotales } from '@/hooks/DocumentosPorPagar/calculos';
 import { estaVencido } from '@/hooks/DocumentosPorPagar/filtros';
 import { formatFecha, formatMoneda, venceRelativo } from '@/hooks/DocumentosPorPagar/formato';
 import { COLUMNAS_DEFAULT } from '@/hooks/DocumentosPorPagar/columnas';
+import { PAGO_LABEL, PAGO_TONE, estadoPago } from '@/hooks/DocumentosPorPagar/estadoPago';
 import {
   ESTADO_LABEL, ESTADO_TONE, ESTADOS_EDITABLES,
 } from '@/hooks/DocumentosPorPagar/mockCatalogo';
@@ -16,7 +17,8 @@ import {
 // Lista maestra del catálogo. Click / Enter en una fila la selecciona (el detalle
 // se muestra debajo). Estilos de tabla base (.dpp-table, .dpp-num, .dpp-cell-2…)
 // en ../shared/shared.css.
-// Orden de lectura: qué documento → a quién → por qué → cuándo → estado → cuánto.
+// Orden de lectura: qué documento → a quién → por qué → cuándo → estado → pago → cuánto.
+// Pago (estadoPago.js): comprobantes de egreso + caja menor frente al total del documento.
 // El N° del documento del proveedor no va aquí: ya está en el detalle. `columnas`
 // (ver hooks/DocumentosPorPagar/columnas.js) agrega Tipo de documento y Cia / Sede /
 // C. costo como columnas opcionales.
@@ -47,6 +49,7 @@ export default function DocumentosTable({
             <th>Fecha</th>
             <th>Vence</th>
             <th>Estado</th>
+            <th>Pago</th>
             <th className="dpp-num">Total</th>
             <th className="dpp-th-acciones"><span className="sr-only">Acciones</span></th>
           </tr>
@@ -56,6 +59,7 @@ export default function DocumentosTable({
             const seleccionado = d.numero === seleccionadoId;
             const vencido = estaVencido(d, hoy);
             const total = calcularTotales(d.items).total;
+            const pago = estadoPago(d);
             // Mismas acciones y orden que el pie del modal de detalle: un borrador se edita
             // y contabiliza (con al menos un detalle); solo un contabilizado se imprime.
             const editable = ESTADOS_EDITABLES.includes(d.estado);
@@ -103,6 +107,13 @@ export default function DocumentosTable({
                   </div>
                 </td>
                 <td><Badge tone={ESTADO_TONE[d.estado]}>{ESTADO_LABEL[d.estado]}</Badge></td>
+                <td>
+                  {pago.tipo === 'sin' ? (
+                    <span className="dpp-muted" aria-label="Sin comprobantes de egreso">—</span>
+                  ) : (
+                    <Badge tone={PAGO_TONE[pago.tipo]} dot>{PAGO_LABEL[pago.tipo]}</Badge>
+                  )}
+                </td>
                 <td className="dpp-num dpp-strong">{formatMoneda(total)}</td>
                 <td className="dpp-td-acciones" onClick={(e) => e.stopPropagation()}>
                   <div className="dpp-row-actions">

@@ -22,6 +22,7 @@ test('cada fila tiene tantas columnas como la cabecera y los datos formateados',
   assert.equal(celdas[0], d.numero);
   assert.match(celdas[9], /^\d{2}\/\d{2}\/\d{4}$/);
   assert.ok(['Sí', 'No'].includes(celdas[11]));
+  assert.ok(['Sin pago', 'Parcial', 'Pagado'].includes(celdas[13]));
 });
 
 test('escapa comillas dobles', () => {
