@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { LuEye, LuPencil, LuPrinter, LuSearchX } from 'react-icons/lu';
 import './ComprobantesTable.css';
 import Badge from '@/Components/Badge/Badge';
@@ -23,6 +24,21 @@ import {
 export default function ComprobantesTable({
   comprobantes, seleccionadoId, onSeleccionar, onAccion, columnas = COLUMNAS_DEFAULT,
 }) {
+  // Divisor de la columna fija de acciones solo si la tabla se desplaza en horizontal
+  // (mismo patrón que AnticiposTable).
+  const wrapRef = useRef(null);
+  const [conScrollX, setConScrollX] = useState(false);
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return undefined;
+    const medir = () => setConScrollX(el.scrollWidth > el.clientWidth + 1);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, [comprobantes.length]);
+
   if (comprobantes.length === 0) {
     return (
       <div className="ce-empty" role="status">
@@ -33,7 +49,7 @@ export default function ComprobantesTable({
   }
 
   return (
-    <div className="ce-table-wrap">
+    <div ref={wrapRef} className={`ce-table-wrap${conScrollX ? ' ce-scroll-x' : ''}`}>
       <table className="ce-table ce-comp-table">
         <thead>
           <tr>

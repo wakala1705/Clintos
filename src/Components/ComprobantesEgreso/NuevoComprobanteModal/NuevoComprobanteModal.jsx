@@ -32,8 +32,7 @@ import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 const PASOS = [
   { value: 'general', label: 'General', sub: 'Sede, dependencia, centro de costo y concepto', campos: ['idSede', 'dependencia', 'cCosto', 'fecha', 'concepto'] },
   { value: 'cuenta', label: 'Cuenta y destino', sub: 'Desembolso, cheque y cuenta destino', campos: ['ctaDesembolso', 'noCheque', 'fechaPago'] },
-  { value: 'tercero', label: 'Tercero', sub: 'Beneficiario y tercero contable', campos: ['idTercero', 'idTerceroContable'] },
-  { value: 'observaciones', label: 'Observaciones', sub: 'Notas e información de control (opcional)', campos: [] },
+  { value: 'tercero', label: 'Tercero', sub: 'Beneficiario, tercero contable y observaciones', campos: ['idTercero', 'idTerceroContable'] },
 ];
 
 // Campo de formulario: etiqueta arriba, control y, si hay, mensaje de error.
@@ -57,8 +56,8 @@ function BotonBuscar({ label, onClick }) {
   );
 }
 
-// Modal "Nuevo comprobante de egreso": wizard de 4 pasos (General, Cuenta y destino, Tercero,
-// Observaciones) con riel lateral, como el de Nuevo documento por pagar. Reproduce los campos
+// Modal "Nuevo comprobante de egreso": wizard de 3 pasos (General, Cuenta y destino, Tercero
+// con observaciones) con riel lateral, como el de Nuevo documento por pagar. Reproduce los campos
 // del formulario legacy "Agregando CE". El padre lo monta solo mientras está abierto, así cada
 // apertura arranca limpia. `onGuardar` recibe el formulario ya validado.
 // Con `comprobante` el mismo formulario abre en modo edición, precargado.
@@ -436,33 +435,15 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
             </div>
           </>
         )}
-      </div>
-    </section>
-  );
 
-  const paso4 = (
-    <section className="cf-section" aria-label="Observaciones e información de control">
-      <div className="cf-grid">
-        <Campo id="cf-observaciones" label="Observaciones" span={12}>
+        <Campo id="cf-observaciones" label="Observaciones (opcional)" span={12}>
           <textarea
             id="cf-observaciones"
             className="cf-input cf-textarea"
-            rows={7}
+            rows={4}
             value={form.observaciones}
             onChange={(e) => set({ observaciones: e.target.value })}
           />
-        </Campo>
-
-        <div className="cf-group-title">Información de control</div>
-
-        <Campo id="cf-ctl-numero" label="N° documento" span={4}>
-          <input id="cf-ctl-numero" className="cf-input" value={numero} readOnly />
-        </Campo>
-        <Campo id="cf-ctl-fecha" label="Fecha y hora" span={4}>
-          <input id="cf-ctl-fecha" className="cf-input" value={`${form.fecha} ${form.hora}`.trim()} readOnly />
-        </Campo>
-        <Campo id="cf-ctl-cp" label="N° CP" span={4}>
-          <input id="cf-ctl-cp" className="cf-input" value="—" readOnly />
         </Campo>
       </div>
     </section>
@@ -535,7 +516,6 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
             {tab === 'general' && paso1}
             {tab === 'cuenta' && paso2}
             {tab === 'tercero' && paso3}
-            {tab === 'observaciones' && paso4}
           </div>
 
           <div className="cf-footer">

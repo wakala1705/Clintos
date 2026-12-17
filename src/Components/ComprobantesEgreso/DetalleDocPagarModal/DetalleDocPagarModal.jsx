@@ -103,6 +103,10 @@ export default function DetalleDocPagarModal({ comprobante, item, inicial, otros
     </Campo>
   );
   const abrirBuscador = () => setBuscando(true);
+  // Cifras de solo lectura del documento DP: "—" mientras no se haya elegido el documento.
+  const conDoc = Boolean(form.docNumero);
+  const monto = (v) => (conDoc ? formatMoneda(aNumero(v)) : '—');
+  const menos = (v) => (!conDoc ? '—' : aNumero(v) > 0 ? `−${formatMoneda(aNumero(v))}` : formatMoneda(0));
 
   return (
     <>
@@ -196,23 +200,40 @@ export default function DetalleDocPagarModal({ comprobante, item, inicial, otros
             </div>
 
             <aside className="ai-side" aria-label="Valores y saldos">
-              {dinero('dd-neto', 'totalNeto', 'Total neto')}
-              {dinero('dd-totaldoc', 'totalDocumento', 'Total documento')}
-              {dinero('dd-ant', 'antProveedores', 'Ant. proveedores')}
-              {dinero('dd-aplicar', 'valorPorAplicar', 'Valor por aplicar')}
-              <Campo id="dd-cta" label="CtaXPagar" span={12}>
-                <input id="dd-cta" className="ai-input" value={form.ctaXPagar} onChange={(e) => set({ ctaXPagar: e.target.value })} />
-              </Campo>
+              {esLq ? (
+                <>
+                  {/* LQ: sin catálogo todavía, sus valores se digitan. */}
+                  {dinero('dd-neto', 'totalNeto', 'Total neto')}
+                  {dinero('dd-totaldoc', 'totalDocumento', 'Total documento')}
+                  {dinero('dd-ant', 'antProveedores', 'Ant. proveedores')}
+                  {dinero('dd-aplicar', 'valorPorAplicar', 'Valor por aplicar')}
+                  <Campo id="dd-cta" label="CtaXPagar" span={12}>
+                    <input id="dd-cta" className="ai-input" value={form.ctaXPagar} onChange={(e) => set({ ctaXPagar: e.target.value })} />
+                  </Campo>
 
-              <dl className="ai-lineas">
-                <div><dt>Saldo contable</dt><dd>{formatMoneda(saldoContable)}</dd></div>
-                <div><dt>Saldo</dt><dd>{formatMoneda(saldo)}</dd></div>
-              </dl>
+                  <dl className="ai-lineas">
+                    <div><dt>Saldo contable</dt><dd>{formatMoneda(saldoContable)}</dd></div>
+                    <div><dt>Saldo</dt><dd>{formatMoneda(saldo)}</dd></div>
+                  </dl>
+                </>
+              ) : (
+                // DP: los valores vienen del documento ya contabilizado; no se editan al pagar
+                // (cambiarlos descuadraría el pago contra la cuenta por pagar). Solo Valor pago.
+                <dl className="dpd-calculo">
+                  <div className="dpd-calc-sec"><dt>Total neto</dt><dd>{monto(form.totalNeto)}</dd></div>
+                  <div className="dpd-calc-sec dpd-calc-cta"><dt>CtaXPagar</dt><dd>{form.ctaXPagar || '—'}</dd></div>
+                  <div><dt>Total documento</dt><dd>{monto(form.totalDocumento)}</dd></div>
+                  <div><dt>Ant. proveedores</dt><dd>{menos(form.antProveedores)}</dd></div>
+                  <div className="dpd-calc-sub"><dt>Saldo contable</dt><dd>{monto(saldoContable)}</dd></div>
+                  <div><dt>Valor por aplicar</dt><dd>{menos(form.valorPorAplicar)}</dd></div>
+                  <div className="dpd-calc-sub dpd-calc-saldo"><dt>Saldo</dt><dd>{monto(saldo)}</dd></div>
+                </dl>
+              )}
 
               {dinero('dd-pago', 'valorPago', 'Valor pago', true, true)}
 
               <div className="ai-total" aria-live="polite">
-                <span>Saldo tras el pago</span>
+                <span>Queda por pagar</span>
                 <strong>{formatMoneda(pendiente)}</strong>
               </div>
             </aside>

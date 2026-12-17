@@ -11,10 +11,10 @@
    DetalleGrid). La celda necesita fondo propio y lo toma del estado de la fila. */
 .ce-comp-table thead th.ce-th-acciones{
   position:sticky;right:0;z-index:calc(var(--z-sticky) + 1);
-  background:var(--table-header-bg);box-shadow:inset 1px 0 0 var(--border);
+  background:var(--table-header-bg);
 }
 .ce-comp-table tbody td.ce-td-acciones{
-  position:sticky;right:0;background:var(--surface);box-shadow:inset 1px 0 0 var(--border);
+  position:sticky;right:0;background:var(--surface);
 }
 .ce-comp-table tbody tr:hover td.ce-td-acciones{background:var(--bg);}
 /* --primary-50 es translúcido en tema oscuro: se pinta sobre --surface para que no se
@@ -25,12 +25,15 @@
 /* "Ver detalle" (ojo) + menú "⋯": mismo tamaño que el botón del DropdownMenu. */
 
 /* La razón social es el dato más largo y el que más se necesita leer completo: 420px
-   caben ~48 caracteres en mayúscula. Concepto (la columna flexible) cede el espacio. */
+   caben ~48 caracteres en mayúscula. */
 .ce-comp-table .ce-ellipsis.ce-tercero{max-width:420px;}
 
-/* Concepto es la columna flexible (se lleva el ancho sobrante) y deja de cortarse
-   tan pronto. Total lleva aire a la izquierda para no pegarse al texto anterior. */
-.ce-comp-table .ce-col-concepto{width:100%;}
-.ce-comp-table .ce-ellipsis.ce-concepto{max-width:360px;}
+/* Sin columna flexible: el ancho sobrante se reparte entre todas las columnas (mismo
+   criterio que Anticipos), así no queda un hueco entre Concepto y Cta. desembolso.
+   Total lleva aire a la izquierda para no pegarse al texto anterior. */
+.ce-comp-table .ce-ellipsis.ce-concepto{max-width:420px;}
 .ce-comp-table .ce-col-total{padding-left:24px;}
 /* Botones de la celda de acciones (.ce-row-actions, .ce-row-action-btn): ../shared/shared.css. */
+/* Divisor de la columna fija de acciones: solo con scroll horizontal (clase la pone el JSX). */
+.ce-scroll-x .ce-comp-table .ce-th-acciones,
+.ce-scroll-x .ce-comp-table .ce-td-acciones{box-shadow:inset 1px 0 0 var(--border);}

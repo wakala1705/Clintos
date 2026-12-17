@@ -29,3 +29,21 @@
 
 /* Selector DP / LQ del número de documento. */
 .dpd-prefijo{flex:0 0 88px;}
+
+/* Riel de un DP: cálculo de solo lectura (documento − anticipos − por aplicar = saldo).
+   Solo "Valor pago" se edita. Los LQ siguen con campos (.ai-*) porque se digitan. */
+.dpd-calculo{margin:0;display:flex;flex-direction:column;gap:8px;}
+.dpd-calculo > div{display:flex;justify-content:space-between;gap:12px;font-size:var(--fs-base);}
+.dpd-calculo dt{color:var(--ink-700);}
+.dpd-calculo dd{margin:0;color:var(--ink-900);font-variant-numeric:tabular-nums;}
+.dpd-calculo .dpd-calc-sec > *{font-size:var(--fs-sm);color:var(--ink-500);}
+.dpd-calculo .dpd-calc-cta{padding-bottom:8px;border-bottom:1px dashed var(--border);}
+.dpd-calculo .dpd-calc-sub{padding-top:8px;border-top:1px solid var(--border);}
+.dpd-calculo .dpd-calc-sub dd{font-weight:var(--fw-semibold);}
+.dpd-calculo .dpd-calc-saldo > *{font-weight:var(--fw-semibold);color:var(--ink-900);}
+.dpd-calculo .dpd-calc-cta dd{font-variant-numeric:normal;}
+/* Aire entre el cálculo (termina en Saldo) y el campo Valor pago. */
+.dpd-calculo{margin-bottom:8px;}
+
+/* "Queda por pagar": el fondo azul claro se pierde sobre el gris del riel; borde para separarlo. */
+.dpd-modal .ai-total{border:1px solid color-mix(in srgb, var(--primary) 35%, transparent);}
