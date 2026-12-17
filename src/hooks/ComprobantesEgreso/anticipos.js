@@ -32,6 +32,23 @@ export const ESTADO_FILTER_OPTIONS = [
   ...Object.entries(ESTADO_LABEL).map(([value, label]) => ({ value, label })),
 ];
 
+// Bandera de aplicación de un anticipo (columna "Aplicación" de la tabla, mismo criterio
+// que la bandera "Pago" de Documentos por pagar):
+//   - sin-detalle: el anticipo no tiene ítems (vale 0), no hay nada que aplicar. Ámbar: es algo
+//                  por resolver (sin ítems no se puede contabilizar).
+//   - sin:         tiene detalle pero ningún DP lo ha cruzado.
+//   - parcial:     hay aplicaciones, pero queda saldo pendiente.
+//   - aplicado:    las aplicaciones cubren el anticipo.
+export const APLICACION_LABEL = { 'sin-detalle': 'Sin detalle', sin: 'Sin aplicaciones', parcial: 'Parcial', aplicado: 'Aplicado' };
+export const APLICACION_TONE = { 'sin-detalle': 'warn', sin: 'neutral', parcial: 'warn', aplicado: 'success' };
+
+/** @param {FilaAnticipo} fila @returns {'sin-detalle'|'sin'|'parcial'|'aplicado'} */
+export function estadoAplicacion(fila) {
+  if (itemsAnticipo(fila).length === 0) return 'sin-detalle';
+  if (fila.aplicaciones.length === 0) return 'sin';
+  return fila.pendiente > 0 ? 'parcial' : 'aplicado';
+}
+
 // Mismos filtros que Comprobantes de egreso (búsqueda por campo, chips de estado y el popover
 // "Filtros": año, sede, centro de costo, cuenta, pago electrónico y "Solo del día"), así la
 // barra reutiliza ComprobantesMasFiltros y contarFiltrosAvanzados/hayFiltrosActivos.

@@ -1,9 +1,10 @@
+/* Datos alineados arriba (Tercero lleva una línea más, el Id), botones centrados. */
 .ce-detalle-banda{
-  display:flex;align-items:center;gap:8px 32px;flex-wrap:wrap;
+  display:flex;align-items:flex-start;gap:8px 32px;flex-wrap:wrap;
   padding:10px 16px;border-bottom:1px solid var(--border);flex-shrink:0;
 }
 /* "Agregar detalle" al final de la banda, alineado a la derecha. */
-.ce-detalle-banda-accion{margin-left:auto;}
+.ce-detalle-banda-accion{margin-left:auto;align-self:center;display:flex;align-items:center;gap:8px;}
 .ce-detalle-dato{display:flex;flex-direction:column;gap:2px;min-width:0;}
 .ce-detalle-label{font-size:var(--fs-sm);font-weight:var(--fw-medium);color:var(--ink-500);}
 .ce-detalle-valor{font-size:var(--fs-base);font-weight:var(--fw-medium);color:var(--ink-900);}

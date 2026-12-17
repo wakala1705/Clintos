@@ -1,6 +1,7 @@
 // Formulario "Nuevo comprobante de egreso" — lógica pura (sin React ni Date: la fecha
 // y la hora las pasa quien llama), probada en __tests__/nuevoComprobante.test.mjs.
 import { buscarTercero } from '../DocumentosPorPagar/nuevoDocumento.js';
+import { tieneCheque } from './columnas.js';
 
 export const SEDE_FORM_OPTIONS = [{ value: '01', label: 'Principal' }];
 
@@ -46,7 +47,8 @@ export function formularioInicial(hoy, hora = '') {
     ctaDesembolso: '',
     proChq: '',
     pagoElectronico: 'No',
-    noCheque: '0',
+    // Vacío = sin cheque (antes se digitaba "0 si no aplica"); al guardar se envía 0.
+    noCheque: '',
     tipoOperacion: '',
     cntDestino: '',
     idTercero: '',
@@ -80,7 +82,7 @@ export function formularioDesdeComprobante(c, hoy, hora = '') {
     ctaDesembolso: String(c.ctaDesembolso ?? ''),
     proChq: c.proChq ?? '',
     pagoElectronico: c.pagoElectronico ? 'Sí' : 'No',
-    noCheque: String(c.noCheque ?? 0),
+    noCheque: tieneCheque(c.noCheque) ? String(c.noCheque) : '',
     tipoOperacion: c.tipoOperacion ?? '',
     cntDestino: c.cntDestino ?? '',
     idTercero: String(c.idTercero ?? ''),
@@ -154,7 +156,7 @@ export function validarFormulario(f) {
   if (f.idTerceroContable.trim() && !buscarTercero(f.idTerceroContable)) {
     errores.idTerceroContable = 'No existe un tercero con ese id.';
   }
-  if (!/^\d+$/.test(f.noCheque.trim())) errores.noCheque = 'Solo dígitos (0 si no aplica).';
+  if (f.noCheque.trim() && !/^\d+$/.test(f.noCheque.trim())) errores.noCheque = 'Solo dígitos.';
   if (f.chequePostfechado) {
     if (!f.fechaPago) errores.fechaPago = 'Indica la fecha de pago del cheque postfechado.';
     else if (f.fecha && f.fechaPago < f.fecha) errores.fechaPago = 'No puede ser anterior a la fecha del comprobante.';
@@ -179,7 +181,7 @@ export function construirComprobante(f, numero) {
     idTercero: f.idTercero.trim(),
     razonSocial: f.razonSocial,
     ctaDesembolso: f.ctaDesembolso,
-    noCheque: Number(f.noCheque.trim()),
+    noCheque: Number(f.noCheque.trim() || 0),
     estado: 'activo',
     concepto: f.concepto,
     chePostf: f.chequePostfechado ? 1 : 0,

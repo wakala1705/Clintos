@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { LuFileSearch, LuPlus } from 'react-icons/lu';
+import { LuFileSearch, LuPencil, LuPlus } from 'react-icons/lu';
 import './ComprobanteDetalle.css';
 import Button from '@/Components/Button/Button';
 import Badge from '@/Components/Badge/Badge';
@@ -10,7 +10,8 @@ import DetalleGrid from '../DetalleGrid/DetalleGrid';
 import ComprobanteTotalesStrip from '../ComprobanteTotalesStrip/ComprobanteTotalesStrip';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import { calcularTotales } from '@/hooks/ComprobantesEgreso/totales';
-import { admiteCambios, motivoSinCambios } from '@/hooks/ComprobantesEgreso/estados';
+import { admiteCambios } from '@/hooks/ComprobantesEgreso/estados';
+import { tieneCheque } from '@/hooks/ComprobantesEgreso/columnas';
 
 // Liquidaciones (LQ) y documentos por pagar (DP) en una sola grilla; "Tipo" las distingue.
 const TIPO_DOC = {
@@ -119,13 +120,15 @@ const COL_PAGOS_TERCEROS = [
   { key: 'valor', label: 'Valor', tipo: 'money', fuerte: true },
 ];
 
-// Detalle del comprobante seleccionado: banda con razón social, fecha, cheque (y si es
-// postfechado) y apertura de caja,
+// Detalle del comprobante seleccionado: banda con el tercero (razón social + Id, como la
+// columna Tercero de la tabla), fecha y, solo si tienen valor, cheque (con "· postfechado")
+// y apertura de caja,
 // pestañas (liquidaciones + docs por pagar / facturas / detalle de documentos /
-// pagos a terceros), botón "Agregar detalle" en la banda, editar/eliminar por fila y franja de totales. El padre lo monta con
+// pagos a terceros), botones "Editar" (si se pasa onEditar; lo usa el modal, como en Documentos por
+// pagar) y "Agregar detalle" en la banda, editar/eliminar por fila y franja de totales. El padre lo monta con
 // `key={comprobante.numero}` para que la pestaña vuelva a la primera al cambiar.
 export default function ComprobanteDetalle({
-  comprobante, onNuevoDetalle, onEditarDetalle, onEliminarDetalle,
+  comprobante, onEditar, onNuevoDetalle, onEditarDetalle, onEliminarDetalle,
 }) {
   const [tab, setTab] = useState('liquidaciones');
 
@@ -139,13 +142,12 @@ export default function ComprobanteDetalle({
   }
 
   const liquidacionesYDocs = unirLiquidacionesYDocs(comprobante);
-  // Editar / eliminar por fila; un comprobante contabilizado no admite cambios.
+  // Editar / eliminar por fila. Un comprobante contabilizado no admite cambios: como en
+  // Documentos por pagar, la columna Acciones ni aparece (en vez de íconos deshabilitados).
   const sinCambios = !admiteCambios(comprobante);
-  const acciones = (onEditarDetalle || onEliminarDetalle) ? {
+  const acciones = !sinCambios && (onEditarDetalle || onEliminarDetalle) ? {
     onEditar: (fila) => onEditarDetalle?.(comprobante, { tab, fila }),
     onEliminar: (fila) => onEliminarDetalle?.(comprobante, { tab, fila }),
-    disabled: sinCambios,
-    disabledTitle: motivoSinCambios(comprobante),
   } : undefined;
   const tabs = [
     { value: 'liquidaciones', label: 'Liquidaciones / Doc. por pagar', count: liquidacionesYDocs.length },
@@ -158,40 +160,51 @@ export default function ComprobanteDetalle({
     <>
       <div className="ce-detalle-banda">
         <div className="ce-detalle-dato">
-          <span className="ce-detalle-label">Razón social</span>
+          <span className="ce-detalle-label">Tercero</span>
           <span className="ce-detalle-valor">{comprobante.razonSocial}</span>
-        </div>
-        <div className="ce-detalle-dato">
-          <span className="ce-detalle-label">Id. tercero</span>
-          <span className="ce-detalle-valor">{comprobante.idTercero}</span>
+          <span className="ce-sub">Id: {comprobante.idTercero}</span>
         </div>
         <div className="ce-detalle-dato">
           <span className="ce-detalle-label">Fecha</span>
           <span className="ce-detalle-valor">{formatFecha(comprobante.fecha)}</span>
         </div>
-        <div className="ce-detalle-dato">
-          <span className="ce-detalle-label">N° cheque</span>
-          <span className="ce-detalle-valor">{comprobante.noCheque}</span>
-        </div>
-        <div className="ce-detalle-dato">
-          <span className="ce-detalle-label">Cheque postfechado</span>
-          <span className="ce-detalle-valor">{comprobante.chePostf === 1 ? 'Sí' : 'No'}</span>
-        </div>
-        <div className="ce-detalle-dato">
-          <span className="ce-detalle-label">Apertura</span>
-          <span className="ce-detalle-valor">{comprobante.apertura || '—'}</span>
-        </div>
-        {onNuevoDetalle && (
-          <Button
-            className="ce-detalle-banda-accion"
-            size="sm"
-            icon={LuPlus}
-            disabled={sinCambios}
-            title={motivoSinCambios(comprobante)}
-            onClick={() => onNuevoDetalle(comprobante)}
-          >
-            Agregar detalle
-          </Button>
+        {tieneCheque(comprobante.noCheque) && (
+          <div className="ce-detalle-dato">
+            <span className="ce-detalle-label">Cheque</span>
+            <span className="ce-detalle-valor">
+              {comprobante.noCheque}{comprobante.chePostf === 1 && ' · postfechado'}
+            </span>
+          </div>
+        )}
+        {comprobante.apertura && (
+          <div className="ce-detalle-dato">
+            <span className="ce-detalle-label">Apertura</span>
+            <span className="ce-detalle-valor">{comprobante.apertura}</span>
+          </div>
+        )}
+        {/* Como en Documentos por pagar: un comprobante contabilizado no muestra estas acciones. */}
+        {!sinCambios && (onEditar || onNuevoDetalle) && (
+          <div className="ce-detalle-banda-accion">
+            {onEditar && (
+              <Button
+                variant="secondary-accent"
+                size="sm"
+                icon={LuPencil}
+                onClick={() => onEditar(comprobante)}
+              >
+                Editar
+              </Button>
+            )}
+            {onNuevoDetalle && (
+              <Button
+                size="sm"
+                icon={LuPlus}
+                onClick={() => onNuevoDetalle(comprobante)}
+              >
+                Agregar detalle
+              </Button>
+            )}
+          </div>
         )}
       </div>
 

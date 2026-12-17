@@ -4,7 +4,7 @@ import { COMPROBANTES } from '../mockComprobantes.js';
 import { calcularTotales } from '../totales.js';
 import {
   aplicarPostfechado, aplicarTercero, aplicarTerceroContable, construirComprobante,
-  datosCuenta, formularioInicial, siguienteNumero, validarFormulario,
+  datosCuenta, formularioDesdeComprobante, formularioInicial, siguienteNumero, validarFormulario,
 } from '../nuevoComprobante.js';
 
 const valido = () => ({
@@ -39,9 +39,12 @@ test('si el contable se cambió a mano, aplicarTercero no lo pisa', () => {
   assert.equal(f1.idTerceroContable, '800199436');
 });
 
-test('número de cheque solo dígitos', () => {
+test('número de cheque: opcional (vacío = sin cheque), y si viene, solo dígitos', () => {
   assert.ok(validarFormulario({ ...valido(), noCheque: '12a' }).noCheque);
-  assert.ok(validarFormulario({ ...valido(), noCheque: '' }).noCheque);
+  assert.equal(validarFormulario({ ...valido(), noCheque: '' }).noCheque, undefined);
+  assert.equal(formularioInicial('2026-12-02').noCheque, '');
+  assert.equal(formularioDesdeComprobante({ noCheque: 0 }, '2026-12-02').noCheque, '');
+  assert.equal(formularioDesdeComprobante({ noCheque: 118201 }, '2026-12-02').noCheque, '118201');
 });
 
 test('cheque postfechado exige fecha de pago no anterior a la fecha', () => {

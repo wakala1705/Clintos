@@ -6,4 +6,4 @@
 .iam-modal .ai-input[readonly]:not(.ai-input-picker){border-color:transparent;}
 
 /* Franja de datos: misma tipografía en todos los valores (sin cifras tabulares). */
-.iam-modal .ai-resumen dd{font-variant-numeric:normal;}
+.iam-modal .dpp-resumen dd{font-variant-numeric:normal;}

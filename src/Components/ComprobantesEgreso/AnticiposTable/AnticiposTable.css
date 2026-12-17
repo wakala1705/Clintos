@@ -19,12 +19,12 @@
 .ant-table tbody tr.ant-row-aplicacion td{background:var(--bg);font-size:var(--fs-sm);padding-top:8px;padding-bottom:8px;}
 .ant-table tbody tr.ant-row-aplicacion .ce-main{font-size:var(--fs-sm);}
 
-/* Tercero completo, sin cortar: es el dato que más se necesita leer. Concepto es la columna
-   flexible y es la que cede: en vez de cortarse en una línea, baja a dos (y ahí sí "…"). */
+/* Tercero completo, sin cortar: es el dato que más se necesita leer. Concepto tiene tope de
+   ancho: si no entra, baja a dos líneas (y ahí sí "…"). Sin columna que absorba todo: el
+   ancho sobrante se reparte entre todas las columnas (layout automático de la tabla). */
 .ant-tercero{display:block;white-space:nowrap;}
-.ant-table .ant-col-concepto{width:100%;min-width:180px;}
 .ant-table .ce-ellipsis.ant-concepto{
-  display:-webkit-box;max-width:none;white-space:normal;
+  display:-webkit-box;width:max-content;max-width:320px;white-space:normal;
   -webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;
 }
 
@@ -33,9 +33,15 @@
 .ant-th-acciones{width:1%;}
 .ant-td-acciones{text-align:right;white-space:nowrap;}
 .ant-table thead th.ant-th-acciones{
-  position:sticky;right:0;z-index:calc(var(--z-sticky) + 1);
-  background:var(--table-header-bg);box-shadow:inset 1px 0 0 var(--border);
+  position:sticky;right:0;z-index:calc(var(--z-sticky) + 1);background:var(--table-header-bg);
 }
-.ant-table tbody td.ant-td-acciones{position:sticky;right:0;background:var(--surface);box-shadow:inset 1px 0 0 var(--border);}
+.ant-table tbody td.ant-td-acciones{position:sticky;right:0;background:var(--surface);}
+/* Divisor solo con scroll horizontal (clase que pone la tabla al medir). */
+.ant-scroll-x .ant-table .ant-th-acciones,
+.ant-scroll-x .ant-table .ant-td-acciones{box-shadow:inset 1px 0 0 var(--border);}
 .ant-table tbody tr:hover td.ant-td-acciones,
 .ant-table tbody tr.ant-row-aplicacion td.ant-td-acciones{background:var(--bg);}
+
+/* Pendiente va a la derecha y Estado a la izquierda: sin aire extra, la cifra y el badge
+   quedan pegados. */
+.ant-table .ant-col-estado{padding-left:28px;}

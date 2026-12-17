@@ -274,3 +274,16 @@ test('el concepto de un anticipo solo ofrece conceptos de anticipo', async () =>
   assert.ok(CONCEPTO_ANTICIPO_OPTIONS.length > 0);
   assert.ok(CONCEPTO_ANTICIPO_OPTIONS.every((o) => /^anticipo/i.test(o.value) && o.label === o.value));
 });
+
+test('estadoAplicacion: sin detalle, sin aplicaciones, parcial y aplicado', async () => {
+  const { estadoAplicacion } = await import('../anticipos.js');
+  const item = { valor: 100 };
+  const base = { detalles: [item], aplicaciones: [], pendiente: 100 };
+  assert.equal(estadoAplicacion({ ...base, detalles: [] }), 'sin-detalle');
+  assert.equal(estadoAplicacion(base), 'sin');
+  assert.equal(estadoAplicacion({ ...base, aplicaciones: [{}], pendiente: 40 }), 'parcial');
+  assert.equal(estadoAplicacion({ ...base, aplicaciones: [{}], pendiente: 0 }), 'aplicado');
+  const por = Object.fromEntries(listarAnticipos().map((f) => [f.numero, estadoAplicacion(f)]));
+  assert.equal(por['0100000412'], 'parcial');
+  assert.equal(por['0100000430'], 'aplicado');
+});

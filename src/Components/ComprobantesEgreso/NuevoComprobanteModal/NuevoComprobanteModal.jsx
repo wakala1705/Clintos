@@ -9,12 +9,14 @@ import Button from '@/Components/Button/Button';
 import CatalogoAseguradorasModal from '@/Components/CatalogoAseguradorasModal/CatalogoAseguradorasModal';
 import DatePicker from '@/Components/DatePicker/DatePicker';
 import FormSelect from '@/Components/FormSelect/FormSelect';
+import ToggleSwitch from '@/Components/ToggleSwitch/ToggleSwitch';
+import ResumenDatos from '@/Components/DocumentosPorPagar/ResumenDatos/ResumenDatos';
 import DescartarDocumentoModal from '@/Components/DocumentosPorPagar/DescartarDocumentoModal/DescartarDocumentoModal';
 import ElegirAperturaCajaModal from '../ElegirAperturaCajaModal/ElegirAperturaCajaModal';
 import AreaFuncionalPickerModal from '@/Components/AreaFuncionalPickerModal/AreaFuncionalPickerModal';
 import { AREAS_FUNCIONALES_CATALOGO } from '@/hooks/AreaFuncional/areaFuncional';
 import {
-  CONCEPTO_OPTIONS, CUENTA_OPTIONS, DEPENDENCIA_OPTIONS, PAGO_ELECTRONICO_OPTIONS, SEDE_FORM_OPTIONS,
+  CONCEPTO_OPTIONS, CUENTA_OPTIONS, DEPENDENCIA_OPTIONS, SEDE_FORM_OPTIONS,
   TIPO_OPERACION_OPTIONS, aplicarPostfechado, aplicarTercero, aplicarTerceroContable, datosCuenta,
   formularioDesdeComprobante, formularioInicial, validarFormulario,
 } from '@/hooks/ComprobantesEgreso/nuevoComprobante';
@@ -285,16 +287,14 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
           <input id="cf-pro-chq" className="cf-input" value={form.proChq} onChange={(e) => set({ proChq: e.target.value })} />
         </Campo>
 
-        <Campo id="cf-tipo-cuenta" label="Id. tipo cuenta" span={4}>
-          <input id="cf-tipo-cuenta" className="cf-input" value={cuenta.tipoCuenta} readOnly />
-        </Campo>
+        {/* Datos que salen de la cuenta elegida: franja de solo lectura (ResumenDatos, como
+            en los modales de ítem), no inputs grises. */}
+        <div className="cf-span-12">
+          <ResumenDatos label="Datos de la cuenta de desembolso" datos={[['Id. tipo cuenta', cuenta.tipoCuenta], ['Id. tipo entidad', cuenta.tipoEntidad]]} />
+        </div>
 
-        <Campo id="cf-tipo-entidad" label="Id. tipo entidad" span={4}>
-          <input id="cf-tipo-entidad" className="cf-input" value={cuenta.tipoEntidad} readOnly />
-        </Campo>
-
-        <Campo id="cf-pago-elec" label="Pago electrónico" span={4}>
-          <FormSelect id="cf-pago-elec" value={form.pagoElectronico} onChange={(v) => set({ pagoElectronico: v })} options={PAGO_ELECTRONICO_OPTIONS} />
+        <Campo id="cf-tipo-op" label="Tipo de operación" span={4}>
+          <FormSelect id="cf-tipo-op" value={form.tipoOperacion} onChange={(v) => set({ tipoOperacion: v })} options={TIPO_OPERACION_OPTIONS} placeholder="Sin especificar" />
         </Campo>
 
         <Campo id="cf-no-cheque" label="N° cheque" span={4} error={err('noCheque')}>
@@ -303,14 +303,19 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
             className="cf-input cf-num"
             value={form.noCheque}
             inputMode="numeric"
+            placeholder="Sin cheque"
             aria-invalid={!!err('noCheque')}
             onChange={(e) => set({ noCheque: e.target.value })}
           />
         </Campo>
 
-        <Campo id="cf-tipo-op" label="Tipo de operación" span={8}>
-          <FormSelect id="cf-tipo-op" value={form.tipoOperacion} onChange={(v) => set({ tipoOperacion: v })} options={TIPO_OPERACION_OPTIONS} placeholder="Sin especificar" />
-        </Campo>
+        <div className="cf-field cf-span-4 cf-check-field">
+          <ToggleSwitch
+            label="Pago electrónico"
+            checked={form.pagoElectronico === 'Sí'}
+            onChange={(c) => set({ pagoElectronico: c ? 'Sí' : 'No' })}
+          />
+        </div>
 
         <div className="cf-field cf-span-4 cf-check-field">
           <label className="cf-check">
@@ -342,15 +347,21 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
             options={CUENTA_OPTIONS}
             placeholder="Sin especificar"
           />
+          {/* Pagar de una cuenta a sí misma rara vez es correcto: se avisa, no se bloquea. */}
+          {form.cntDestino && form.cntDestino === form.ctaDesembolso && (
+            <p className="cf-aviso" role="status">
+              <LuTriangleAlert className="icon" aria-hidden="true" />
+              Es la misma cuenta de desembolso.
+            </p>
+          )}
         </Campo>
 
-        <Campo id="cf-tipo-cuenta-d" label="Id. tipo cuenta" span={6}>
-          <input id="cf-tipo-cuenta-d" className="cf-input" value={destino.tipoCuenta} readOnly />
-        </Campo>
-
-        <Campo id="cf-tipo-entidad-d" label="Id. tipo entidad" span={6}>
-          <input id="cf-tipo-entidad-d" className="cf-input" value={destino.tipoEntidad} readOnly />
-        </Campo>
+        {/* Cuenta destino es opcional: sin ella, la franja solo mostraría guiones. */}
+        {form.cntDestino && (
+          <div className="cf-span-12">
+            <ResumenDatos label="Datos de la cuenta destino" datos={[['Id. tipo cuenta', destino.tipoCuenta], ['Id. tipo entidad', destino.tipoEntidad]]} />
+          </div>
+        )}
       </div>
     </section>
   );

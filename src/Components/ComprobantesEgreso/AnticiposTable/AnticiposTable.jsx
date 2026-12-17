@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import {
   LuBan, LuChevronRight, LuEye, LuListTree, LuPencil, LuPrinter, LuSearchX,
 } from 'react-icons/lu';
@@ -9,7 +9,9 @@ import Badge from '@/Components/Badge/Badge';
 import DropdownMenu from '@/Components/DropdownMenu/DropdownMenu';
 import Tooltip from '@/Components/Tooltip/Tooltip';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
-import { ESTADO_LABEL, ESTADO_TONE, anticipoAnulable, anticipoEditable, itemsAnticipo } from '@/hooks/ComprobantesEgreso/anticipos';
+import {
+  APLICACION_LABEL, APLICACION_TONE, ESTADO_LABEL, ESTADO_TONE, anticipoAnulable, anticipoEditable, estadoAplicacion,
+} from '@/hooks/ComprobantesEgreso/anticipos';
 
 // Lista de anticipos (un CE por fila). El chevron despliega debajo los documentos por
 // pagar (DP) que aplicaron ese anticipo. Base de tabla (.ce-table, .ce-num…) en
@@ -21,6 +23,20 @@ import { ESTADO_LABEL, ESTADO_TONE, anticipoAnulable, anticipoEditable, itemsAnt
 // la lista (listarAnticipos no lo devuelve).
 export default function AnticiposTable({ anticipos, onAccion }) {
   const [abiertos, setAbiertos] = useState(() => new Set());
+  // El divisor de la columna fija de acciones solo tiene sentido si la tabla se desplaza en
+  // horizontal (si no, la línea queda cortada en la última fila).
+  const wrapRef = useRef(null);
+  const [conScrollX, setConScrollX] = useState(false);
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return undefined;
+    const medir = () => setConScrollX(el.scrollWidth > el.clientWidth + 1);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, [anticipos.length]);
 
   function alternar(numero) {
     setAbiertos((s) => {
@@ -41,7 +57,7 @@ export default function AnticiposTable({ anticipos, onAccion }) {
   }
 
   return (
-    <div className="ce-table-wrap">
+    <div ref={wrapRef} className={`ce-table-wrap${conScrollX ? ' ant-scroll-x' : ''}`}>
       <table className="ce-table ant-table">
         <thead>
           <tr>
@@ -51,9 +67,9 @@ export default function AnticiposTable({ anticipos, onAccion }) {
             <th>Tercero</th>
             <th className="ant-col-concepto">Concepto</th>
             <th className="ce-num">Anticipo</th>
-            <th className="ce-num">Aplicado</th>
             <th className="ce-num">Pendiente</th>
-            <th>Estado</th>
+            <th className="ant-col-estado">Estado</th>
+            <th>Aplicación</th>
             <th className="ant-th-acciones"><span className="sr-only">Acciones</span></th>
           </tr>
         </thead>
@@ -61,6 +77,8 @@ export default function AnticiposTable({ anticipos, onAccion }) {
           {anticipos.map((a) => {
             const abierto = abiertos.has(a.numero);
             const conAplicaciones = a.aplicaciones.length > 0;
+            const aplicacion = estadoAplicacion(a);
+            const sinDetalle = aplicacion === 'sin-detalle';
             const detalleId = `ant-aplicaciones-${a.numero}`;
             const items = [
               { id: 'ver', label: 'Ver detalle', icon: LuEye, onSelect: () => onAccion?.('ver', a) },
@@ -98,14 +116,7 @@ export default function AnticiposTable({ anticipos, onAccion }) {
                       </button>
                     )}
                   </td>
-                  <td>
-                    <div className="ce-cell-2">
-                      <span className="ce-strong">{a.numero}</span>
-                      <span className="ce-sub">
-                        {itemsAnticipo(a).length === 0 ? 'Sin detalle' : conAplicaciones ? `${a.aplicaciones.length} ${a.aplicaciones.length === 1 ? 'aplicación' : 'aplicaciones'}` : 'Sin aplicaciones'}
-                      </span>
-                    </div>
-                  </td>
+                  <td><span className="ce-main">{a.numero}</span></td>
                   <td>{formatFecha(a.fecha)}</td>
                   <td>
                     <div className="ce-cell-2">
@@ -116,11 +127,21 @@ export default function AnticiposTable({ anticipos, onAccion }) {
                   <td className="ant-col-concepto">
                     <span className="ce-ellipsis ant-concepto" title={a.concepto}>{a.concepto}</span>
                   </td>
-                  <td className="ce-num ant-col-anticipo">{formatMoneda(a.anticipo)}</td>
-                  <td className="ce-num">{a.aplicadoTotal ? formatMoneda(a.aplicadoTotal) : <span className="ce-muted">—</span>}</td>
-                  <td className="ce-num ce-strong">{formatMoneda(a.pendiente)}</td>
-                  <td>
+                  <td className="ce-num ant-col-anticipo">{sinDetalle ? <span className="ce-muted">—</span> : formatMoneda(a.anticipo)}</td>
+                  <td className="ce-num">
+                    {sinDetalle ? <span className="ce-muted">—</span>
+                      : a.pendiente > 0 ? <span className="ce-strong">{formatMoneda(a.pendiente)}</span>
+                        : <span className="ce-muted">{formatMoneda(0)}</span>}
+                  </td>
+                  <td className="ant-col-estado">
                     <Badge tone={ESTADO_TONE[a.estado]}>{ESTADO_LABEL[a.estado]}</Badge>
+                  </td>
+                  <td>
+                    {aplicacion === 'sin' ? (
+                      <span className="ce-muted" aria-label={APLICACION_LABEL.sin}>—</span>
+                    ) : (
+                      <Badge tone={APLICACION_TONE[aplicacion]} dot>{APLICACION_LABEL[aplicacion]}</Badge>
+                    )}
                   </td>
                   <td className="ant-td-acciones" onClick={(e) => e.stopPropagation()}>
                     <div className="ce-row-actions">
@@ -152,9 +173,11 @@ export default function AnticiposTable({ anticipos, onAccion }) {
                     <td className="ant-col-concepto">
                       <span className="ce-ellipsis ant-concepto" title={d.concepto}>{d.concepto}</span>
                     </td>
+                    {/* Lo que este DP aplicó, restado bajo el anticipo (sin columna Aplicado: el
+                        pendiente ya es anticipo − aplicaciones). */}
+                    <td className="ce-num" aria-label={`Aplicado: ${formatMoneda(d.aplicado)}`}>−{formatMoneda(d.aplicado)}</td>
                     <td className="ce-num"><span className="ce-muted">—</span></td>
-                    <td className="ce-num">{formatMoneda(d.aplicado)}</td>
-                    <td className="ce-num"><span className="ce-muted">—</span></td>
+                    <td />
                     <td />
                     <td className="ant-td-acciones" />
                   </tr>

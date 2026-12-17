@@ -7,6 +7,7 @@ import { LuFilePlus2, LuPencil, LuSearch, LuZap } from 'react-icons/lu';
 import '@/Components/DocumentosPorPagar/ItemDocumentoModal/ItemDocumentoModal.css';
 import './DetalleDocPagarModal.css';
 import Button from '@/Components/Button/Button';
+import ResumenDatos from '@/Components/DocumentosPorPagar/ResumenDatos/ResumenDatos';
 import FormSelect from '@/Components/FormSelect/FormSelect';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import SeleccionarDocumentoPagarModal from '../SeleccionarDocumentoPagarModal/SeleccionarDocumentoPagarModal';
@@ -22,20 +23,6 @@ function Campo({ id, label, span = 6, requerido = false, error, children }) {
       {children}
       {error && <p className="ai-error" id={`${id}-error`} role="alert">{error}</p>}
     </div>
-  );
-}
-
-// Datos de solo lectura en una franja compacta, en vez de un input gris por dato.
-function Resumen({ label, datos }) {
-  return (
-    <dl className="ai-resumen" aria-label={label}>
-      {datos.map(([k, v]) => (
-        <div key={k} className="ai-resumen-dato">
-          <dt>{k}</dt>
-          <dd>{v || '—'}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }
 
@@ -168,7 +155,7 @@ export default function DetalleDocPagarModal({ comprobante, item, inicial, otros
                   />
                 </Campo>
                 <div className="ai-span-12">
-                  <Resumen
+                  <ResumenDatos
                     label="Datos del documento"
                     datos={[['Id. sede', form.idSede], ['Id. tercero', form.idTercero], ['Fecha de pago', form.fechaPago && formatFecha(form.fechaPago)], ['Concepto', form.concepto]]}
                   />

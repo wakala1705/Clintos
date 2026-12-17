@@ -18,7 +18,7 @@
 .dpd-modal .ai-input[readonly]:not(.dpd-pick){border-color:transparent;}
 
 /* 3. Franja de datos: misma tipografía en los tres valores (sin cifras tabulares). */
-.dpd-modal .ai-resumen dd{font-variant-numeric:normal;}
+.dpd-modal .dpp-resumen dd{font-variant-numeric:normal;}
 
 /* 4. Saldos: son cifras de decisión, no una nota al pie. */
 .dpd-modal .ai-lineas > div{font-size:var(--fs-base);}

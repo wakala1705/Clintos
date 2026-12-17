@@ -8,6 +8,7 @@ import { LuFilePlus2, LuPencil, LuSearch } from 'react-icons/lu';
 import '@/Components/DocumentosPorPagar/ItemDocumentoModal/ItemDocumentoModal.css';
 import './ItemAnticipoModal.css';
 import Button from '@/Components/Button/Button';
+import ResumenDatos from '@/Components/DocumentosPorPagar/ResumenDatos/ResumenDatos';
 import FormSelect from '@/Components/FormSelect/FormSelect';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import CatalogoAseguradorasModal from '@/Components/CatalogoAseguradorasModal/CatalogoAseguradorasModal';
@@ -31,20 +32,6 @@ function Campo({ id, label, span = 6, requerido = false, error, children }) {
       {children}
       {error && <p className="ai-error" id={`${id}-error`} role="alert">{error}</p>}
     </div>
-  );
-}
-
-// Datos de solo lectura en una franja compacta, en vez de un input gris por dato.
-function Resumen({ label, datos }) {
-  return (
-    <dl className="ai-resumen" aria-label={label}>
-      {datos.map(([k, v]) => (
-        <div key={k} className="ai-resumen-dato">
-          <dt>{k}</dt>
-          <dd>{v || '—'}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }
 
@@ -210,7 +197,7 @@ export default function ItemAnticipoModal({ anticipo, item, numeroItem, inicial,
                   />
                 </Campo>
                 <div className="ai-span-12">
-                  <Resumen
+                  <ResumenDatos
                     label="Datos del gasto"
                     datos={[['Egr. contable', gasto?.egrCont], ['Cuenta del gasto', gasto?.cuentaGasto], ['Naturaleza', gasto?.naturaleza]]}
                   />
@@ -238,7 +225,7 @@ export default function ItemAnticipoModal({ anticipo, item, numeroItem, inicial,
                   <input id="iam-razon" className="ai-input" value={form.razonSocial} readOnly tabIndex={-1} />
                 </Campo>
                 <div className="ai-span-12">
-                  <Resumen
+                  <ResumenDatos
                     label="Datos tributarios del tercero"
                     datos={[
                       ['Contribuyente', form.contribuyente], ['Autorretenedor', form.autorretenedor],

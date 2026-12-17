@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect } from 'react';
-import { LuBookCheck, LuFileText, LuPencil, LuPrinter, LuSave } from 'react-icons/lu';
+import { LuBookCheck, LuFileText, LuPrinter, LuSave } from 'react-icons/lu';
 import './ComprobanteDetalleModal.css';
 import Badge from '@/Components/Badge/Badge';
 import Button from '@/Components/Button/Button';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import ComprobanteDetalle from '../ComprobanteDetalle/ComprobanteDetalle';
-import { admiteCambios, motivoNoContabilizable, motivoSinCambios } from '@/hooks/ComprobantesEgreso/estados';
+import { admiteCambios, motivoNoContabilizable } from '@/hooks/ComprobantesEgreso/estados';
 import { ESTADO_LABEL, ESTADO_TONE } from '@/hooks/ComprobantesEgreso/mockComprobantes';
 
 // Modal de "Ver detalle" del modo Lista (en el modo Dividida el mismo contenido
@@ -24,7 +24,9 @@ export default function ComprobanteDetalleModal({ comprobante, onClose, onGuarda
 
   if (!comprobante) return null;
 
-  const sinCambios = !admiteCambios(comprobante);
+  // Como en Documentos por pagar: Editar va en la banda, junto a "Agregar detalle"; un
+  // comprobante activo tiene Guardar y Contabilizar, y solo uno contabilizado se imprime.
+  const activo = admiteCambios(comprobante);
 
   return (
     <div className="modal-overlay" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -42,19 +44,22 @@ export default function ComprobanteDetalleModal({ comprobante, onClose, onGuarda
         <div className="ce-detalle-modal-body">
           <ComprobanteDetalle
             comprobante={comprobante}
+            onEditar={(c) => onAccion?.('editar', c)}
             onNuevoDetalle={(c) => onAccion?.('nuevoDetalle', c)}
             onEditarDetalle={(c, detalle) => onAccion?.('editarDetalle', c, detalle)}
             onEliminarDetalle={(c, detalle) => onAccion?.('eliminarDetalle', c, detalle)}
           />
         </div>
-        {/* Todas las acciones juntas a la derecha (.modal-footer ya alinea a flex-end), en el
-            orden del flujo: Imprimir (no cambia nada) · Editar · Guardar · Contabilizar. */}
-        <div className="modal-footer">
-          <Button variant="secondary-accent" icon={LuPrinter} onClick={() => onAccion?.('imprimir', comprobante)}>Imprimir</Button>
-          <Button variant="secondary-accent" icon={LuPencil} disabled={sinCambios} title={motivoSinCambios(comprobante)} onClick={() => onAccion?.('editar', comprobante)}>Editar</Button>
-          <Button variant="secondary-accent" icon={LuSave} disabled={!sucio} title={sucio ? undefined : 'No hay cambios por guardar'} onClick={() => onGuardar?.(comprobante)}>Guardar</Button>
-          <Button variant="secondary-accent" icon={LuBookCheck} disabled={!!motivoNoContabilizable(comprobante)} title={motivoNoContabilizable(comprobante)} onClick={() => onAccion?.('contabilizar', comprobante)}>Contabilizar</Button>
-        </div>
+        {activo ? (
+          <div className="modal-footer">
+            <Button variant="secondary-accent" icon={LuSave} disabled={!sucio} title={sucio ? undefined : 'No hay cambios por guardar'} onClick={() => onGuardar?.(comprobante)}>Guardar</Button>
+            <Button variant="secondary-accent" icon={LuBookCheck} disabled={!!motivoNoContabilizable(comprobante)} title={motivoNoContabilizable(comprobante)} onClick={() => onAccion?.('contabilizar', comprobante)}>Contabilizar</Button>
+          </div>
+        ) : (
+          <div className="modal-footer">
+            <Button variant="secondary-accent" icon={LuPrinter} onClick={() => onAccion?.('imprimir', comprobante)}>Imprimir</Button>
+          </div>
+        )}
       </div>
     </div>
   );
