@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  LuArrowRight, LuCheck, LuChevronLeft, LuFileText, LuSearch, LuTriangleAlert, LuX,
+  LuArrowRight, LuCheck, LuChevronLeft, LuFileText, LuInfo, LuSearch, LuTriangleAlert, LuX,
 } from 'react-icons/lu';
 import './NuevoComprobanteModal.css';
 import Button from '@/Components/Button/Button';
@@ -18,10 +18,9 @@ import { AREAS_FUNCIONALES_CATALOGO } from '@/hooks/AreaFuncional/areaFuncional'
 import {
   CONCEPTO_OPTIONS, CUENTA_OPTIONS, DEPENDENCIA_OPTIONS, SEDE_FORM_OPTIONS,
   TIPO_OPERACION_OPTIONS, aplicarPostfechado, aplicarTercero, aplicarTerceroContable, datosCuenta,
-  formularioDesdeComprobante, formularioInicial, validarFormulario,
+  formularioDesdeComprobante, formularioInicial, igualarTerceroContable, terceroContableDistinto, validarFormulario,
 } from '@/hooks/ComprobantesEgreso/nuevoComprobante';
 import { etiquetaTransaccion, transaccionDeApertura } from '@/hooks/ComprobantesEgreso/aperturasCaja';
-import { ESTADO_LABEL } from '@/hooks/ComprobantesEgreso/mockComprobantes';
 import {
   CONCEPTO_ANTICIPO_OPTIONS, formularioAnticipo, formularioDesdeAnticipo, validarAnticipo,
 } from '@/hooks/ComprobantesEgreso/anticipos';
@@ -75,6 +74,9 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
     return comprobante ? formularioDesdeComprobante(comprobante, hoy, hora) : formularioInicial(hoy, hora);
   });
   const [form, setForm] = useState(inicial);
+  // Paso 3: el tercero contable casi siempre es el mismo tercero; sus campos solo se muestran
+  // si el usuario indica que es otro (o si el comprobante editado ya trae uno distinto).
+  const [contableOtro, setContableOtro] = useState(() => terceroContableDistinto(inicial));
   const [tab, setTab] = useState('general');
   const [intentado, setIntentado] = useState(false);
   const [saliendo, setSaliendo] = useState(false);
@@ -383,44 +385,57 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
           </div>
         </Campo>
 
-        <Campo id="cf-razon" label="Razón social" span={8}>
-          <input id="cf-razon" className="cf-input" value={form.razonSocial} readOnly />
-        </Campo>
+        {/* Razón social: dato del catálogo, como texto (no un input gris). */}
+        <div className="cf-field cf-span-8">
+          <span className="cf-label">Razón social</span>
+          <p className={`cf-dato${form.razonSocial ? '' : ' cf-dato-vacio'}`}>{form.razonSocial || '—'}</p>
+        </div>
 
-        <Campo id="cf-tercero-cont" label="Id. tercero contable" span={4} error={err('idTerceroContable')}>
-          <div className="cf-input-wrap">
-            <input
-              id="cf-tercero-cont"
-              className="cf-input"
-              value={form.idTerceroContable}
-              inputMode="numeric"
-              aria-invalid={!!err('idTerceroContable')}
-              onChange={(e) => setForm((f) => aplicarTerceroContable(f, e.target.value))}
-            />
-            <BotonBuscar label="Buscar tercero contable" onClick={() => setBuscandoTercero('contable')} />
-          </div>
-        </Campo>
-
-        <Campo id="cf-razon-cont" label="Razón social" span={8}>
-          <input id="cf-razon-cont" className="cf-input" value={form.razonSocialContable} readOnly />
-        </Campo>
-
-        {!anticipo && (
-          <>
-            {/* Saldo de anticipos del tercero por aplicar (los creados en Anticipos incluidos). */}
-            <Campo id="cf-anticipos" label="Anticipos proveedores" span={4}>
-              <input id="cf-anticipos" className="cf-input cf-num" value={formatMoneda(saldoAnticipos)} readOnly />
-            </Campo>
-
-            <Campo id="cf-total" label="Total documento" span={4}>
-              <input id="cf-total" className="cf-input cf-num" value="0,00" readOnly />
-            </Campo>
-          </>
+        {/* Saldo de anticipos del tercero por aplicar (los creados en Anticipos incluidos):
+            aviso informativo, solo si hay algo por cruzar. */}
+        {!anticipo && saldoAnticipos > 0 && (
+          <p className="cf-info cf-span-12" role="status">
+            <LuInfo className="icon" aria-hidden="true" />
+            <span>{form.razonSocial} tiene <strong>{formatMoneda(saldoAnticipos)}</strong> en anticipos por aplicar.</span>
+          </p>
         )}
 
-        <Campo id="cf-estado" label="Estado" span={4}>
-          <input id="cf-estado" className="cf-input" value={ESTADO_LABEL[comprobante?.estado ?? 'activo']} readOnly />
-        </Campo>
+        <div className="cf-field cf-span-12">
+          <label className="cf-check">
+            <input
+              type="checkbox"
+              checked={contableOtro}
+              onChange={(e) => {
+                setContableOtro(e.target.checked);
+                if (!e.target.checked) setForm(igualarTerceroContable);
+              }}
+            />
+            <span>El tercero contable es otro</span>
+          </label>
+        </div>
+
+        {contableOtro && (
+          <>
+            <Campo id="cf-tercero-cont" label="Id. tercero contable" span={4} error={err('idTerceroContable')}>
+              <div className="cf-input-wrap">
+                <input
+                  id="cf-tercero-cont"
+                  className="cf-input"
+                  value={form.idTerceroContable}
+                  inputMode="numeric"
+                  aria-invalid={!!err('idTerceroContable')}
+                  onChange={(e) => setForm((f) => aplicarTerceroContable(f, e.target.value))}
+                />
+                <BotonBuscar label="Buscar tercero contable" onClick={() => setBuscandoTercero('contable')} />
+              </div>
+            </Campo>
+
+            <div className="cf-field cf-span-8">
+              <span className="cf-label">Razón social</span>
+              <p className={`cf-dato${form.razonSocialContable ? '' : ' cf-dato-vacio'}`}>{form.razonSocialContable || '—'}</p>
+            </div>
+          </>
+        )}
       </div>
     </section>
   );

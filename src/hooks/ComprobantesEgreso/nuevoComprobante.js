@@ -128,6 +128,17 @@ export function aplicarTerceroContable(f, idTerceroContable) {
   return { ...f, idTerceroContable, razonSocialContable: t ? t.razonSocial : f.razonSocialContable };
 }
 
+/** El tercero contable difiere del tercero (en el paso 3 se muestra solo en ese caso). */
+export function terceroContableDistinto(f) {
+  const contable = f.idTerceroContable.trim();
+  return contable !== '' && contable !== f.idTercero.trim();
+}
+
+/** "El tercero contable es otro" desmarcado: vuelve a ser el tercero (y lo sigue al cambiarlo). */
+export function igualarTerceroContable(f) {
+  return { ...f, idTerceroContable: f.idTercero, razonSocialContable: f.razonSocial };
+}
+
 /** Marcar/desmarcar el cheque postfechado: sin él no hay fecha de pago aparte. */
 export function aplicarPostfechado(f, chequePostfechado) {
   return { ...f, chequePostfechado, fechaPago: chequePostfechado ? f.fechaPago : '' };
@@ -153,7 +164,8 @@ export function validarFormulario(f) {
     if (!String(f[k]).trim()) errores[k] = msg;
   }
   if (f.idTercero.trim() && !buscarTercero(f.idTercero)) errores.idTercero = 'No existe un tercero con ese id.';
-  if (f.idTerceroContable.trim() && !buscarTercero(f.idTerceroContable)) {
+  // Solo si es otro: igual al tercero, el error ya lo marca idTercero (y el campo está oculto).
+  if (terceroContableDistinto(f) && !buscarTercero(f.idTerceroContable)) {
     errores.idTerceroContable = 'No existe un tercero con ese id.';
   }
   if (f.noCheque.trim() && !/^\d+$/.test(f.noCheque.trim())) errores.noCheque = 'Solo dígitos.';

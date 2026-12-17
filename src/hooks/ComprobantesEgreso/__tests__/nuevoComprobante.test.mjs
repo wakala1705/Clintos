@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { COMPROBANTES } from '../mockComprobantes.js';
 import { calcularTotales } from '../totales.js';
 import {
-  aplicarPostfechado, aplicarTercero, aplicarTerceroContable, construirComprobante,
+  aplicarPostfechado, aplicarTercero, aplicarTerceroContable, construirComprobante, igualarTerceroContable, terceroContableDistinto,
   datosCuenta, formularioDesdeComprobante, formularioInicial, siguienteNumero, validarFormulario,
 } from '../nuevoComprobante.js';
 
@@ -37,6 +37,24 @@ test('si el contable se cambió a mano, aplicarTercero no lo pisa', () => {
   const f0 = aplicarTerceroContable(aplicarTercero(formularioInicial('2026-12-02'), '900123456'), '800199436');
   const f1 = aplicarTercero(f0, '890204567');
   assert.equal(f1.idTerceroContable, '800199436');
+});
+
+test('tercero contable: distinto solo si se cambió; igualarlo vuelve al tercero', () => {
+  const f0 = aplicarTercero(formularioInicial('2026-12-02'), '900123456');
+  assert.equal(terceroContableDistinto(f0), false);
+  const f1 = aplicarTerceroContable(f0, '800199436');
+  assert.equal(terceroContableDistinto(f1), true);
+  const f2 = igualarTerceroContable(f1);
+  assert.equal(terceroContableDistinto(f2), false);
+  assert.equal(f2.razonSocialContable, f2.razonSocial);
+  assert.equal(aplicarTercero(f2, '800199436').idTerceroContable, '800199436');
+});
+
+test('tercero contable inexistente: error solo si es distinto del tercero', () => {
+  assert.ok(validarFormulario({ ...valido(), idTerceroContable: '123' }).idTerceroContable);
+  const igual = { ...valido(), idTercero: '123', idTerceroContable: '123' };
+  assert.equal(validarFormulario(igual).idTerceroContable, undefined);
+  assert.ok(validarFormulario(igual).idTercero);
 });
 
 test('número de cheque: opcional (vacío = sin cheque), y si viene, solo dígitos', () => {
