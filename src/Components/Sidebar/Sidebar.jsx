@@ -8,7 +8,6 @@ import { BASE_PATH as CE_BASE, TITULO as CE_TITULO, SECCIONES as CE_SECCIONES, h
 import { BASE_PATH as DPP_BASE, SECCIONES as DPP_SECCIONES, hrefSeccion as dppHref } from '@/hooks/DocumentosPorPagar/secciones';
 import {
   LuActivity,
-  LuBadgeCheck,
   LuBed,
   // LuBoxes,
   LuCalculator,
@@ -99,6 +98,7 @@ export default function Sidebar() {
   const isContabilidad = isDocumentosPorPagar || isComprobantesEgreso;
   const isUtilitarios = pathname === '/utilitarios';
   const isConfiguracion = pathname === '/configuracion';
+  const isConfiguracionContable = pathname === '/contabilidad/configuracion';
   const isKora = pathname === '/kora';
   const isContable = activeModule === 'contable';
   const isInventario = activeModule === 'inventario';
@@ -219,17 +219,8 @@ export default function Sidebar() {
     <>
       <div className={subGroupClass}>
         <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
-          <LuBadgeCheck className="icon nav-icon" />
-          <span className="label">Habilitación DIAN</span>
-          <LuChevronDown className="icon chev" />
-        </div>
-        <div className="nav-body"></div>
-      </div>
-
-      <div className={subGroupClass}>
-        <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
           <LuScanEye className="icon nav-icon" />
-          <span className="label">Facturación visor</span>
+          <span className="label">Facturación</span>
           <LuChevronDown className="icon chev" />
         </div>
         <div className="nav-body"></div>
@@ -406,7 +397,23 @@ export default function Sidebar() {
               </div>
             </div>
           </>
-        ) : isContableOnly ? contableSubGroups : null}
+        ) : isContableOnly ? (
+          <>
+            {contableSubGroups}
+
+            {/* Ajustes propios del módulo contable (hoy solo Habilitación DIAN,
+                que salió de esta lista). El admin tiene la Configuración
+                general dentro de "Asistencial HIS". */}
+            <div className="sidebar-divider"></div>
+
+            <div className="nav-group">
+              <Link href="/contabilidad/configuracion" className={`nav-head nav-link${isConfiguracionContable ? ' active' : ''}`} aria-current={isConfiguracionContable ? 'page' : undefined}>
+                <LuSettings className="icon nav-icon" />
+                <span className="label">Configuración</span>
+              </Link>
+            </div>
+          </>
+        ) : null}
 
         {isAdmin && (
           <>

@@ -22,7 +22,6 @@ import {
   LuClipboardCheck,
   LuArrowLeftRight,
   LuClipboardList,
-  LuBadgeCheck,
   LuFileClock,
   LuFileWarning,
   LuScanEye,
@@ -279,14 +278,7 @@ const MODULE_GROUPS = [
     items: [],
   },
   {
-    title: 'Habilitación DIAN',
-    icon: LuBadgeCheck,
-    module: 'contable',
-    enabled: false,
-    items: [],
-  },
-  {
-    title: 'Facturación visor',
+    title: 'Facturación',
     icon: LuScanEye,
     module: 'contable',
     enabled: false,

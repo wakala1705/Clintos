@@ -13,7 +13,7 @@ import {
   ARCHIVO_TABS, ASISTENCIAL_TABS, C_EXTERNA_TABS, CONTABLE_TABS, FINANCIERO_TABS, GENERALES_TABS, INVENTARIO_TABS, REPORTES_TABS, SISTEMAS_TABS,
 } from '@/hooks/ConfigContable/catalogos';
 import {
-  LuCalendarCheck, LuCalculator, LuChartColumn, LuFolder, LuPackage, LuServerCog, LuSettings2, LuStethoscope, LuWallet,
+  LuBadgeCheck, LuCalendarCheck, LuCalculator, LuChartColumn, LuFolder, LuPackage, LuServerCog, LuSettings2, LuStethoscope, LuWallet,
 } from 'react-icons/lu';
 
 // Secciones de configuración agrupadas en la navegación lateral. Antes vivían en
@@ -49,9 +49,24 @@ const GROUPS = [
   },
 ];
 
-const SECTIONS = GROUPS.flatMap((g) => g.sections);
+// Ajustes del módulo contable (/contabilidad/configuracion). Por ahora solo
+// Habilitación DIAN, que salió del sidebar; todavía no tiene pestañas.
+const GROUPS_CONTABLE = [
+  {
+    id: 'contable',
+    label: 'Contable',
+    sections: [
+      { id: 'habilitacion-dian', label: 'Habilitación DIAN', icon: LuBadgeCheck },
+    ],
+  },
+];
 
-// Todas las secciones tienen subnavegación: al elegirla, su lista de pestañas
+const VARIANTES = {
+  general: { groups: GROUPS, pickers: undefined, startCollapsed: false },
+  contable: { groups: GROUPS_CONTABLE, pickers: false, startCollapsed: true },
+};
+
+// Las secciones con pestañas tienen subnavegación: al elegirla, su lista de pestañas
 // reemplaza al nav principal (con botón "Atrás") para no tener dos navegaciones
 // verticales.
 const SECCIONES_CON_TABS = {
@@ -66,7 +81,10 @@ const SECCIONES_CON_TABS = {
   archivo: ARCHIVO_TABS,
 };
 
-export default function Configuracion() {
+export default function Configuracion({ variante = 'general' }) {
+  const { groups, pickers, startCollapsed } = VARIANTES[variante];
+  const SECTIONS = groups.flatMap((g) => g.sections);
+  const esContable = variante === 'contable';
   const [section, setSection] = useState(null); // null = lista de secciones
   const [subTab, setSubTab] = useState(null);
   // Dirección del slide del nav al entrar a una sección ('entra') o volver a la lista ('vuelve').
@@ -75,11 +93,13 @@ export default function Configuracion() {
   const volverAFoco = useRef(null);
 
   useEffect(() => {
-    const cleanup = initShellChrome({ startCollapsed: false });
+    const cleanup = initShellChrome({ startCollapsed });
     return cleanup;
-  }, []);
+  }, [startCollapsed]);
 
-  const tabsSeccion = section ? SECCIONES_CON_TABS[section] : null;
+  // Una sección sin pestañas (Habilitación DIAN) se queda en el nav principal,
+  // marcada como activa, y el panel avisa que está en construcción.
+  const tabsSeccion = section ? (SECCIONES_CON_TABS[section] ?? null) : null;
   const enSubnav = tabsSeccion !== null;
   const tabActual = tabsSeccion?.find((t) => t.id === subTab) ?? tabsSeccion?.[0];
 
@@ -95,7 +115,9 @@ export default function Configuracion() {
 
   function selectSection(id) {
     setSection(id);
-    setSubTab(SECCIONES_CON_TABS[id][0].id);
+    const tabs = SECCIONES_CON_TABS[id];
+    if (!tabs) return;
+    setSubTab(tabs[0].id);
     setAnimNav('entra');
   }
 
@@ -111,8 +133,9 @@ export default function Configuracion() {
 
       <div className="main">
         <Topbar
-          section={section ? 'Configuración' : undefined}
+          section={esContable ? (section ? ['Contabilidad', 'Configuración'] : 'Contabilidad') : (section ? 'Configuración' : undefined)}
           page={section ? SECTIONS.find((s) => s.id === section)?.label : 'Configuración'}
+          pickers={pickers}
           user={{ name: 'Camilo Grondona', role: 'Administrador', initials: 'CG' }} />
 
         <div className="content cfg-content">
@@ -129,7 +152,7 @@ export default function Configuracion() {
                     onChange={setSubTab}
                     onBack={handleBack}
                   />
-                ) : GROUPS.map((group) => (
+                ) : groups.map((group) => (
                   <div key={group.id} className="config-nav-group" role="group" aria-labelledby={`config-nav-${group.id}`}>
                     <div className="config-nav-group-label" id={`config-nav-${group.id}`}>{group.label}</div>
                     {group.sections.map(({ id, label, icon: Icon }) => (
@@ -137,7 +160,8 @@ export default function Configuracion() {
                         key={id}
                         id={`config-nav-item-${id}`}
                         type="button"
-                        className="config-nav-item"
+                        className={`config-nav-item${id === section ? ' active' : ''}`}
+                        aria-current={id === section ? 'page' : undefined}
                         onClick={() => selectSection(id)}
                       >
                         <Icon className="icon" aria-hidden="true" />
@@ -152,6 +176,8 @@ export default function Configuracion() {
             <div className={`config-panel${enSubnav ? ' config-panel-fill' : ''}`}>
               {enSubnav ? (
                 <ConfigSeccionContenido key={`${section}-${tabActual.id}`} tab={tabActual} />
+              ) : section ? (
+                <p className="cfg-page-hint">Esta sección está en construcción.</p>
               ) : (
                 <p className="cfg-page-hint">Elige una sección para ver sus opciones.</p>
               )}
