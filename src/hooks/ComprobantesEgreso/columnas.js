@@ -63,7 +63,7 @@ export function toggleColumna(visibles, id) {
 }
 
 /**
- * Línea secundaria bajo el número: "Cia 01 · Sede 01 · C. costo 111801", solo con las
+ * Línea secundaria bajo el número: "Cia 01 · Sede 01 · C. costo 01", solo con las
  * partes visibles. '' si no hay ninguna.
  * @param {{ cia?: string, sede?: string, cCosto?: string }} c
  * @param {ColumnasVisibles} visibles

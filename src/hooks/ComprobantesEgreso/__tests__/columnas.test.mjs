@@ -30,9 +30,9 @@ test('toggle invierte solo la columna pedida sin mutar', () => {
 });
 
 test('la línea de ubicación solo lleva las partes visibles', () => {
-  const c = { cia: '01', sede: '01', cCosto: '111801' };
-  assert.equal(lineaUbicacion(c, COLUMNAS_DEFAULT), 'Cia 01 · Sede 01 · C. costo 111801');
-  assert.equal(lineaUbicacion(c, { ...COLUMNAS_DEFAULT, cia: false, sede: false }), 'C. costo 111801');
+  const c = { cia: '01', sede: '01', cCosto: '01' };
+  assert.equal(lineaUbicacion(c, COLUMNAS_DEFAULT), 'Cia 01 · Sede 01 · C. costo 01');
+  assert.equal(lineaUbicacion(c, { ...COLUMNAS_DEFAULT, cia: false, sede: false }), 'C. costo 01');
   assert.equal(lineaUbicacion(c, { ...COLUMNAS_DEFAULT, cia: false, sede: false, cCosto: false }), '');
 });
 

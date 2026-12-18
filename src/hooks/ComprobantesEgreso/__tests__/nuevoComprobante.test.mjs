@@ -9,7 +9,7 @@ import {
 
 const valido = () => ({
   ...formularioInicial('2026-12-02', '09:02'),
-  cCosto: '111801', ctaDesembolso: '4800024051', concepto: 'Pago honorarios', idTercero: '900123456',
+  cCosto: '01', ctaDesembolso: '4800024051', concepto: 'Pago honorarios', idTercero: '900123456',
 });
 
 test('el formulario inicial exige lo básico', () => {

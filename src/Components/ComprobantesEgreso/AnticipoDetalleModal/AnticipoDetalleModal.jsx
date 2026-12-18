@@ -14,6 +14,7 @@ import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import Tabs from '@/Components/Tabs/Tabs';
 import DetalleGrid from '../DetalleGrid/DetalleGrid';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
+import { AREAS_FUNCIONALES_CATALOGO } from '@/hooks/AreaFuncional/areaFuncional';
 import {
   ESTADO_LABEL, ESTADO_TONE, detalleAnticipo, motivoNoContabilizableAnticipo, motivoNoEditableAnticipo,
   motivoNoImprimibleAnticipo,
@@ -31,7 +32,12 @@ const COL_DETALLE = [
       </div>
     ),
   },
-  { key: 'cCosto', label: 'Centro de costo' },
+  // La descripción dice más que el ID; si el ID no está en el catálogo, se muestra tal cual.
+  {
+    key: 'cCosto',
+    label: 'Centro de costo',
+    render: (f) => AREAS_FUNCIONALES_CATALOGO.find((a) => a.id === f.cCosto)?.descripcion || f.cCosto || '—',
+  },
   { key: 'valorNeto', label: 'Valor neto', tipo: 'money' },
   { key: 'iva', label: 'IVA', tipo: 'money' },
   { key: 'retenciones', label: 'Retenciones', tipo: 'money' },

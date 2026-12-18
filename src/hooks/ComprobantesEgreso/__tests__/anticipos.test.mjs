@@ -55,7 +55,7 @@ test('filtros avanzados, los mismos de un comprobante de egreso', () => {
   const nums = (f, hoy = HOY) => filtrarAnticipos(filas, f, hoy).map((x) => x.numero);
   assert.deepEqual(nums(F({ pagoElectronico: 'si' })), ['0100000461', '0100000430']);
   assert.deepEqual(nums(F({ pagoElectronico: 'no' })), ['0100000457', '0100000412']);
-  assert.deepEqual(nums(F({ cCosto: '111802' })), ['0100000461', '0100000430']);
+  assert.deepEqual(nums(F({ cCosto: '05' })), ['0100000461', '0100000430']);
   assert.deepEqual(nums(F({ idCuenta: '4800024051' })), ['0100000457', '0100000412']);
   assert.equal(nums(F({ sede: '01' })).length, 4);
   assert.deepEqual(nums(F({ anio: '2025' })), []);

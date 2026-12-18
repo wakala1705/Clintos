@@ -35,8 +35,8 @@ const LAB = ['901234567', 'LABORATORIOS ANDINOS S.A.S.'];
 const MANT = ['900334455', 'MANTENIMIENTO BIOMEDICO INTEGRAL S.A.S.'];
 // Datos del encabezado de un CE de ejemplo (sede, centro de costo, cuenta, pago electrónico),
 // los que usan los filtros de la pantalla Anticipos, como en un comprobante de egreso.
-const ENC_BASE = { sede: '01', cCosto: '111801', ctaDesembolso: '4800024051', pagoElectronico: false };
-const ENC_ELECTRONICO = { sede: '01', cCosto: '111802', ctaDesembolso: '4800030122', pagoElectronico: true };
+const ENC_BASE = { sede: '01', cCosto: '01', ctaDesembolso: '4800024051', pagoElectronico: false };
+const ENC_ELECTRONICO = { sede: '01', cCosto: '05', ctaDesembolso: '4800030122', pagoElectronico: true };
 const ce = ([idTercero, razonSocial], numero, fecha, concepto, anticipo, estado = 'contabilizado', enc = ENC_BASE) => ({
   trns: 'CE', numero, fecha, idTercero, razonSocial, concepto, anticipo, aplicado: 0, estado, ...enc,
 });

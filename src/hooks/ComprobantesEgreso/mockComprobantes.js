@@ -37,7 +37,7 @@ const comprobante = (numero, fecha, estado, tercero, ctaDesembolso, noCheque, co
   fecha,
   sede: '01',
   cia: '01',
-  cCosto: '111801',
+  cCosto: '01',
   idTercero: tercero[0],
   razonSocial: tercero[1],
   ctaDesembolso,
@@ -91,7 +91,7 @@ export const COMPROBANTES = [
     detalleDocs: [detalleDoc(1, '0100075871', '1010301', 'Reactivos de laboratorio', 'Reactivos hematología', 2750000)],
   }),
   comprobante('C0100086129', '2026-11-27', 'activo', T.vigi, '4800030122', 0, 'Pago servicio de vigilancia noviembre', {
-    apertura: '0100001155', pagoElectronico: true, cCosto: '111802',
+    apertura: '0100001155', pagoElectronico: true, cCosto: '05',
     docsPorPagar: [docPagar(1, '0100075860', 14500000, T.vigi, 'VG-3320', 14500000)],
     facturas: [docPagar(1, 'VG-3320', 14500000, T.vigi, 'Vigilancia noviembre', 14500000)],
     detalleDocs: [detalleDoc(1, '0100075860', '2050102', 'Aseo y vigilancia', 'Vigilancia 24h', 14500000)],
@@ -117,5 +117,5 @@ export const COMPROBANTES = [
 
 export const ANIOS = ['2026', '2025'];
 export const SEDES = ['01'];
-export const C_COSTOS = ['111801', '111802'];
+export const C_COSTOS = ['01', '05'];
 export const CUENTAS = ['4800024051', '4800030122'];
