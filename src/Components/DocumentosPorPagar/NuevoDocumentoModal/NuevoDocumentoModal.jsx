@@ -272,25 +272,33 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
   const paso2 = (
       <section className="nd-section" aria-label="Datos del emisor">
         <div className="nd-grid">
-          <Campo id="nd-tercero" label="Id. tercero" requerido error={err('idTercero')}>
+          <Campo id="nd-tercero" label="Tercero" span={12} requerido error={err('idTercero')}>
+            {/* Un solo campo, como en Comprobantes de egreso: se elige desde el selector y
+                muestra "Id - Razón social"; guarda las dos partes por separado. */}
             <div className="nd-input-wrap">
               <input
                 id="nd-tercero"
-                className="nd-input"
-                value={form.idTercero}
-                inputMode="numeric"
+                className="nd-input nd-input-picker"
+                value={form.razonSocial ? `${form.idTercero} - ${form.razonSocial}` : form.idTercero}
+                placeholder="Selecciona un tercero"
+                readOnly
+                aria-haspopup="dialog"
                 aria-invalid={!!err('idTercero')}
-                onChange={(e) => setForm((f) => aplicarTercero(f, e.target.value))}
+                onClick={() => setBuscandoTercero('emisor')}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setBuscandoTercero('emisor');
+                  }
+                }}
               />
               <BotonBuscar label="Buscar tercero" onClick={() => setBuscandoTercero('emisor')} />
             </div>
           </Campo>
 
-          <Campo id="nd-razon" label="Razón social" span={8}>
-            <input id="nd-razon" className="nd-input" value={form.razonSocial} readOnly />
-          </Campo>
-
-          {/* Vienen del tercero y no se editan aquí: una franja de resumen, no inputs. */}
+          {/* Vienen del tercero y no se editan aquí: una franja de resumen, no inputs. Sin
+              tercero elegido solo mostraría guiones, así que se oculta. */}
+          {tercero && (
           <div className="nd-span-12">
             <ResumenDatos
               label="Datos tributarios del tercero"
@@ -303,6 +311,7 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
               ]}
             />
           </div>
+          )}
 
           <Campo
             id="nd-anticipos"
