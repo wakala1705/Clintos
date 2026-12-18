@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { LuEye, LuPencil, LuPrinter, LuSearchX } from 'react-icons/lu';
+import {
+  LuEye, LuFileDown, LuPencil, LuPrinter, LuSearchX,
+} from 'react-icons/lu';
 import './ComprobantesTable.css';
 import Badge from '@/Components/Badge/Badge';
 import DropdownMenu from '@/Components/DropdownMenu/DropdownMenu';
 import Tooltip from '@/Components/Tooltip/Tooltip';
+import Button from '@/Components/Button/Button';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import { ESTADO_LABEL, ESTADO_TONE } from '@/hooks/ComprobantesEgreso/mockComprobantes';
 import { calcularTotales } from '@/hooks/ComprobantesEgreso/totales';
@@ -11,6 +14,25 @@ import { admiteCambios } from '@/hooks/ComprobantesEgreso/estados';
 import {
   COLUMNAS_DEFAULT, lineaUbicacion, tieneCheque,
 } from '@/hooks/ComprobantesEgreso/columnas';
+import { estadoTodos } from '@/hooks/ComprobantesEgreso/seleccion';
+
+// Casilla del encabezado: el estado "algunos" solo se puede poner desde JS (indeterminate).
+function CasillaTodos({ estado, onChange }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = estado === 'algunos';
+  }, [estado]);
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      className="ce-check"
+      checked={estado === 'todos'}
+      onChange={onChange}
+      aria-label="Seleccionar todos los comprobantes de la página"
+    />
+  );
+}
 
 // Lista maestra de comprobantes. Click / Enter en una fila la selecciona (el
 // detalle se muestra debajo). Estilos de tabla base (.ce-table, .ce-num…) en
@@ -21,8 +43,15 @@ import {
 // celda. `columnas` (ver hooks/ComprobantesEgreso/columnas.js) dice qué partes
 // opcionales se ven: Cia/Sede/C. costo bajo el número y las columnas Fecha pago
 // (junto a Fecha), Cta. desembolso, N° cheque ("—" si no hay) y Control CP.
+//
+// Selección múltiple: la primera columna es una casilla por comprobante (y una en el
+// encabezado para toda la página). `marcados` es un Set de números que vive en la página
+// (se conserva al paginar y filtrar); `resumen` = { items, total } de todo lo marcado, que
+// se muestra en una fila fija al pie de la tabla con "Exportar PDF" y "Quitar selección".
+// Marcar no abre el detalle: la celda de la casilla corta el click y el Enter de la fila.
 export default function ComprobantesTable({
   comprobantes, seleccionadoId, onSeleccionar, onAccion, columnas = COLUMNAS_DEFAULT,
+  marcados, onMarcar, onMarcarTodos, resumen, onExportar, onQuitarSeleccion,
 }) {
   // Divisor de la columna fija de acciones solo si la tabla se desplaza en horizontal
   // (mismo patrón que AnticiposTable).
@@ -49,10 +78,14 @@ export default function ComprobantesTable({
   }
 
   return (
+    <>
     <div ref={wrapRef} className={`ce-table-wrap${conScrollX ? ' ce-scroll-x' : ''}`}>
       <table className="ce-table ce-comp-table">
         <thead>
           <tr>
+            <th className="ce-th-check">
+              <CasillaTodos estado={estadoTodos(marcados, comprobantes)} onChange={onMarcarTodos} />
+            </th>
             <th>Número</th>
             <th>Fecha</th>
             {columnas.fechaPago && <th>Fecha pago</th>}
@@ -69,6 +102,7 @@ export default function ComprobantesTable({
         <tbody>
           {comprobantes.map((c) => {
             const seleccionado = c.numero === seleccionadoId;
+            const marcado = marcados.has(c.numero);
             const sinCambios = !admiteCambios(c);
             const items = [
               { id: 'imprimir', label: 'Imprimir', icon: LuPrinter, onSelect: () => onAccion('imprimir', c) },
@@ -78,12 +112,25 @@ export default function ComprobantesTable({
             return (
               <tr
                 key={c.numero}
-                className={seleccionado ? 'selected' : undefined}
+                className={[seleccionado && 'selected', marcado && 'marcado'].filter(Boolean).join(' ') || undefined}
                 aria-selected={seleccionado}
                 tabIndex={0}
                 onClick={() => onSeleccionar(c.numero)}
                 onKeyDown={(e) => { if (e.key === 'Enter') onSeleccionar(c.numero); }}
               >
+                <td
+                  className="ce-td-check"
+                  onClick={(e) => e.stopPropagation()}
+                  onKeyDown={(e) => e.stopPropagation()}
+                >
+                  <input
+                    type="checkbox"
+                    className="ce-check"
+                    checked={marcado}
+                    onChange={() => onMarcar(c.numero)}
+                    aria-label={`Seleccionar comprobante ${c.numero}`}
+                  />
+                </td>
                 <td>
                   <div className="ce-cell-2">
                     <span className="ce-strong">{c.numero}</span>
@@ -129,5 +176,24 @@ export default function ComprobantesTable({
         </tbody>
       </table>
     </div>
+
+    {/* Totales de lo marcado: fuera de la tabla, fijos al final del área de la tabla (la
+        lista es flex:1, así que esta barra queda abajo aunque haya pocas filas). El valor
+        total va pegado a la derecha, sin hueco después. */}
+    {resumen.items > 0 && (
+      <div className="ce-sel-total" role="status">
+        <span className="ce-strong">Total seleccionado</span>
+        <span className="ce-muted">
+          {resumen.items} {resumen.items === 1 ? 'comprobante' : 'comprobantes'}
+        </span>
+        <Button size="sm" variant="secondary" onClick={onQuitarSeleccion}>Quitar selección</Button>
+        <Button size="sm" icon={LuFileDown} onClick={onExportar}>Exportar PDF</Button>
+        <span className="ce-sel-valor">
+          <span className="ce-sub">Valor total</span>
+          <span className="ce-strong">{formatMoneda(resumen.total)}</span>
+        </span>
+      </div>
+    )}
+    </>
   );
 }

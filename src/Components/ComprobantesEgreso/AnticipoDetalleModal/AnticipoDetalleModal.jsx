@@ -16,6 +16,7 @@ import DetalleGrid from '../DetalleGrid/DetalleGrid';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import {
   ESTADO_LABEL, ESTADO_TONE, detalleAnticipo, motivoNoContabilizableAnticipo, motivoNoEditableAnticipo,
+  motivoNoImprimibleAnticipo,
 } from '@/hooks/ComprobantesEgreso/anticipos';
 
 const COL_DETALLE = [
@@ -76,12 +77,16 @@ export default function AnticipoDetalleModal({ anticipo, onClose, onAccion, onGu
   const motivoNoEditable = motivoNoEditableAnticipo(anticipo);
   const editable = !motivoNoEditable;
   const motivoNoContabilizable = motivoNoContabilizableAnticipo(anticipo);
+  const motivoNoImprimible = motivoNoImprimibleAnticipo(anticipo);
   const tabs = [
     { value: 'detalle', label: 'Detalle del anticipo', count: detalle.length },
     { value: 'aplicaciones', label: 'Aplicaciones', count: aplicaciones.length },
   ];
+  // Contabilizado = solo lectura (como en Documentos por pagar): sin Editar / Agregar detalle,
+  // sin acciones por fila y el pie solo con Imprimir.
+  const contabilizado = anticipo.estado === 'contabilizado';
   // Editar / eliminar por fila, con el mismo criterio que editar el anticipo.
-  const acciones = {
+  const acciones = contabilizado ? undefined : {
     onEditar: (fila) => onAccion('editarDetalle', anticipo, { fila }),
     onEliminar: (fila) => onAccion('eliminarDetalle', anticipo, { fila }),
     disabled: !editable,
@@ -116,16 +121,32 @@ export default function AnticipoDetalleModal({ anticipo, onClose, onAccion, onGu
                 <span className="ce-detalle-valor">{valor}</span>
               </div>
             ))}
-            <Button
-              className="ce-detalle-banda-accion"
-              size="sm"
-              icon={LuPlus}
-              disabled={!editable}
-              title={motivoNoEditable}
-              onClick={() => onAccion('nuevoDetalle', anticipo)}
-            >
-              Agregar detalle
-            </Button>
+            {/* Editar + Agregar detalle juntos en la banda, como en el detalle de un comprobante
+                de egreso y de un documento por pagar: contabilizado, no se muestran. Activo pero
+                no editable (ya aplicado) se ven deshabilitados, con el motivo en el title. */}
+            {!contabilizado && (
+            <div className="ce-detalle-banda-accion">
+              <Button
+                variant="secondary-accent"
+                size="sm"
+                icon={LuPencil}
+                disabled={!editable}
+                title={motivoNoEditable}
+                onClick={() => onAccion('editar', anticipo)}
+              >
+                Editar
+              </Button>
+              <Button
+                size="sm"
+                icon={LuPlus}
+                disabled={!editable}
+                title={motivoNoEditable}
+                onClick={() => onAccion('nuevoDetalle', anticipo)}
+              >
+                Agregar detalle
+              </Button>
+            </div>
+            )}
           </div>
 
           <Tabs tabs={tabs} value={tab} onChange={setTab} ariaLabel="Detalle del anticipo" />
@@ -148,13 +169,20 @@ export default function AnticipoDetalleModal({ anticipo, onClose, onAccion, onGu
             ))}
           </dl>
         </div>
-        {/* Mismo pie que el comprobante de egreso, en el orden del flujo: Imprimir · Editar ·
-            Guardar · Contabilizar. Anular no se ofrece aquí; sigue en el menú ⋯ de la fila. */}
+        {/* Pie en el orden del flujo: Imprimir · Guardar · Contabilizar (Editar va en la banda,
+            junto a Agregar detalle). Activo: Guardar · Contabilizar (Imprimir no se muestra hasta
+            contabilizar). Contabilizado: solo Imprimir. Anular no se ofrece aquí; sigue en el
+            menú ⋯ de la fila. */}
         <div className="modal-footer">
-          <Button variant="secondary-accent" icon={LuPrinter} onClick={() => onAccion('imprimir', anticipo)}>Imprimir</Button>
-          <Button variant="secondary-accent" icon={LuPencil} disabled={!editable} title={motivoNoEditable} onClick={() => onAccion('editar', anticipo)}>Editar</Button>
-          <Button variant="secondary-accent" icon={LuSave} disabled={!sucio} title={sucio ? undefined : 'No hay cambios por guardar'} onClick={() => onGuardar?.(anticipo)}>Guardar</Button>
-          <Button variant="secondary-accent" icon={LuBookCheck} disabled={!!motivoNoContabilizable} title={motivoNoContabilizable} onClick={() => onAccion('contabilizar', anticipo)}>Contabilizar</Button>
+          {!motivoNoImprimible && (
+            <Button variant="secondary-accent" icon={LuPrinter} onClick={() => onAccion('imprimir', anticipo)}>Imprimir</Button>
+          )}
+          {!contabilizado && (
+            <>
+              <Button variant="secondary-accent" icon={LuSave} disabled={!sucio} title={sucio ? undefined : 'No hay cambios por guardar'} onClick={() => onGuardar?.(anticipo)}>Guardar</Button>
+              <Button variant="secondary-accent" icon={LuBookCheck} disabled={!!motivoNoContabilizable} title={motivoNoContabilizable} onClick={() => onAccion('contabilizar', anticipo)}>Contabilizar</Button>
+            </>
+          )}
         </div>
       </div>
     </div>

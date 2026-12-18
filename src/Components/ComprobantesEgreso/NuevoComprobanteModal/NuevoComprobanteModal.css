@@ -75,12 +75,6 @@
 }
 .cf-alert .icon{width:18px;height:18px;flex-shrink:0;}
 .cf-error{margin:0;font-size:var(--fs-sm);color:var(--red);}
-/* Dato del catálogo junto a un campo (razón social del tercero): texto, a la altura del input. */
-.cf-dato{
-  display:flex;align-items:center;min-height:var(--input-md);margin:0;
-  font-size:var(--fs-base);font-weight:var(--fw-medium);color:var(--ink-900);
-}
-.cf-dato-vacio{color:var(--ink-500);font-weight:var(--fw-regular);}
 /* Aviso informativo (saldo de anticipos del tercero). */
 .cf-info{
   display:flex;align-items:center;gap:8px;margin:0;padding:10px 12px;border-radius:var(--radius);

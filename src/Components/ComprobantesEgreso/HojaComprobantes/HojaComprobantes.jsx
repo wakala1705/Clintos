@@ -102,12 +102,51 @@ function Hoja({ comprobante: c }) {
   );
 }
 
+// Portada de la exportación de una selección: la relación de los comprobantes marcados
+// (uno por fila) y el valor total, igual que la fila de totales de la tabla.
+function Relacion({ comprobantes }) {
+  const filas = comprobantes.map((c) => ({ c, total: calcularTotales(c).egreso }));
+  const total = Math.round(filas.reduce((acc, f) => acc + f.total, 0) * 100) / 100;
+  return (
+    <section className="ce-hoja">
+      <header className="ce-hoja-head">
+        <h1>Relación de comprobantes de egreso</h1>
+        <span className="ce-hoja-estado">{comprobantes.length} {comprobantes.length === 1 ? 'comprobante' : 'comprobantes'}</span>
+      </header>
+      <table>
+        <thead>
+          <tr>
+            <th>Número</th><th>Fecha</th><th>Tercero</th><th>Id. tercero</th><th>Concepto</th><th>Estado</th>
+            <th className="ce-hoja-num">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {filas.map(({ c, total: t }) => (
+            <tr key={c.numero}>
+              <td>{c.numero}</td><td>{formatFecha(c.fecha)}</td><td>{c.razonSocial}</td><td>{c.idTercero}</td>
+              <td>{c.concepto}</td><td>{ESTADO_LABEL[c.estado]}</td><td className="ce-hoja-num">{formatMoneda(t)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colSpan={6}>Total seleccionado — Ítems: {comprobantes.length}</td>
+            <td className="ce-hoja-num">{formatMoneda(total)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </section>
+  );
+}
+
 // Hoja imprimible de uno o varios comprobantes (uno por página). Se porta a
 // document.body, oculta en pantalla; con @media print es lo único que se ve. El que la
 // monta solo la renderiza mientras imprime, justo antes de llamar a window.print().
-export default function HojaComprobantes({ comprobantes }) {
+// `relacion`: antepone la portada con la relación y el total (exportar una selección).
+export default function HojaComprobantes({ comprobantes, relacion = false }) {
   return createPortal(
     <div className="ce-print-root" aria-hidden="true">
+      {relacion && <Relacion comprobantes={comprobantes} />}
       {comprobantes.map((c) => <Hoja key={c.numero} comprobante={c} />)}
     </div>,
     document.body,

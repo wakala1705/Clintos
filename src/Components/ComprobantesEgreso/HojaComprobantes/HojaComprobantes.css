@@ -29,4 +29,8 @@
   .ce-hoja-totales{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 16px;margin:16px 0 0;padding-top:8px;border-top:2px solid #000;}
   .ce-hoja-totales div{display:flex;flex-direction:column;gap:2px;}
   .ce-hoja-totales .ce-hoja-total dd{font-weight:var(--fw-bold);}
+
+  /* Portada de la exportación de una selección (relación + total). */
+  .ce-hoja tfoot td{border-top:2px solid #000;border-bottom:none;font-weight:var(--fw-semibold);padding-top:6px;}
+  .ce-hoja tfoot .ce-hoja-num{font-weight:var(--fw-bold);}
 }

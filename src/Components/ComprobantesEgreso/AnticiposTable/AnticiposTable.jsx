@@ -10,7 +10,7 @@ import DropdownMenu from '@/Components/DropdownMenu/DropdownMenu';
 import Tooltip from '@/Components/Tooltip/Tooltip';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import {
-  APLICACION_LABEL, APLICACION_TONE, ESTADO_LABEL, ESTADO_TONE, anticipoAnulable, anticipoEditable, estadoAplicacion,
+  APLICACION_LABEL, APLICACION_TONE, ESTADO_LABEL, ESTADO_TONE, anticipoAnulable, anticipoEditable, motivoNoImprimibleAnticipo, estadoAplicacion,
 } from '@/hooks/ComprobantesEgreso/anticipos';
 
 // Lista de anticipos (un CE por fila). El chevron despliega debajo los documentos por
@@ -86,13 +86,14 @@ export default function AnticiposTable({ anticipos, onAccion }) {
                 id: 'aplicaciones', label: abierto ? 'Ocultar aplicaciones' : 'Ver aplicaciones', icon: LuListTree,
                 disabled: !conAplicaciones, onSelect: () => alternar(a.numero),
               },
-              { id: 'imprimir', label: 'Imprimir', icon: LuPrinter, onSelect: () => onAccion?.('imprimir', a) },
+              // Imprimir solo aparece con el anticipo contabilizado (como en Documentos por pagar).
+              !motivoNoImprimibleAnticipo(a) && { id: 'imprimir', label: 'Imprimir', icon: LuPrinter, onSelect: () => onAccion?.('imprimir', a) },
               { id: 'editar', label: 'Editar', icon: LuPencil, disabled: !anticipoEditable(a), onSelect: () => onAccion?.('editar', a) },
               {
                 id: 'anular', label: 'Anular', icon: LuBan, tone: 'danger', dividerBefore: true,
                 disabled: !anticipoAnulable(a), onSelect: () => onAccion?.('anular', a),
               },
-            ];
+            ].filter(Boolean);
             return (
               <Fragment key={a.numero}>
                 <tr

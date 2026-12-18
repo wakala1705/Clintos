@@ -377,6 +377,16 @@ export function motivoNoContabilizableAnticipo(fila) {
 }
 
 /**
+ * Por qué no se puede imprimir (para el `title` del botón deshabilitado); undefined si se
+ * puede: solo se imprime un anticipo contabilizado.
+ * @param {FilaAnticipo} fila
+ */
+export function motivoNoImprimibleAnticipo(fila) {
+  if (fila.estado !== 'contabilizado') return 'Contabiliza el anticipo para poder imprimirlo';
+  return undefined;
+}
+
+/**
  * Registro CE contabilizado: cambio definitivo, después ya no admite cambios. Uno ya
  * contabilizado se devuelve igual.
  * @param {RegistroAnticipo} r

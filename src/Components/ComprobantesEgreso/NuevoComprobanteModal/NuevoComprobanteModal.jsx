@@ -370,25 +370,29 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
   const paso3 = (
     <section className="cf-section" aria-label="Tercero">
       <div className="cf-grid">
-        <Campo id="cf-tercero" label="Id. tercero" span={4} requerido error={err('idTercero')}>
+        <Campo id="cf-tercero" label="Tercero" span={12} requerido error={err('idTercero')}>
+          {/* Un solo campo, como Centro de costo: se elige desde el selector y muestra
+              "Id - Razón social"; guarda las dos partes por separado. */}
           <div className="cf-input-wrap">
             <input
               id="cf-tercero"
-              className="cf-input"
-              value={form.idTercero}
-              inputMode="numeric"
+              className="cf-input cf-input-picker"
+              value={form.razonSocial ? `${form.idTercero} - ${form.razonSocial}` : form.idTercero}
+              placeholder="Selecciona un tercero"
+              readOnly
+              aria-haspopup="dialog"
               aria-invalid={!!err('idTercero')}
-              onChange={(e) => setForm((f) => aplicarTercero(f, e.target.value))}
+              onClick={() => setBuscandoTercero('tercero')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setBuscandoTercero('tercero');
+                }
+              }}
             />
             <BotonBuscar label="Buscar tercero" onClick={() => setBuscandoTercero('tercero')} />
           </div>
         </Campo>
-
-        {/* Razón social: dato del catálogo, como texto (no un input gris). */}
-        <div className="cf-field cf-span-8">
-          <span className="cf-label">Razón social</span>
-          <p className={`cf-dato${form.razonSocial ? '' : ' cf-dato-vacio'}`}>{form.razonSocial || '—'}</p>
-        </div>
 
         {/* Saldo de anticipos del tercero por aplicar (los creados en Anticipos incluidos):
             aviso informativo, solo si hay algo por cruzar. */}
@@ -414,26 +418,28 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
         </div>
 
         {contableOtro && (
-          <>
-            <Campo id="cf-tercero-cont" label="Id. tercero contable" span={4} error={err('idTerceroContable')}>
-              <div className="cf-input-wrap">
-                <input
-                  id="cf-tercero-cont"
-                  className="cf-input"
-                  value={form.idTerceroContable}
-                  inputMode="numeric"
-                  aria-invalid={!!err('idTerceroContable')}
-                  onChange={(e) => setForm((f) => aplicarTerceroContable(f, e.target.value))}
-                />
-                <BotonBuscar label="Buscar tercero contable" onClick={() => setBuscandoTercero('contable')} />
-              </div>
-            </Campo>
-
-            <div className="cf-field cf-span-8">
-              <span className="cf-label">Razón social</span>
-              <p className={`cf-dato${form.razonSocialContable ? '' : ' cf-dato-vacio'}`}>{form.razonSocialContable || '—'}</p>
+          <Campo id="cf-tercero-cont" label="Tercero contable" span={12} error={err('idTerceroContable')}>
+            {/* Igual que Tercero: un solo campo "Id - Razón social", elegido desde el selector. */}
+            <div className="cf-input-wrap">
+              <input
+                id="cf-tercero-cont"
+                className="cf-input cf-input-picker"
+                value={form.razonSocialContable ? `${form.idTerceroContable} - ${form.razonSocialContable}` : form.idTerceroContable}
+                placeholder="Selecciona un tercero contable"
+                readOnly
+                aria-haspopup="dialog"
+                aria-invalid={!!err('idTerceroContable')}
+                onClick={() => setBuscandoTercero('contable')}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setBuscandoTercero('contable');
+                  }
+                }}
+              />
+              <BotonBuscar label="Buscar tercero contable" onClick={() => setBuscandoTercero('contable')} />
             </div>
-          </>
+          </Campo>
         )}
 
         <Campo id="cf-observaciones" label="Observaciones (opcional)" span={12}>

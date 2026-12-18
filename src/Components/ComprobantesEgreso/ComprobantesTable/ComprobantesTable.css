@@ -37,3 +37,23 @@
 /* Divisor de la columna fija de acciones: solo con scroll horizontal (clase la pone el JSX). */
 .ce-scroll-x .ce-comp-table .ce-th-acciones,
 .ce-scroll-x .ce-comp-table .ce-td-acciones{box-shadow:inset 1px 0 0 var(--border);}
+
+/* ---------- Selección múltiple ---------- */
+/* Columna de casillas: angosta y sin el padding derecho, para no separar la casilla del número. */
+.ce-comp-table .ce-th-check,
+.ce-comp-table .ce-td-check{width:1%;padding-right:0;text-align:center;cursor:default;}
+.ce-check{width:16px;height:16px;margin:0;vertical-align:middle;accent-color:var(--primary);cursor:pointer;}
+/* Fila marcada (sin ser la abierta en el detalle): tinte suave, el mismo del hover. */
+.ce-comp-table tbody tr.marcado:not(.selected){background:var(--bg);}
+.ce-comp-table tbody tr.marcado:not(.selected) td.ce-td-acciones{background:var(--bg);}
+
+/* Totales de lo marcado: barra al final del área de la tabla, encima de la paginación (mismo
+   fondo que el encabezado). Padding lateral = el de las celdas, para alinear con la tabla. */
+.ce-sel-total{
+  flex-shrink:0;display:flex;align-items:center;gap:12px;
+  padding:8px 10px;background:var(--table-header-bg);border-top:1px solid var(--border);
+  font-size:var(--fs-base);color:var(--ink-700);white-space:nowrap;
+}
+.ce-sel-total > .ce-muted{margin-right:4px;}
+/* Valor total pegado al borde derecho, sin espacio después. */
+.ce-sel-valor{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:1px;font-variant-numeric:tabular-nums;}

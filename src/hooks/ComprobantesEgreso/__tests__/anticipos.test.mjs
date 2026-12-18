@@ -287,3 +287,9 @@ test('estadoAplicacion: sin detalle, sin aplicaciones, parcial y aplicado', asyn
   assert.equal(por['0100000412'], 'parcial');
   assert.equal(por['0100000430'], 'aplicado');
 });
+
+test('solo un anticipo contabilizado se puede imprimir', async () => {
+  const { motivoNoImprimibleAnticipo } = await import('../anticipos.js');
+  assert.equal(motivoNoImprimibleAnticipo({ estado: 'activo' }), 'Contabiliza el anticipo para poder imprimirlo');
+  assert.equal(motivoNoImprimibleAnticipo({ estado: 'contabilizado' }), undefined);
+});

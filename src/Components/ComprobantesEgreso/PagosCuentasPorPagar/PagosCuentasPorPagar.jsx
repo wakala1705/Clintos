@@ -16,7 +16,11 @@ import ConfirmarDescartarCambiosModal from '../ConfirmarDescartarCambiosModal/Co
 import ConfirmarEliminarDetalleModal from '../ConfirmarEliminarDetalleModal/ConfirmarEliminarDetalleModal';
 import ImpresionComprobantesModal from '../ImpresionComprobantesModal/ImpresionComprobantesModal';
 import ConfirmarContabilizarModal from '../ConfirmarContabilizarModal/ConfirmarContabilizarModal';
+import HojaComprobantes from '../HojaComprobantes/HojaComprobantes';
 import { COMPROBANTES } from '@/hooks/ComprobantesEgreso/mockComprobantes';
+import {
+  alternar, alternarTodos, comprobantesMarcados, resumenSeleccion,
+} from '@/hooks/ComprobantesEgreso/seleccion';
 import {
   ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, filtrarComprobantes,
 } from '@/hooks/ComprobantesEgreso/filtros';
@@ -218,6 +222,34 @@ export default function PagosCuentasPorPagar({ seccion }) {
     toast(`${hojas.length === 1 ? `Comprobante ${hojas[0].numero} enviado` : `${hojas.length} comprobantes enviados`} a impresión y contabilizado${hojas.length === 1 ? '' : 's'}.${porEmail ? ' El envío por email está en desarrollo.' : ''}`);
   }
 
+  // Selección múltiple (casillas de la tabla): Set de números, se conserva al paginar y
+  // filtrar. El resumen suma la versión vigente de cada comprobante marcado.
+  const [marcados, setMarcados] = useState(() => new Set());
+  const resumen = useMemo(() => resumenSeleccion(todos, marcados), [todos, marcados]);
+
+  // Exportar PDF de lo marcado: monta la hoja imprimible (una portada con la relación y el
+  // total + una página por comprobante) y abre el diálogo de impresión del sistema, donde se
+  // elige "Guardar como PDF" o una impresora. A diferencia de "Imprimir" (menú de la fila),
+  // exportar no cambia el estado de los comprobantes.
+  const [exportando, setExportando] = useState(null); // comprobantes | null
+  useEffect(() => {
+    if (!exportando) return undefined;
+    const tituloAnterior = document.title;
+    // El título del documento es el nombre sugerido del PDF.
+    document.title = `Comprobantes de egreso (${exportando.length})`;
+    const alTerminar = () => setExportando(null);
+    window.addEventListener('afterprint', alTerminar, { once: true });
+    const timer = window.setTimeout(() => window.print(), 50);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('afterprint', alTerminar);
+      document.title = tituloAnterior;
+    };
+  }, [exportando]);
+  function exportarSeleccion() {
+    setExportando(comprobantesMarcados(todos, marcados));
+  }
+
   function abrirNuevo() {
     setHoraNuevo(new Date().toTimeString().slice(0, 5));
     setNuevoAbierto(true);
@@ -253,6 +285,12 @@ export default function PagosCuentasPorPagar({ seccion }) {
         onSeleccionar={handleSeleccionar}
         onAccion={handleAccion}
         columnas={columnas}
+        marcados={marcados}
+        onMarcar={(numero) => setMarcados((m) => alternar(m, numero))}
+        onMarcarTodos={() => setMarcados((m) => alternarTodos(m, visibles))}
+        resumen={resumen}
+        onExportar={exportarSeleccion}
+        onQuitarSeleccion={() => setMarcados(new Set())}
       />
 
       <TablePagination
@@ -379,6 +417,8 @@ export default function PagosCuentasPorPagar({ seccion }) {
           onAviso={toast}
         />
       )}
+
+      {exportando && <HojaComprobantes comprobantes={exportando} relacion />}
 
       <div className={`ce-toast${aviso ? ' show' : ''}`} role="status" aria-live="polite">
         <span className="ce-toast-dot" aria-hidden="true"></span>
