@@ -13,7 +13,7 @@ test('la plantilla publicada tiene las hojas y columnas que espera el importador
   assert.deepEqual(hojas[0].filas[0], COLUMNAS_ENCABEZADO.map((c) => c.label));
   assert.deepEqual(hojas[1].filas[0], COLUMNAS_DETALLE.map((c) => c.label));
   for (const h of hojas.slice(0, 2)) assert.ok(h.filas.slice(1).every((f) => f.every((c) => c === '')));
-  assert.match(analizarImportacion(hojas, DOCUMENTOS).error, /no tiene documentos/);
+  assert.match(analizarImportacion(hojas, DOCUMENTOS).error, /no tiene facturas/);
 });
 
 test('lee una plantilla llena: textos compartidos, números y fechas como serie de Excel', async () => {

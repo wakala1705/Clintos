@@ -1,10 +1,13 @@
 // Filtros del Catálogo de documentos por pagar — lógica pura (sin React ni Date:
 // la fecha de "hoy" la pasa quien llama), probada en __tests__/filtros.test.mjs.
 import { ANIOS, C_COSTOS, ESTADO_LABEL, SEDES } from './mockCatalogo.js';
+import { calcularTotales } from './calculos.js';
 
 export const FILTROS_INICIALES = {
   query: '',
+  campoBusqueda: 'numero', // ver CAMPO_BUSQUEDA_OPTIONS
   estado: 'todos',
+  vencidos: false, // chip "Vencidas" de la barra
   anio: 'todos',
   cCosto: 'todos',
   sede: 'todos',
@@ -24,13 +27,27 @@ export const ESTADO_FILTER_OPTIONS = [
   ...Object.entries(ESTADO_LABEL).map(([value, label]) => ({ value, label })),
 ];
 
-// Los que viven en el popover "Filtros" (la búsqueda y el estado están en la barra).
+// "Buscar por" del buscador: la búsqueda mira solo el campo elegido (textoDelCampo).
 export const CAMPO_BUSQUEDA_OPTIONS = [
   { value: 'numero', label: 'Número' },
+  { value: 'noDocumento', label: 'N° documento' },
+  { value: 'tercero', label: 'Tercero' },
   { value: 'sede', label: 'Sede' },
-  { value: 'idTercero', label: 'Id tercero' },
   { value: 'concepto', label: 'Concepto' },
 ];
+
+/** Texto en el que busca cada campo de "Buscar por" (Tercero: id o razón social). */
+export function textoDelCampo(d, campo) {
+  switch (campo) {
+    case 'noDocumento': return d.noDocumento ?? '';
+    case 'tercero': return `${d.idTercero} ${d.razonSocial}`;
+    case 'sede': return d.sede ?? '';
+    case 'concepto': return d.concepto ?? '';
+    default: return d.numero;
+  }
+}
+
+// Los que viven en el popover "Filtros" (búsqueda, estado y "Vencidas" están en la barra).
 
 export const KEYS_AVANZADOS = ['anio', 'cCosto', 'sede', 'pagoElectronico', 'delDia'];
 
@@ -55,16 +72,14 @@ export function filtrarDocumentos(docs, f, hoy, ignorar) {
   const q = normalizar(f.query.trim());
   const usa = (k) => k !== ignorar;
   return docs.filter((d) => {
-    if (q) {
-      const texto = normalizar(`${d.numero} ${d.idTercero} ${d.razonSocial} ${d.noDocumento} ${d.concepto}`);
-      if (!texto.includes(q)) return false;
-    }
+    if (q && !normalizar(textoDelCampo(d, f.campoBusqueda)).includes(q)) return false;
     if (usa('estado') && f.estado !== 'todos' && d.estado !== f.estado) return false;
     if (f.anio !== 'todos' && !d.fecha.startsWith(f.anio)) return false;
     if (f.cCosto !== 'todos' && d.cCosto !== f.cCosto) return false;
     if (f.sede !== 'todos' && d.sede !== f.sede) return false;
     if (f.pagoElectronico !== 'todos' && d.pagoElectronico !== (f.pagoElectronico === 'si')) return false;
     if (f.delDia && d.fecha !== hoy) return false;
+    if (usa('vencidos') && f.vencidos && !estaVencido(d, hoy)) return false;
     return true;
   });
 }
@@ -72,4 +87,34 @@ export function filtrarDocumentos(docs, f, hoy, ignorar) {
 /** Solo un documento borrador o contabilizado puede estar vencido. */
 export function estaVencido(d, hoy) {
   return d.vence < hoy && (d.estado === 'borrador' || d.estado === 'contabilizado');
+}
+
+// ---------- Orden de la lista ----------
+// `orden`: { campo: 'vence' | 'total', dir: 'asc' | 'desc' } o null (orden del catálogo, la
+// más reciente primero). Cada columna arranca en el sentido útil: Vence, la más próxima
+// primero; Total, la más grande primero. El segundo clic invierte y el tercero lo quita.
+const PRIMER_SENTIDO = { vence: 'asc', total: 'desc' };
+
+/** Orden tras pulsar el encabezado de `campo`. */
+export function siguienteOrden(orden, campo) {
+  const primero = PRIMER_SENTIDO[campo];
+  if (orden?.campo !== campo) return { campo, dir: primero };
+  if (orden.dir === primero) return { campo, dir: primero === 'asc' ? 'desc' : 'asc' };
+  return null;
+}
+
+const VALOR_ORDEN = {
+  vence: (d) => d.vence,
+  total: (d) => calcularTotales(d.items).total,
+};
+
+/** Copia ordenada (estable: a igual valor conserva el orden del catálogo). Sin orden, la misma lista. */
+export function ordenarDocumentos(docs, orden) {
+  if (!orden) return docs;
+  const valor = VALOR_ORDEN[orden.campo];
+  const signo = orden.dir === 'asc' ? 1 : -1;
+  return docs
+    .map((d) => ({ d, v: valor(d) }))
+    .sort((a, b) => (a.v < b.v ? -signo : a.v > b.v ? signo : 0))
+    .map((x) => x.d);
 }

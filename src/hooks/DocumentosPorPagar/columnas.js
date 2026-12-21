@@ -12,9 +12,9 @@
 
 /** @type {{ id: ColumnaId, label: string }[]} */
 export const COLUMNAS_OPCIONALES = [
-  { id: 'cia', label: 'Cia' },
+  { id: 'cia', label: 'Compañía' },
   { id: 'sede', label: 'Sede' },
-  { id: 'cCosto', label: 'C. costo' },
+  { id: 'cCosto', label: 'Centro de costo' },
   { id: 'tipoDoc', label: 'Tipo de documento' },
 ];
 

@@ -41,6 +41,6 @@ test('venceRelativo', () => {
   assert.equal(venceRelativo('2026-12-15', hoy), 'Vence mañana');
   assert.equal(venceRelativo('2026-12-31', hoy), 'En 17 días');
   assert.equal(venceRelativo('2026-12-13', hoy), 'Venció ayer');
-  assert.equal(venceRelativo('2026-12-10', hoy), 'Vencido hace 4 días');
+  assert.equal(venceRelativo('2026-12-10', hoy), 'Vencida hace 4 días');
   assert.equal(venceRelativo('', hoy), '');
 });

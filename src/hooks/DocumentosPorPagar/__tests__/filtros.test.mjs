@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DOCUMENTOS } from '../mockCatalogo.js';
+import { calcularTotales } from '../calculos.js';
 import {
-  FILTROS_INICIALES, contarFiltrosAvanzados, estaVencido, filtrarDocumentos, hayFiltrosActivos,
+  FILTROS_INICIALES, contarFiltrosAvanzados, estaVencido, filtrarDocumentos, hayFiltrosActivos, ordenarDocumentos, siguienteOrden,
 } from '../filtros.js';
 
 const HOY = '2026-12-01';
@@ -18,8 +19,8 @@ test('busca por número (campo por defecto)', () => {
   assert.ok(r.every((d) => d.numero.includes('01000759')));
 });
 
-test('busca por id de tercero', () => {
-  const r = filtrarDocumentos(DOCUMENTOS, f({ campoBusqueda: 'idTercero', query: '1067947228' }), HOY);
+test('busca por tercero (id o razón social)', () => {
+  const r = filtrarDocumentos(DOCUMENTOS, f({ campoBusqueda: 'tercero', query: '1067947228' }), HOY);
   assert.ok(r.length >= 1);
   assert.ok(r.every((d) => d.idTercero.includes('1067947228')));
 });
@@ -74,4 +75,50 @@ test('un documento vence según su fecha de vencimiento', () => {
   assert.equal(estaVencido({ vence: '2026-11-01', estado: 'contabilizado' }, HOY), true);
   assert.equal(estaVencido({ vence: '2026-11-01', estado: 'borrador' }, HOY), true);
   assert.equal(estaVencido({ vence: '2026-12-01', estado: 'contabilizado' }, HOY), false);
+});
+
+// "Buscar por" acota la búsqueda al campo elegido: el mismo texto da resultados distintos.
+test('la búsqueda mira solo el campo elegido', () => {
+  const { idTercero, noDocumento, razonSocial } = DOCUMENTOS[0];
+  assert.equal(filtrarDocumentos(DOCUMENTOS, f({ query: idTercero }), HOY).length, 0, 'Número no mira el tercero');
+  assert.ok(filtrarDocumentos(DOCUMENTOS, f({ campoBusqueda: 'noDocumento', query: noDocumento }), HOY)
+    .every((d) => d.noDocumento.includes(noDocumento)));
+  assert.equal(filtrarDocumentos(DOCUMENTOS, f({ campoBusqueda: 'concepto', query: noDocumento }), HOY).length, 0);
+  const porNombre = filtrarDocumentos(DOCUMENTOS, f({ campoBusqueda: 'tercero', query: razonSocial.slice(0, 8) }), HOY);
+  assert.ok(porNombre.length >= 1 && porNombre.every((d) => d.razonSocial.startsWith(razonSocial.slice(0, 8))));
+});
+
+test('sede busca en la sede, no en el número', () => {
+  const r = filtrarDocumentos(DOCUMENTOS, f({ campoBusqueda: 'sede', query: '0759' }), HOY);
+  assert.equal(r.length, 0);
+});
+
+test('"Vencidas" deja solo las vencidas y cuenta como filtro activo', () => {
+  const r = filtrarDocumentos(DOCUMENTOS, f({ vencidos: true }), HOY);
+  assert.ok(r.length > 0 && r.every((d) => estaVencido(d, HOY)));
+  assert.equal(hayFiltrosActivos(f({ vencidos: true })), true);
+  assert.equal(filtrarDocumentos(DOCUMENTOS, f({ vencidos: true }), HOY, 'vencidos').length, DOCUMENTOS.length);
+});
+
+test('una anulada no está vencida', () => {
+  assert.equal(estaVencido({ vence: '2026-11-01', estado: 'anulado' }, HOY), false);
+});
+
+test('el orden arranca en el sentido útil, se invierte y se quita', () => {
+  assert.deepEqual(siguienteOrden(null, 'vence'), { campo: 'vence', dir: 'asc' });
+  assert.deepEqual(siguienteOrden({ campo: 'vence', dir: 'asc' }, 'vence'), { campo: 'vence', dir: 'desc' });
+  assert.equal(siguienteOrden({ campo: 'vence', dir: 'desc' }, 'vence'), null);
+  assert.deepEqual(siguienteOrden(null, 'total'), { campo: 'total', dir: 'desc' });
+  assert.deepEqual(siguienteOrden({ campo: 'total', dir: 'desc' }, 'vence'), { campo: 'vence', dir: 'asc' });
+});
+
+test('ordena por vencimiento y por total sin mutar la lista', () => {
+  const copia = [...DOCUMENTOS];
+  const porVence = ordenarDocumentos(DOCUMENTOS, { campo: 'vence', dir: 'asc' });
+  assert.ok(porVence.every((d, i) => i === 0 || porVence[i - 1].vence <= d.vence));
+  const porTotal = ordenarDocumentos(DOCUMENTOS, { campo: 'total', dir: 'desc' });
+  const total = (d) => calcularTotales(d.items).total;
+  assert.ok(porTotal.length === DOCUMENTOS.length && porTotal.every((d, i) => i === 0 || total(porTotal[i - 1]) >= total(d)));
+  assert.deepEqual(DOCUMENTOS, copia);
+  assert.equal(ordenarDocumentos(DOCUMENTOS, null), DOCUMENTOS);
 });

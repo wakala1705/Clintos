@@ -150,6 +150,25 @@ export function validarFormulario(f) {
   return errores;
 }
 
+/**
+ * Clave que identifica un documento del proveedor: tercero + N° de documento (sin espacios
+ * alrededor, el número sin distinguir mayúsculas). La misma regla usa Importar.
+ */
+export const claveDocumento = (idTercero, noDocumento) => (
+  `${String(idTercero ?? '').trim()}|${String(noDocumento ?? '').trim().toUpperCase()}`
+);
+
+/**
+ * Número del documento del catálogo que ya tiene el mismo tercero y N° de documento que el
+ * formulario, o null. `numeroPropio`: el documento que se edita (no choca consigo mismo).
+ */
+export function documentoDuplicado(f, documentos, numeroPropio = null) {
+  if (!String(f.idTercero).trim() || !String(f.noDocumento).trim()) return null;
+  const clave = claveDocumento(f.idTercero, f.noDocumento);
+  const otro = documentos.find((d) => d.numero !== numeroPropio && claveDocumento(d.idTercero, d.noDocumento) === clave);
+  return otro ? otro.numero : null;
+}
+
 /** Siguiente número consecutivo (10 dígitos) a partir de los documentos existentes. */
 export function siguienteNumero(docs) {
   const max = docs.reduce((m, d) => Math.max(m, Number(d.numero) || 0), 0);

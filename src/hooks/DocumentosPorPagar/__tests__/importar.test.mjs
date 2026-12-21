@@ -183,9 +183,9 @@ test('documento sin ítems, ítem sin documento y documento repetido', () => {
     [detalle({ noDocumento: 'A-2' }), detalle({ noDocumento: 'B-9' })],
   );
   const porDoc = Object.fromEntries(r.documentos.map((d) => [d.noDocumento, d]));
-  assert.deepEqual(porDoc['A-1'].errores, ['Encabezado, fila 2: el documento no tiene ítems en la hoja Detalle.']);
-  assert.deepEqual(porDoc['A-2'].errores, ['Encabezado, fila 4: el documento A-2 de este tercero ya está en la fila 3.']);
-  assert.deepEqual(porDoc['B-9'].errores, ['Detalle, fila 3: no hay un documento con Id tercero 900123456 y N° documento B-9 en la hoja Encabezado.']);
+  assert.deepEqual(porDoc['A-1'].errores, ['Encabezado, fila 2: la factura no tiene ítems en la hoja Detalle.']);
+  assert.deepEqual(porDoc['A-2'].errores, ['Encabezado, fila 4: la factura A-2 de este tercero ya está en la fila 3.']);
+  assert.deepEqual(porDoc['B-9'].errores, ['Detalle, fila 3: no hay una factura con Id tercero 900123456 y N° documento B-9 en la hoja Encabezado.']);
   assert.ok(r.documentos.every((d) => d.estado === 'error'));
 });
 
@@ -195,7 +195,7 @@ test('hojas o columnas faltantes, o sin documentos', () => {
   const sinCuenta = libro([], []);
   sinCuenta[0].filas[0] = sinCuenta[0].filas[0].filter((h) => h !== 'Cuenta');
   assert.match(analizarImportacion(sinCuenta, DOCUMENTOS).error, /Faltan columnas en la hoja "Encabezado": Cuenta\./);
-  assert.equal(analizar([['', '']], []).error, 'La hoja "Encabezado" no tiene documentos.');
+  assert.equal(analizar([['', '']], []).error, 'La hoja "Encabezado" no tiene facturas.');
 });
 
 test('construirImportados: solo los nuevos, como borradores con el encabezado completo', () => {

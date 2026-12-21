@@ -27,3 +27,18 @@
   background:var(--amber-bg);color:var(--amber-fg);font-size:var(--fs-sm);line-height:1.4;
 }
 .cdm-nota .icon{width:16px;height:16px;flex-shrink:0;margin-top:1px;}
+
+/* Lote: cada factura que se contabiliza (número, tercero, total), con scroll propio. */
+.cdm-lista-titulo{margin:0 0 6px;font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--ink-700);}
+.cdm-lista{
+  list-style:none;margin:0;padding:0;max-height:180px;overflow-y:auto;
+  border:1px solid var(--border);border-radius:var(--radius);
+}
+.cdm-lista li{
+  display:flex;align-items:baseline;gap:12px;padding:8px 12px;
+  font-size:var(--fs-base);color:var(--ink-700);border-bottom:1px solid var(--border);
+}
+.cdm-lista li:last-child{border-bottom:none;}
+.cdm-lista-num{font-weight:var(--fw-medium);color:var(--ink-900);flex-shrink:0;font-variant-numeric:tabular-nums;}
+.cdm-lista-tercero{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cdm-lista-total{flex-shrink:0;font-variant-numeric:tabular-nums;color:var(--ink-900);}

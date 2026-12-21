@@ -17,3 +17,12 @@
 }
 
 .dpp-detalle-panel{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;}
+
+/* Factura anulada: franja roja con fecha y motivo, antes de la banda de datos. */
+.dpp-detalle-anulada{
+  display:flex;align-items:flex-start;gap:8px;padding:10px 16px;flex-shrink:0;
+  background:var(--red-bg);color:var(--red);font-size:var(--fs-base);line-height:1.4;
+  border-bottom:1px solid var(--border);
+}
+.dpp-detalle-anulada .icon{width:16px;height:16px;flex-shrink:0;margin-top:2px;}
+.dpp-detalle-anulada strong{font-weight:var(--fw-semibold);}

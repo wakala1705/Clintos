@@ -12,7 +12,7 @@ export default function PagosTable({ variante, filas }) {
     return (
       <div className="dpp-empty" role="status">
         <LuInbox className="icon" aria-hidden="true" />
-        <p>{esComprobante ? 'Este documento no tiene comprobantes de egreso.' : 'Este documento no tiene egresos de caja menor.'}</p>
+        <p>{esComprobante ? 'Esta factura no tiene comprobantes de egreso.' : 'Esta factura no tiene egresos de caja menor.'}</p>
       </div>
     );
   }

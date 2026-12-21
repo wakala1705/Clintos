@@ -16,3 +16,5 @@
   margin:0 16px 16px;border:1px solid var(--border);border-radius:0 0 var(--radius) var(--radius);overflow:hidden;
 }
 
+/* Acción destructiva (Eliminar borrador / Anular) a la izquierda del pie, lejos de las que avanzan. */
+.modal-footer .dpp-footer-izq{margin-right:auto;}

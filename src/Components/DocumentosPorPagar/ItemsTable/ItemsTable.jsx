@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { LuInbox, LuPencil, LuTrash2 } from 'react-icons/lu';
+import { LuInbox, LuPanelRightClose, LuPanelRightOpen, LuPencil, LuTrash2 } from 'react-icons/lu';
 import './ItemsTable.css';
 import { calcularItem } from '@/hooks/DocumentosPorPagar/calculos';
 import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
@@ -21,14 +21,14 @@ function SinItems() {
   return (
     <div className="dpp-empty" role="status">
       <LuInbox className="icon" aria-hidden="true" />
-      <p>Este documento no tiene detalles asociados</p>
+      <p>Esta factura todavía no tiene ítems.</p>
     </div>
   );
 }
 
 // Ítems del documento seleccionado (solo lectura), en dos presentaciones:
-// - sin `conPanel` (modo Dividida, donde hay poco alto): una sola tabla ancha con
-//   todos los valores de cada ítem en una fila (scroll lateral si hace falta).
+// - sin `conPanel` (modo Dividida, donde hay poco alto): una sola tabla con los montos
+//   de cada ítem en una fila (retenciones sumadas en una columna).
 // - con `conPanel` (modal de detalle): tabla compacta + panel "Ítem seleccionado".
 // `onEditar(item)` / `onEliminar(item)` (solo borradores, solo con panel): agregan la
 // columna "Acciones" con un botón de cada uno por fila.
@@ -39,6 +39,16 @@ export default function ItemsTable({ items, conPanel = false, onEditar, onElimin
     : <ItemsTablaAncha items={items} />;
 }
 
+// Retenciones del ítem en una sola columna (la sobretasa resta igual que ellas); el desglose
+// va en el title de la celda. Los datos contables (compañía, centro de costo, egreso contable,
+// naturaleza, diferido, autorretenedor) quedan en el modal de detalle, panel "Ítem seleccionado".
+const retencionesDe = (c) => c.retefuente + c.retecree + c.reteica + c.reteiva + c.sobretasa;
+const desgloseRetenciones = (c) => [
+  `Retefuente ${formatMoneda(c.retefuente)}`, `Reteica ${formatMoneda(c.reteica)}`,
+  `Reteiva ${formatMoneda(c.reteiva)}`, `Sobretasa ${formatMoneda(c.sobretasa)}`,
+  c.retecree > 0 && `Retecree ${formatMoneda(c.retecree)}`,
+].filter(Boolean).join(' · ');
+
 function ItemsTablaAncha({ items }) {
   return (
     <div className="dpp-table-wrap">
@@ -47,20 +57,11 @@ function ItemsTablaAncha({ items }) {
           <tr>
             <th>Ítem</th>
             <th>Gasto o servicio</th>
-            <th>Cia</th>
-            <th>Diferido</th>
-            <th>C.Costo</th>
-            <th>Egr. cont.</th>
             <th>Detalle</th>
-            <th className="dpp-num">Naturaleza</th>
             <th className="dpp-num">Valor neto</th>
-            <th className="dpp-num">Valor IVA</th>
+            <th className="dpp-num">IVA</th>
             <th className="dpp-num">Descuento</th>
-            <th className="dpp-num">Retefuente</th>
-            <th className="dpp-num">Reteica</th>
-            <th className="dpp-num">Reteiva</th>
-            <th className="dpp-num">Sobretasa</th>
-            <th>Aut. ret.</th>
+            <th className="dpp-num">Retenciones</th>
             <th className="dpp-num">Total neto</th>
           </tr>
         </thead>
@@ -73,23 +74,14 @@ function ItemsTablaAncha({ items }) {
                 <td>
                   <div className="dpp-cell-2">
                     <span className="dpp-main">{it.gasto}</span>
-                    <span className="dpp-sub">Cód: {it.codGasto}</span>
+                    <span className="dpp-sub">Código: {it.codGasto}</span>
                   </div>
                 </td>
-                <td>{it.cia}</td>
-                <td>{siNo(it.diferido)}</td>
-                <td>{it.cCosto}</td>
-                <td>{it.egrCont}</td>
                 <td><span className="dpp-ellipsis" title={it.detalle}>{it.detalle}</span></td>
-                <td className="dpp-num">{it.naturaleza}</td>
                 <td className="dpp-num">{formatMoneda(c.neto)}</td>
                 <td className="dpp-num">{formatMoneda(c.iva)}</td>
                 <td className="dpp-num">{formatMoneda(c.descuento)}</td>
-                <td className="dpp-num">{formatMoneda(c.retefuente)}</td>
-                <td className="dpp-num">{formatMoneda(c.reteica)}</td>
-                <td className="dpp-num">{formatMoneda(c.reteiva)}</td>
-                <td className="dpp-num">{formatMoneda(c.sobretasa)}</td>
-                <td>{siNo(it.autRet)}</td>
+                <td className="dpp-num" title={desgloseRetenciones(c)}>{formatMoneda(retencionesDe(c))}</td>
                 <td className="dpp-num dpp-strong">{formatMoneda(c.total)}</td>
               </tr>
             );
@@ -108,6 +100,8 @@ function ItemsTablaAncha({ items }) {
 function ItemsConPanel({ items, onEditar, onEliminar }) {
   const conAcciones = Boolean(onEditar || onEliminar);
   const [seleccionadoId, setSeleccionadoId] = useState(null);
+  // El panel arranca contraído (riel angosto) para darle el ancho a la tabla.
+  const [panelAbierto, setPanelAbierto] = useState(false);
 
   const seleccionado = items.find((it) => it.item === seleccionadoId) ?? items[0];
   const c = calcularItem(seleccionado);
@@ -150,7 +144,7 @@ function ItemsConPanel({ items, onEditar, onEliminar }) {
                   <td className="dpp-items-wrap">
                     <div className="dpp-cell-2">
                       <span className="dpp-main">{it.gasto}</span>
-                      <span className="dpp-sub">Cód: {it.codGasto}</span>
+                      <span className="dpp-sub">Código: {it.codGasto}</span>
                     </div>
                   </td>
                   <td className="dpp-items-wrap">{it.detalle}</td>
@@ -179,8 +173,22 @@ function ItemsConPanel({ items, onEditar, onEliminar }) {
         </table>
       </div>
 
-      <aside className="dpp-item-panel" aria-label="Ítem seleccionado">
-        <div className="dpp-item-panel-eyebrow">Ítem seleccionado</div>
+      {panelAbierto ? (
+      <aside id="dpp-item-panel" className="dpp-item-panel" aria-label="Ítem seleccionado">
+        <div className="dpp-item-panel-head">
+          <div className="dpp-item-panel-eyebrow">Ítem seleccionado</div>
+          <button
+            type="button"
+            className="dpp-acc-btn"
+            aria-expanded="true"
+            aria-controls="dpp-item-panel"
+            aria-label="Contraer panel Ítem seleccionado"
+            title="Contraer"
+            onClick={() => setPanelAbierto(false)}
+          >
+            <LuPanelRightClose className="icon" aria-hidden="true" />
+          </button>
+        </div>
         <div className="dpp-item-panel-title">
           Ítem {seleccionado.item} <span className="dpp-sub">{seleccionado.codGasto}</span>
         </div>
@@ -203,14 +211,27 @@ function ItemsConPanel({ items, onEditar, onEliminar }) {
 
         <div className="dpp-item-panel-section">Datos contables</div>
         <dl className="dpp-item-lista dpp-item-lista-2col">
-          <Fila label="Cia" value={seleccionado.cia} />
-          <Fila label="C.Costo" value={seleccionado.cCosto} />
-          <Fila label="Egr. cont." value={seleccionado.egrCont} />
+          <Fila label="Compañía" value={seleccionado.cia} />
+          <Fila label="Centro de costo" value={seleccionado.cCosto} />
+          <Fila label="Egreso contable" value={seleccionado.egrCont} />
           <Fila label="Diferido" value={siNo(seleccionado.diferido)} />
           <Fila label="Naturaleza" value={seleccionado.naturaleza} />
-          <Fila label="Aut. ret." value={siNo(seleccionado.autRet)} />
+          <Fila label="Autorretenedor" value={siNo(seleccionado.autRet)} />
         </dl>
       </aside>
+      ) : (
+        <button
+          type="button"
+          className="dpp-item-panel-rail"
+          aria-expanded="false"
+          aria-label={`Expandir panel Ítem seleccionado (ítem ${seleccionado.item})`}
+          title="Ver desglose del ítem seleccionado"
+          onClick={() => setPanelAbierto(true)}
+        >
+          <LuPanelRightOpen className="icon" aria-hidden="true" />
+          <span className="dpp-item-panel-rail-label">Ítem seleccionado · {seleccionado.item}</span>
+        </button>
+      )}
     </div>
   );
 }

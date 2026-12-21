@@ -11,7 +11,7 @@ function Hoja({ documento: d }) {
   return (
     <section className="dpp-hoja">
       <header className="dpp-hoja-head">
-        <h1>Documento por pagar {d.numero}</h1>
+        <h1>Factura por pagar {d.numero}</h1>
         <span className="dpp-hoja-estado">{ESTADO_LABEL[d.estado]}</span>
       </header>
 

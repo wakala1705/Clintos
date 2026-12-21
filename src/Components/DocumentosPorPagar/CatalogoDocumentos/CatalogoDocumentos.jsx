@@ -17,11 +17,16 @@ import ConfirmarEliminarItemModal from '../ConfirmarEliminarItemModal/ConfirmarE
 import ContabilizarDocumentoModal from '../ContabilizarDocumentoModal/ContabilizarDocumentoModal';
 import ImpresionDocumentosModal from '../ImpresionDocumentosModal/ImpresionDocumentosModal';
 import ImportarDocumentosModal from '../ImportarDocumentosModal/ImportarDocumentosModal';
+import EliminarDocumentoModal from '../EliminarDocumentoModal/EliminarDocumentoModal';
+import AnularDocumentoModal from '../AnularDocumentoModal/AnularDocumentoModal';
+import HojaDocumentos from '../HojaDocumentos/HojaDocumentos';
 import { contabilizarDocumento, esImprimible, soloDigitos } from '@/hooks/DocumentosPorPagar/impresion';
+import { alternar, alternarTodos, fueraDeVista, resumenSeleccion } from '@/hooks/DocumentosPorPagar/seleccion';
+import { anularDocumento } from '@/hooks/DocumentosPorPagar/estados';
 import { quitarItem, reemplazarItem } from '@/hooks/DocumentosPorPagar/itemDocumento';
 import { DOCUMENTOS } from '@/hooks/DocumentosPorPagar/mockCatalogo';
 import {
-  ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, filtrarDocumentos,
+  ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, estaVencido, filtrarDocumentos, ordenarDocumentos, siguienteOrden,
 } from '@/hooks/DocumentosPorPagar/filtros';
 import { hoyISO } from '@/hooks/DocumentosPorPagar/formato';
 import { sincronizarAplicacionesDocumentos } from '@/hooks/DocumentosPorPagar/anticipos';
@@ -34,10 +39,6 @@ import {
 } from '@/hooks/DocumentosPorPagar/vistaPrefs';
 import { COLUMNAS_DEFAULT, COLUMNAS_OPCIONALES, toggleColumna } from '@/hooks/DocumentosPorPagar/columnas';
 
-const ACCION_TOAST = {
-  imprimir: (d) => `Imprimir el documento ${d.numero} (en desarrollo).`,
-  confirmar: (d) => `Confirmar el documento ${d.numero} (en desarrollo).`,
-};
 
 // Contenido de /contabilidad/documentos-por-pagar/catalogo. Dos modos de vista
 // (recordados, como en Facturación): "lista" (la tabla ocupa todo y "Ver detalle"
@@ -57,9 +58,15 @@ export default function CatalogoDocumentos({ seccion }) {
   const [borrador, setBorrador] = useState(null);
   const [borradorBase, setBorradorBase] = useState(null);
   const [confirmarCierre, setConfirmarCierre] = useState(false);
-  // Número del documento pendiente de confirmar su contabilización (cambio de estado
-  // definitivo): desde el modal de detalle o desde el menú de la fila.
-  const [contabilizarNumero, setContabilizarNumero] = useState(null);
+  // Números de los documentos pendientes de confirmar su contabilización (cambio de estado
+  // definitivo): uno desde el modal de detalle o el menú de la fila, varios desde la selección
+  // múltiple (`contabilizarOmitidos`: los marcados que no se pueden contabilizar).
+  const [contabilizarNumeros, setContabilizarNumeros] = useState(null);
+  const [contabilizarOmitidos, setContabilizarOmitidos] = useState(0);
+  // Selección múltiple de la lista (Set de números): se conserva al paginar y filtrar.
+  const [marcados, setMarcados] = useState(() => new Set());
+  // Documentos marcados que se están imprimiendo (null = nada): hoja imprimible + diálogo del sistema.
+  const [imprimiendoSel, setImprimiendoSel] = useState(null);
   // Lista de ítems de los borradores que se modificaron en esta sesión (agregar, editar o
   // eliminar), por número de documento; sin backend, en memoria. Reemplaza la del mock.
   const [itemsPorDoc, setItemsPorDoc] = useState({});
@@ -74,6 +81,13 @@ export default function CatalogoDocumentos({ seccion }) {
   const [importarAbierto, setImportarAbierto] = useState(false);
   // Borradores editados en esta sesión, por número (reemplazan al original).
   const [editados, setEditados] = useState({});
+  // Borradores eliminados en esta sesión (números): salen del catálogo.
+  const [eliminados, setEliminados] = useState(() => new Set());
+  // Factura pendiente de confirmar su eliminación (borrador) o su anulación (contabilizada).
+  const [eliminarDocNumero, setEliminarDocNumero] = useState(null);
+  const [anularNumero, setAnularNumero] = useState(null);
+  // Orden de la lista ({ campo, dir } o null = orden del catálogo), ver siguienteOrden.
+  const [orden, setOrden] = useState(null);
   const [editarNumero, setEditarNumero] = useState(null);
   // Documento con el que se abrió la ventana "Impresión" (null = cerrada) y el último número impreso.
   const [imprimirDoc, setImprimirDoc] = useState(null);
@@ -88,9 +102,10 @@ export default function CatalogoDocumentos({ seccion }) {
 
   const todos = useMemo(
     () => [...creados, ...DOCUMENTOS]
+      .filter((d) => !eliminados.has(d.numero))
       .map((d) => editados[d.numero] ?? d)
       .map((d) => (itemsPorDoc[d.numero] ? { ...d, items: itemsPorDoc[d.numero] } : d)),
-    [creados, editados, itemsPorDoc],
+    [creados, editados, itemsPorDoc, eliminados],
   );
   // Los anticipos que aplica cada documento guardado pasan al almacén compartido como DP: así
   // Anticipos (aplicado/pendiente) y el saldo del tercero en Comprobantes de egreso los ven.
@@ -104,7 +119,11 @@ export default function CatalogoDocumentos({ seccion }) {
   const detalleDoc = borrador;
   const itemDoc = docDe(itemDocNumero);
   const eliminarDoc = docDe(eliminar?.numero);
+  const eliminarDocumento = docDe(eliminarDocNumero);
+  const anularDoc = docDe(anularNumero);
   const borradorSucio = borrador !== null && borrador !== borradorBase;
+  // Un cambio hecho dentro del modal de detalle queda pendiente hasta "Guardar": el aviso lo dice.
+  const pendiente = (numero) => (borrador?.numero === numero ? ' Guarda la factura para conservarlo.' : '');
   // Los ítems de un documento van al borrador (modal abierto en él) o directo a `itemsPorDoc`.
   function setItems(numero, items) {
     if (borrador?.numero === numero) setBorrador({ ...borrador, items });
@@ -120,7 +139,7 @@ export default function CatalogoDocumentos({ seccion }) {
     else setBorrador(null);
   }
   function descartarBorrador() {
-    toast(`Cambios del documento ${borrador.numero} descartados.`);
+    toast(`Cambios de la factura ${borrador.numero} descartados.`);
     setConfirmarCierre(false);
     setBorrador(null);
   }
@@ -130,34 +149,102 @@ export default function CatalogoDocumentos({ seccion }) {
     const { numero, items } = borrador;
     setEditados((m) => ({ ...m, [numero]: borrador }));
     setItemsPorDoc((m) => ({ ...m, [numero]: items }));
-    toast(`Documento ${numero} guardado como borrador.`);
+    toast(`Factura ${numero} guardada como borrador.`);
     setBorradorBase(borrador);
   }
   // Contabilizar pide confirmación primero: el cambio de estado es definitivo.
   function pedirContabilizar(d) {
-    if (!esImprimible(d)) toast('Agrega al menos un detalle para contabilizar.');
-    else setContabilizarNumero(d.numero);
+    if (!esImprimible(d)) toast('Agrega al menos un ítem para contabilizar.');
+    else {
+      setContabilizarOmitidos(0);
+      setContabilizarNumeros([d.numero]);
+    }
   }
-  // Contabiliza el documento con lo que se ve (si es el del modal de detalle, incluye sus
-  // cambios sin guardar): pasa a "contabilizado" y ya no se puede modificar.
-  function contabilizar(d) {
-    const { numero, items } = d;
-    setContabilizarNumero(null);
-    setEditados((m) => ({ ...m, [numero]: contabilizarDocumento(d) }));
-    setItemsPorDoc((m) => ({ ...m, [numero]: items }));
-    toast(`Documento ${numero} contabilizado.`);
-    if (borrador?.numero === numero) setBorrador(null);
+  // Contabiliza los documentos con lo que se ve (si uno es el del modal de detalle, incluye sus
+  // cambios sin guardar): pasan a "contabilizado" y ya no se pueden modificar.
+  function contabilizar(docs) {
+    setContabilizarNumeros(null);
+    setEditados((m) => ({ ...m, ...Object.fromEntries(docs.map((d) => [d.numero, contabilizarDocumento(d)])) }));
+    setItemsPorDoc((m) => ({ ...m, ...Object.fromEntries(docs.map((d) => [d.numero, d.items])) }));
+    toast(docs.length === 1 ? `Factura ${docs[0].numero} contabilizada.` : `Se contabilizaron ${docs.length} facturas.`);
+    if (docs.some((d) => d.numero === borrador?.numero)) setBorrador(null);
+    // Lo contabilizado en lote sale de la selección (ya no admite esa acción).
+    if (docs.length > 1) setMarcados(new Set());
   }
 
-  // Conteos de los chips de estado: respetan el resto de filtros activos.
+  // Eliminar un borrador: sale del catálogo, de la selección y, si estaba abierto, del detalle.
+  function eliminarDocumentoConfirmado(d) {
+    setEliminarDocNumero(null);
+    setEliminados((s) => new Set(s).add(d.numero));
+    setMarcados((m) => {
+      if (!m.has(d.numero)) return m;
+      const n = new Set(m);
+      n.delete(d.numero);
+      return n;
+    });
+    if (borrador?.numero === d.numero) setBorrador(null);
+    toast(`Borrador ${d.numero} eliminado.`);
+  }
+
+  // Anular una contabilizada: queda en el catálogo como anulada, con su motivo. Sus anticipos
+  // vuelven a estar disponibles (sincronizarAplicacionesDocumentos ignora las anuladas).
+  function anularConfirmado(d, motivo) {
+    setAnularNumero(null);
+    const anulada = anularDocumento(d, motivo, hoy);
+    setEditados((m) => ({ ...m, [d.numero]: anulada }));
+    if (borrador?.numero === d.numero) {
+      setBorrador(anulada);
+      setBorradorBase(anulada);
+    }
+    toast(`Factura ${d.numero} anulada.`);
+  }
+
+  // ---------- Selección múltiple ----------
+  const resumen = useMemo(() => resumenSeleccion(todos, marcados), [todos, marcados]);
+  function contabilizarSeleccion() {
+    setContabilizarOmitidos(resumen.cantidad - resumen.contabilizables.length);
+    setContabilizarNumeros(resumen.contabilizables.map((d) => d.numero));
+  }
+  // Imprimir lo marcado (solo contabilizados con ítems): monta la hoja imprimible y abre el
+  // diálogo del sistema. Como "Imprimir" del menú, no cambia el estado de los documentos.
+  // Último callback sin reiniciar el efecto de impresión en cada render (mismo patrón que
+  // ImpresionDocumentosModal).
+  const finSelRef = useRef(null);
+  useEffect(() => {
+    finSelRef.current = () => handleImpreso(imprimiendoSel, false);
+  });
+  useEffect(() => {
+    if (!imprimiendoSel) return undefined;
+    const alTerminar = () => finSelRef.current?.();
+    window.addEventListener('afterprint', alTerminar, { once: true });
+    const timer = window.setTimeout(() => window.print(), 50);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('afterprint', alTerminar);
+    };
+  }, [imprimiendoSel]);
+
+  // Conteos de los chips de estado y de "Vencidas": cada uno respeta el resto de filtros activos.
   const counts = useMemo(() => {
     const base = filtrarDocumentos(todos, filtros, hoy, 'estado');
-    return Object.fromEntries(ESTADO_FILTER_OPTIONS.map((o) => [
-      o.value, o.value === 'todos' ? base.length : base.filter((d) => d.estado === o.value).length,
-    ]));
+    return {
+      ...Object.fromEntries(ESTADO_FILTER_OPTIONS.map((o) => [
+        o.value, o.value === 'todos' ? base.length : base.filter((d) => d.estado === o.value).length,
+      ])),
+      vencidos: filtrarDocumentos(todos, filtros, hoy, 'vencidos').filter((d) => estaVencido(d, hoy)).length,
+    };
   }, [todos, filtros, hoy]);
 
-  const documentos = useMemo(() => filtrarDocumentos(todos, filtros, hoy), [todos, filtros, hoy]);
+  const documentos = useMemo(
+    () => ordenarDocumentos(filtrarDocumentos(todos, filtros, hoy), orden),
+    [todos, filtros, hoy, orden],
+  );
+
+  // Ordenar vuelve a la primera página (como cambiar un filtro).
+  function handleOrdenar(campo) {
+    setOrden((o) => siguienteOrden(o, campo));
+    setPage(1);
+  }
 
   // Cualquier cambio de filtro vuelve a la primera página.
   function handleFiltroChange(patch) {
@@ -170,6 +257,7 @@ export default function CatalogoDocumentos({ seccion }) {
   const visibles = documentos.slice((paginaActual - 1) * pageSize, paginaActual * pageSize);
   // Si el seleccionado ya no está en la página visible, se muestra el primero.
   const seleccionado = visibles.find((d) => d.numero === seleccionadoId) ?? visibles[0] ?? null;
+  const nFueraDeVista = fueraDeVista(marcados, visibles);
 
   // En lista, seleccionar = abrir el detalle en un modal; en dividida, mostrarlo abajo.
   function handleSeleccionar(numero) {
@@ -186,9 +274,9 @@ export default function CatalogoDocumentos({ seccion }) {
   useEffect(() => () => window.clearTimeout(avisoTimer.current), []);
 
   // Guarda el borrador, lo deja primero en la lista y lo selecciona. Como en Anticipos, abre
-  // de inmediato su detalle para agregarle los ítems: en lista, el modal; en dividida ya se
-  // ve abajo al quedar seleccionado. Es asíncrono como lo será con backend: mientras espera,
-  // el formulario muestra "Guardando…"; si falla, el error lo muestra él.
+  // de inmediato el modal de detalle para agregarle los ítems, en los dos modos (el detalle
+  // de abajo, en Dividida, es solo lectura). Es asíncrono como lo será con backend: mientras
+  // espera, el formulario muestra "Guardando…"; si falla, el error lo muestra él.
   async function handleGuardarNuevo(form) {
     const nuevo = await crearDocumento(form, todos);
     setCreados((c) => [nuevo, ...c]);
@@ -196,11 +284,9 @@ export default function CatalogoDocumentos({ seccion }) {
     setPage(1);
     setSeleccionadoId(nuevo.numero);
     setNuevoAbierto(false);
-    if (!dividida) {
-      setBorrador(nuevo);
-      setBorradorBase(nuevo);
-    }
-    toast(`Documento ${nuevo.numero} guardado como borrador. Agrégale sus ítems.`);
+    setBorrador(nuevo);
+    setBorradorBase(nuevo);
+    toast(`Factura ${nuevo.numero} guardada como borrador. Agrégale sus ítems.`);
   }
 
   // Borradores importados desde CSV: quedan primero en la lista, sin filtros.
@@ -210,14 +296,14 @@ export default function CatalogoDocumentos({ seccion }) {
     setPage(1);
     setSeleccionadoId(nuevos[0]?.numero ?? null);
     setImportarAbierto(false);
-    toast(nuevos.length === 1 ? 'Se importó 1 documento como borrador.' : `Se importaron ${nuevos.length} documentos como borrador.`);
+    toast(nuevos.length === 1 ? 'Se importó 1 factura como borrador.' : `Se importaron ${nuevos.length} facturas como borrador.`);
   }
 
   function handleGuardarEdicion(form) {
     if (borrador?.numero === editarDoc.numero) setBorrador(actualizarDocumento(borrador, form));
     else setEditados((m) => ({ ...m, [editarDoc.numero]: actualizarDocumento(editarDoc, form) }));
     setEditarNumero(null);
-    toast(`Documento ${editarDoc.numero} actualizado.`);
+    toast(`Factura ${editarDoc.numero} actualizada.${pendiente(editarDoc.numero)}`);
   }
 
   function cerrarItemModal() {
@@ -230,13 +316,13 @@ export default function CatalogoDocumentos({ seccion }) {
     const editando = Boolean(itemEditando);
     setItems(itemDocNumero, editando ? reemplazarItem(itemDoc.items, item) : [...itemDoc.items, item]);
     cerrarItemModal();
-    toast(`Ítem ${item.item} ${editando ? 'actualizado en' : 'agregado al'} documento ${itemDocNumero}.`);
+    toast(`Ítem ${item.item} ${editando ? 'actualizado en' : 'agregado a'} la factura ${itemDocNumero}.${pendiente(itemDocNumero)}`);
   }
 
   function handleEliminarItem(documento, item) {
     setItems(documento.numero, quitarItem(documento.items, item.item));
     setEliminar(null);
-    toast(`Ítem ${item.item} eliminado del documento ${documento.numero}.`);
+    toast(`Ítem ${item.item} eliminado de la factura ${documento.numero}.${pendiente(documento.numero)}`);
   }
 
   // Se cerró el diálogo de impresión del sistema: se recuerda el último número. Imprimir no
@@ -244,7 +330,8 @@ export default function CatalogoDocumentos({ seccion }) {
   function handleImpreso(hojas, porEmail) {
     setUltimoImpreso(soloDigitos(hojas[hojas.length - 1].numero));
     setImprimirDoc(null);
-    toast(`${hojas.length === 1 ? `Documento ${hojas[0].numero} enviado` : `${hojas.length} documentos enviados`} a impresión.${porEmail ? ' El envío por email está en desarrollo.' : ''}`);
+    setImprimiendoSel(null);
+    toast(`${hojas.length === 1 ? `Factura ${hojas[0].numero} enviada` : `${hojas.length} facturas enviadas`} a impresión.${porEmail ? ' El envío por email está en desarrollo.' : ''}`);
   }
 
   // Acciones del modal de detalle que abren otro diálogo; el resto son avisos "en desarrollo".
@@ -261,14 +348,16 @@ export default function CatalogoDocumentos({ seccion }) {
       setEliminar({ numero: d.numero, item });
     } else if (accion === 'imprimir') {
       // Abre la ventana "Impresión" (no cambia el estado del documento).
-      if (!esImprimible(d)) toast('Agrega al menos un detalle para imprimir.');
+      if (!esImprimible(d)) toast('Agrega al menos un ítem para imprimir.');
       else setImprimirDoc(d);
     } else if (accion === 'guardar') {
       guardarBorrador();
     } else if (accion === 'contabilizar') {
       pedirContabilizar(d);
-    } else {
-      toast(ACCION_TOAST[accion](d));
+    } else if (accion === 'eliminar') {
+      setEliminarDocNumero(d.numero);
+    } else if (accion === 'anular') {
+      setAnularNumero(d.numero);
     }
   }
 
@@ -280,7 +369,18 @@ export default function CatalogoDocumentos({ seccion }) {
         hoy={hoy}
         columnas={columnas}
         onSeleccionar={handleSeleccionar}
+        onVerDetalle={abrirDetalle}
         onAccion={(accion, d) => handleAccionDetalle(accion, d)}
+        marcados={marcados}
+        onMarcar={(numero) => setMarcados((m) => alternar(m, numero))}
+        onMarcarTodos={() => setMarcados((m) => alternarTodos(m, visibles))}
+        resumen={resumen}
+        fueraDeVista={nFueraDeVista}
+        orden={orden}
+        onOrdenar={handleOrdenar}
+        onContabilizarSeleccion={contabilizarSeleccion}
+        onImprimirSeleccion={() => setImprimiendoSel(resumen.imprimibles)}
+        onQuitarSeleccion={() => setMarcados(new Set())}
       />
 
       <TablePagination
@@ -289,7 +389,7 @@ export default function CatalogoDocumentos({ seccion }) {
         total={documentos.length}
         onChangePage={setPage}
         onChangePageSize={(n) => { setPageSize(n); setPage(1); }}
-        itemLabel="documentos"
+        itemLabel="facturas"
       />
     </>
   );
@@ -306,7 +406,7 @@ export default function CatalogoDocumentos({ seccion }) {
             Importar
           </Button>
           <Button icon={LuPlus} onClick={() => setNuevoAbierto(true)}>
-            Nuevo documento
+            Nueva factura
           </Button>
         </div>
       </div>
@@ -330,7 +430,7 @@ export default function CatalogoDocumentos({ seccion }) {
             ratio={splitRatio}
             onRatioChange={setSplitRatio}
             defaultRatio={SPLIT_RATIO_DEFAULT}
-            label="Redimensionar lista de documentos y detalle"
+            label="Redimensionar lista de facturas y detalle"
             top={lista}
             bottom={<DocumentoDetalle key={seleccionado?.numero ?? 'vacio'} documento={seleccionado} />}
           />
@@ -338,7 +438,7 @@ export default function CatalogoDocumentos({ seccion }) {
       </div>
 
       {nuevoAbierto && (
-        <NuevoDocumentoModal hoy={hoy} onClose={() => setNuevoAbierto(false)} onGuardar={handleGuardarNuevo} onAviso={toast} />
+        <NuevoDocumentoModal hoy={hoy} documentos={todos} onClose={() => setNuevoAbierto(false)} onGuardar={handleGuardarNuevo} onAviso={toast} />
       )}
 
       <DocumentoDetalleModal
@@ -351,7 +451,7 @@ export default function CatalogoDocumentos({ seccion }) {
       {confirmarCierre && (
         <DescartarDocumentoModal
           titulo="¿Descartar los cambios?"
-          descripcion={`El documento ${borrador.numero} tiene cambios sin guardar. Si cierras, se perderán.`}
+          descripcion={`La factura ${borrador.numero} tiene cambios sin guardar. Si cierras, se perderán.`}
           onSeguir={() => setConfirmarCierre(false)}
           onDescartar={descartarBorrador}
         />
@@ -369,6 +469,7 @@ export default function CatalogoDocumentos({ seccion }) {
         <NuevoDocumentoModal
           hoy={hoy}
           documento={editarDoc}
+          documentos={todos}
           onClose={() => setEditarNumero(null)}
           onGuardar={handleGuardarEdicion}
           onAviso={toast}
@@ -403,11 +504,28 @@ export default function CatalogoDocumentos({ seccion }) {
       />
 
       <ContabilizarDocumentoModal
-        documento={docDe(contabilizarNumero)}
-        sucio={borradorSucio && borrador.numero === contabilizarNumero}
+        documentos={contabilizarNumeros?.map(docDe).filter(Boolean) ?? null}
+        sucio={borradorSucio && Boolean(contabilizarNumeros?.includes(borrador.numero))}
+        omitidos={contabilizarOmitidos}
         onConfirm={contabilizar}
-        onClose={() => setContabilizarNumero(null)}
+        onClose={() => setContabilizarNumeros(null)}
       />
+
+      <EliminarDocumentoModal
+        documento={eliminarDocumento}
+        onConfirm={eliminarDocumentoConfirmado}
+        onClose={() => setEliminarDocNumero(null)}
+      />
+
+      {anularDoc && (
+        <AnularDocumentoModal
+          documento={anularDoc}
+          onConfirm={anularConfirmado}
+          onClose={() => setAnularNumero(null)}
+        />
+      )}
+
+      {imprimiendoSel && <HojaDocumentos documentos={imprimiendoSel} />}
 
       <div className={`dpp-toast${aviso ? ' show' : ''}`} role="status" aria-live="polite">
         <span className="dpp-toast-dot" aria-hidden="true"></span>

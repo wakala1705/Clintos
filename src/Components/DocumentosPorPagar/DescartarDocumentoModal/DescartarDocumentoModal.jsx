@@ -7,7 +7,7 @@ import Button from '@/Components/Button/Button';
 
 // Confirmación centrada para cerrar un formulario con cambios sin guardar (mismo patrón
 // que .nc-discard-modal de nueva cita). Escape o clic afuera = seguir editando.
-export default function DescartarDocumentoModal({ onSeguir, onDescartar, titulo = '¿Descartar este documento?', descripcion = 'Perderás la información ingresada en este formulario. Esta acción no se puede deshacer.' }) {
+export default function DescartarDocumentoModal({ onSeguir, onDescartar, titulo = '¿Descartar esta factura?', descripcion = 'Perderás la información ingresada en este formulario. Esta acción no se puede deshacer.' }) {
   useEffect(() => {
     function handleKeyDown(e) {
       if (e.key !== 'Escape') return;

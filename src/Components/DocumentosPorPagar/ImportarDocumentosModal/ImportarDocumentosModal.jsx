@@ -79,7 +79,7 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
         <ModalHeader
           icon={LuUpload}
           tone="primary"
-          title="Importar documentos"
+          title="Importar facturas"
           titleId="imd-title"
           subtitle="Crea borradores desde la plantilla de Excel: encabezado y detalle."
           onClose={onClose}
@@ -118,12 +118,12 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
 
             <div className="imd-ayuda">
               <p>
-                La plantilla tiene dos hojas: <strong>Encabezado</strong>, una fila por documento, y <strong>Detalle</strong>,
-                una fila por ítem. Cada ítem se une a su documento por <strong>Id tercero</strong> y <strong>N° documento</strong>.
-                Los documentos se crean como borrador con sus impuestos calculados; si dejas vacíos los porcentajes de IVA y
+                La plantilla tiene dos hojas: <strong>Encabezado</strong>, una fila por factura, y <strong>Detalle</strong>,
+                una fila por ítem. Cada ítem se une a su factura por <strong>Id tercero</strong> y <strong>N° documento</strong>.
+                Las facturas se crean como borrador con sus impuestos calculados; si dejas vacíos los porcentajes de IVA y
                 retenciones, se usan los del tercero.
               </p>
-              <p>No se importan los documentos que ya existen en el catálogo ni los que tengan errores; antes de confirmar verás cuáles son.</p>
+              <p>No se importan las facturas que ya existen en el catálogo ni las que tengan errores; antes de confirmar verás cuáles son.</p>
               <Button variant="outline" size="sm" icon={LuDownload} onClick={descargarPlantilla}>
                 Descargar plantilla
               </Button>
@@ -186,7 +186,7 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
                       </tr>
                       {d.estado === 'duplicado' && (
                         <tr className="imd-row-detalle">
-                          <td colSpan={7}>Ya está en el catálogo como el documento {d.numeroExistente}: no se importa.</td>
+                          <td colSpan={7}>Ya está en el catálogo como la factura {d.numeroExistente}: no se importa.</td>
                         </tr>
                       )}
                       {d.estado === 'error' && (
@@ -210,7 +210,7 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
         <div className="modal-footer">
           <Button variant="secondary" onClick={onClose}>Cancelar</Button>
           <Button icon={LuUpload} onClick={handleImportar} disabled={nNuevos === 0}>
-            {nNuevos === 1 ? 'Importar 1 documento' : `Importar ${nNuevos} documentos`}
+            {nNuevos === 1 ? 'Importar 1 factura' : `Importar ${nNuevos} facturas`}
           </Button>
         </div>
       </div>

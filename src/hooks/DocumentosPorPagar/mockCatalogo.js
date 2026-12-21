@@ -2,10 +2,11 @@
 // Cada documento trae sus ítems (los impuestos se calculan por porcentaje, ver
 // calculos.js), los comprobantes de egreso que lo pagaron y los egresos de caja menor.
 
-// Solo dos estados: un borrador se edita; con el botón Contabilizar pasa a contabilizado y ya
-// no se modifica. Imprimir no cambia el estado.
-export const ESTADO_LABEL = { borrador: 'Borrador', contabilizado: 'Contabilizado' };
-export const ESTADO_TONE = { borrador: 'neutral', contabilizado: 'success' };
+// Tres estados (ver estados.js): un borrador se edita o se elimina; con el botón Contabilizar
+// pasa a contabilizado y ya no se modifica; una contabilizada sin pagos se puede anular (con
+// motivo). Imprimir no cambia el estado. Etiquetas en femenino: la UI dice "factura".
+export const ESTADO_LABEL = { borrador: 'Borrador', contabilizado: 'Contabilizada', anulado: 'Anulada' };
+export const ESTADO_TONE = { borrador: 'neutral', contabilizado: 'success', anulado: 'danger' };
 export const ESTADOS_EDITABLES = ['borrador'];
 
 const item = (n, cod, gasto, detalle, valorNeto, extra = {}) => ({

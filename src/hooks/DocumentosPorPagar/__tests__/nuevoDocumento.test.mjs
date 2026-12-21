@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DOCUMENTOS } from '../mockCatalogo.js';
 import {
-  aplicarTercero, buscarTercero, construirDocumento, datosCuenta,
+  aplicarTercero, buscarTercero, construirDocumento, datosCuenta, documentoDuplicado,
   formularioInicial, siguienteNumero, validarFormulario,
 } from '../nuevoDocumento.js';
 
@@ -142,4 +142,18 @@ test('selector de terceros: incluye proveedores (con anticipos) y aseguradoras, 
   assert.equal(new Set(ids).size, ids.length);
   // Todo id elegido en la lupa trae sus datos al formulario.
   for (const id of ids) assert.ok(buscarTercero(id), id);
+});
+
+test('documentoDuplicado encuentra el mismo tercero y N° de documento, sin distinguir mayúsculas ni espacios', () => {
+  const docs = [{ numero: '0000000001', idTercero: '1067947228', noDocumento: 'FE-1253' }];
+  const f = { idTercero: ' 1067947228 ', noDocumento: 'fe-1253 ' };
+  assert.equal(documentoDuplicado(f, docs), '0000000001');
+  assert.equal(documentoDuplicado({ ...f, noDocumento: 'FE-1254' }, docs), null);
+  assert.equal(documentoDuplicado({ ...f, idTercero: '900' }, docs), null);
+});
+
+test('documentoDuplicado no choca con el documento que se edita ni con campos vacíos', () => {
+  const docs = [{ numero: '0000000001', idTercero: '1067947228', noDocumento: '1253' }];
+  assert.equal(documentoDuplicado({ idTercero: '1067947228', noDocumento: '1253' }, docs, '0000000001'), null);
+  assert.equal(documentoDuplicado({ idTercero: '1067947228', noDocumento: '' }, docs), null);
 });

@@ -79,7 +79,7 @@ export default function ImpresionDocumentosModal({
 
         <div className="ip-body">
           <p className="ip-info">
-            <strong>Información:</strong> Imprimir no cambia el estado de los documentos. Un borrador impreso se puede seguir modificando hasta que se contabilice.
+            <strong>Información:</strong> Imprimir no cambia el estado de las facturas. Si el rango incluye borradores, se imprimen igual y se pueden seguir modificando hasta contabilizarlos.
           </p>
 
           <div className="ip-impresora">
@@ -93,7 +93,7 @@ export default function ImpresionDocumentosModal({
           </div>
 
           <div className="ip-campos">
-            <label htmlFor="ip-inicial" className="ip-label">No. Inicial</label>
+            <label htmlFor="ip-inicial" className="ip-label">Número inicial</label>
             <div className="ip-campo">
               <input
                 id="ip-inicial"
@@ -108,7 +108,7 @@ export default function ImpresionDocumentosModal({
               {err('inicial') && <p className="ip-error" role="alert">{err('inicial')}</p>}
             </div>
 
-            <label htmlFor="ip-final" className="ip-label">No. Final</label>
+            <label htmlFor="ip-final" className="ip-label">Número final</label>
             <div className="ip-campo">
               <input
                 id="ip-final"
@@ -123,13 +123,13 @@ export default function ImpresionDocumentosModal({
               {(err('final') || err('rango')) && <p className="ip-error" role="alert">{err('final') || err('rango')}</p>}
             </div>
 
-            <span className="ip-label">Ult. Impreso</span>
+            <span className="ip-label">Último impreso</span>
             <span className="ip-valor">{ultimoImpreso || '—'}</span>
           </div>
 
           <label className="ip-check" htmlFor="ip-email">
             <input id="ip-email" type="checkbox" checked={porEmail} disabled={imprimiendo} onChange={(e) => setPorEmail(e.target.checked)} />
-            Enviar por email?
+            ¿Enviar por email?
           </label>
 
           <div

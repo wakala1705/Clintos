@@ -10,6 +10,7 @@ import AreaFuncionalPickerModal from '@/Components/AreaFuncionalPickerModal/Area
 import { AREAS_FUNCIONALES_CATALOGO } from '@/hooks/AreaFuncional/areaFuncional';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import ResumenDatos from '../ResumenDatos/ResumenDatos';
+import DescartarDocumentoModal from '../DescartarDocumentoModal/DescartarDocumentoModal';
 import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import { TERCEROS_SELECTOR } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
 import {
@@ -65,10 +66,19 @@ function InputMoneda({ id, value, onChange, invalid }) {
 // los valores con su Total neto. El padre lo monta solo mientras está abierto;
 // `onGuardar` recibe el ítem ya construido (con su número).
 // `item` (opcional): ítem existente que se edita; sin él, se agrega uno nuevo al final.
+// Cerrar con cambios (X, Cancelar o Escape) pide confirmar antes de descartarlos; el clic
+// fuera del modal no lo cierra (son muchos campos para perderlos por un clic de más).
 export default function ItemDocumentoModal({ documento, item, onClose, onGuardar, onAviso }) {
   const numeroItem = item ? item.item : documento.items.length + 1;
-  const [form, setForm] = useState(() => (item ? formDesdeItem(item, documento) : itemInicial(documento)));
+  const [inicial] = useState(() => (item ? formDesdeItem(item, documento) : itemInicial(documento)));
+  const [form, setForm] = useState(inicial);
   const [intentado, setIntentado] = useState(false);
+  const [saliendo, setSaliendo] = useState(false);
+  const sucio = JSON.stringify(form) !== JSON.stringify(inicial);
+  function pedirCerrar() {
+    if (sucio) setSaliendo(true);
+    else onClose();
+  }
   const [buscandoTercero, setBuscandoTercero] = useState(false);
   // Centro de costo: mismo picker y catálogo que el del nuevo documento (área funcional).
   const [buscandoCCosto, setBuscandoCCosto] = useState(false);
@@ -87,14 +97,15 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
   // Escape cierra solo este modal (capture: que no llegue al modal de detalle que está debajo).
   useEffect(() => {
     function handleKeyDown(e) {
-      if (e.key !== 'Escape' || buscandoTercero) return;
+      if (e.key !== 'Escape' || buscandoTercero || saliendo) return;
       if (document.querySelector('.form-select-dropdown, .cam-overlay, .afp-overlay')) return;
       e.stopPropagation();
-      onClose();
+      if (sucio) setSaliendo(true);
+      else onClose();
     }
     document.addEventListener('keydown', handleKeyDown, true);
     return () => document.removeEventListener('keydown', handleKeyDown, true);
-  }, [buscandoTercero, onClose]);
+  }, [buscandoTercero, saliendo, sucio, onClose]);
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -118,15 +129,15 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
   );
 
   return (
-    <div className="modal-overlay ai-overlay" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="modal-overlay ai-overlay" role="presentation">
       <form className="modal-card ai-modal" role="dialog" aria-modal="true" aria-labelledby="ai-title" noValidate onSubmit={handleSubmit}>
         <ModalHeader
           icon={LuPackagePlus}
           tone="primary"
-          title="Editando detalle"
+          title={item ? 'Editar ítem' : 'Agregar ítem'}
           titleId="ai-title"
-          subtitle={`Documento ${documento.numero} · Ítem ${numeroItem}`}
-          onClose={onClose}
+          subtitle={`Factura ${documento.numero} · Ítem ${numeroItem}`}
+          onClose={pedirCerrar}
           closeLabel="Cerrar sin guardar"
         />
 
@@ -161,11 +172,11 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
               </Campo>
 
               {form.filtrarConcepto && (
-                <Campo id="ai-por-id" label="Por id. gasto" span={4}>
+                <Campo id="ai-por-id" label="Código contiene" span={4}>
                   <input id="ai-por-id" className="ai-input" value={form.porIdGasto} onChange={(e) => set({ porIdGasto: e.target.value })} />
                 </Campo>
               )}
-              <Campo id="ai-gasto" label="Código gasto" span={form.filtrarConcepto ? 8 : 12} requerido error={err('codGasto')}>
+              <Campo id="ai-gasto" label="Código de gasto" span={form.filtrarConcepto ? 8 : 12} requerido error={err('codGasto')}>
                 <FormSelect
                   id="ai-gasto"
                   value={form.codGasto}
@@ -179,7 +190,7 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
               <div className="ai-span-12">
                 <ResumenDatos
                   label="Datos del gasto"
-                  datos={[['Egr. cont.', gasto?.egrCont], ['Cuenta del gasto', gasto?.cuentaGasto], ['Naturaleza', gasto?.naturaleza]]}
+                  datos={[['Egreso contable', gasto?.egrCont], ['Cuenta del gasto', gasto?.cuentaGasto], ['Naturaleza', gasto?.naturaleza]]}
                 />
               </div>
 
@@ -212,7 +223,7 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
               )}
               {form.manejoActivoFijo && (
                 <>
-                  <Campo id="ai-no-activo" label="No. activo" span={3} requerido error={err('noActivo')}>
+                  <Campo id="ai-no-activo" label="N° de activo" span={3} requerido error={err('noActivo')}>
                     <FormSelect
                       id="ai-no-activo"
                       value={form.noActivo}
@@ -222,7 +233,7 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
                       invalid={!!err('noActivo')}
                     />
                   </Campo>
-                  <Campo id="ai-no-adicion" label="No. adición" span={3}>
+                  <Campo id="ai-no-adicion" label="N° de adición" span={3}>
                     <FormSelect id="ai-no-adicion" value={form.noAdicion} onChange={(x) => set({ noAdicion: x })} options={ADICIONES} placeholder="Selecciona" />
                   </Campo>
                 </>
@@ -230,33 +241,39 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
             </section>
 
             <section className="ai-grid" aria-label="Tercero">
-              <Campo id="ai-tercero" label="Id. tercero" span={4} requerido error={err('idTercero')}>
+              <Campo id="ai-tercero" label="Tercero" span={12} requerido error={err('idTercero')}>
+                {/* Un solo campo, como en Nuevo documento: se elige desde el selector y muestra
+                    "Id - Razón social"; guarda las dos partes por separado. */}
                 <div className="ai-input-wrap">
                   <input
                     id="ai-tercero"
-                    className="ai-input"
-                    value={form.idTercero}
-                    inputMode="numeric"
-                    maxLength={15}
+                    className="ai-input ai-input-picker"
+                    value={form.razonSocial ? `${form.idTercero} - ${form.razonSocial}` : form.idTercero}
+                    placeholder="Selecciona un tercero"
+                    readOnly
+                    aria-haspopup="dialog"
                     aria-invalid={!!err('idTercero')}
-                    onChange={(e) => setForm((f) => aplicarTerceroItem(f, e.target.value.replace(/\D/g, '')))}
+                    onClick={() => setBuscandoTercero(true)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setBuscandoTercero(true);
+                      }
+                    }}
                   />
                   {lupa('Buscar tercero', () => setBuscandoTercero(true))}
                 </div>
-              </Campo>
-              <Campo id="ai-razon" label="Razón social" span={8}>
-                <input id="ai-razon" className="ai-input" value={form.razonSocial} readOnly tabIndex={-1} />
               </Campo>
               <div className="ai-span-12">
                 <ResumenDatos
                   label="Datos tributarios del tercero"
                   datos={[
                     ['Contribuyente', form.contribuyente], ['Autorretenedor', form.autorretenedor],
-                    ['Cat. reteica', form.catReteica], ['Cat. reteiva', form.catReteiva], ['Act. económica', form.actEcon],
+                    ['Categoría reteica', form.catReteica], ['Categoría reteiva', form.catReteiva], ['Actividad económica', form.actEcon],
                   ]}
                 />
               </div>
-              <Campo id="ai-importacion" label="Id. importación" span={6}>
+              <Campo id="ai-importacion" label="Importación" span={6}>
                 <FormSelect id="ai-importacion" value={form.idImportacion} onChange={(x) => set({ idImportacion: x })} options={IMPORTACIONES} />
               </Campo>
             </section>
@@ -268,7 +285,7 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
             </Campo>
 
             <div className="ai-impuesto">
-              <label htmlFor="ai-tipo-iva" className="ai-label">I.V.A.</label>
+              <label htmlFor="ai-tipo-iva" className="ai-label">IVA</label>
               <div className="ai-impuesto-fila">
                 <FormSelect id="ai-tipo-iva" value={form.tipoIva} onChange={(x) => set({ tipoIva: x })} options={IVA_OPTIONS} />
                 <output className="ai-valor" aria-label="Valor IVA">{formatMoneda(v.iva)}</output>
@@ -322,8 +339,9 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
               {err('descuento') && <p className="ai-error" id="ai-descuento-error" role="alert">{err('descuento')}</p>}
             </div>
 
+            {/* Sin "Redondeo": era un 1.000 fijo heredado del sistema anterior que no entraba en
+                ningún cálculo (calculos.js redondea a centavos por concepto). */}
             <dl className="ai-lineas">
-              <div><dt>Redondeo</dt><dd>1.000</dd></div>
               <div><dt>Autorretención</dt><dd>{autRet ? 'Sí' : 'No'}</dd></div>
             </dl>
 
@@ -335,8 +353,8 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
         </div>
 
         <div className="modal-footer">
-          <Button variant="secondary" onClick={onClose}>Cancelar</Button>
-          <Button type="submit">Confirmar</Button>
+          <Button variant="secondary" onClick={pedirCerrar}>Cancelar</Button>
+          <Button type="submit">{item ? 'Guardar ítem' : 'Agregar ítem'}</Button>
         </div>
 
         {buscandoTercero && (
@@ -357,6 +375,15 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
           area={centroCosto}
           onClose={() => setBuscandoCCosto(false)}
           onSelect={(a) => set({ cCosto: a.id })}
+        />
+      )}
+
+      {saliendo && (
+        <DescartarDocumentoModal
+          titulo={item ? '¿Descartar los cambios del ítem?' : '¿Descartar este ítem?'}
+          descripcion="Perderás lo que ingresaste en este formulario. Esta acción no se puede deshacer."
+          onSeguir={() => setSaliendo(false)}
+          onDescartar={onClose}
         />
       )}
     </div>

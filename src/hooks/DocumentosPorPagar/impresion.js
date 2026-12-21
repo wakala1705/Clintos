@@ -31,7 +31,7 @@ export function validarRango(documentos, inicial, final) {
   if (!f) e.final = 'Ingresa el número final.';
   if (i && f) {
     if (Number(i) > Number(f)) e.final = 'El número final no puede ser menor que el inicial.';
-    else if (documentosEnRango(documentos, i, f).length === 0) e.rango = 'No hay documentos para imprimir en ese rango.';
+    else if (documentosEnRango(documentos, i, f).length === 0) e.rango = 'No hay facturas para imprimir en ese rango.';
   }
   return e;
 }

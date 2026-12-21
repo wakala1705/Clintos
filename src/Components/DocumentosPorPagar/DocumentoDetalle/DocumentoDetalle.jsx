@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { LuFileSearch } from 'react-icons/lu';
+import { LuBan, LuFileSearch } from 'react-icons/lu';
 import './DocumentoDetalle.css';
 import Badge from '@/Components/Badge/Badge';
 import Tabs from '@/Components/Tabs/Tabs';
@@ -20,7 +20,7 @@ import { formatFecha } from '@/hooks/DocumentosPorPagar/formato';
 // `conDatosDocumento`: agrega a la banda el tipo, número y fecha del documento
 // (el modal los muestra ahí en vez de como subtítulo del encabezado).
 // `bandaAccion`: acción opcional al final de la banda, alineada a la derecha
-// (el modal pone ahí "Editar" y "Agregar detalle" si es borrador).
+// (el modal pone ahí "Editar" y "Agregar ítem" si es borrador).
 export default function DocumentoDetalle({ documento, itemsConPanel = false, conDatosDocumento = false, bandaAccion, onEditarItem, onEliminarItem }) {
   const [tab, setTab] = useState('items');
 
@@ -28,7 +28,7 @@ export default function DocumentoDetalle({ documento, itemsConPanel = false, con
     return (
       <div className="dpp-empty" role="status">
         <LuFileSearch className="icon" aria-hidden="true" />
-        <p>Selecciona un documento para ver su detalle.</p>
+        <p>Selecciona una factura para ver su detalle.</p>
       </div>
     );
   }
@@ -41,6 +41,16 @@ export default function DocumentoDetalle({ documento, itemsConPanel = false, con
 
   return (
     <>
+      {/* Anulada: motivo y fecha arriba de todo, en los dos modos (lista y dividida). */}
+      {documento.anulacion && (
+        <div className="dpp-detalle-anulada" role="note">
+          <LuBan className="icon" aria-hidden="true" />
+          <span>
+            <strong>Anulada el {formatFecha(documento.anulacion.fecha)}.</strong> Motivo: {documento.anulacion.motivo}
+          </span>
+        </div>
+      )}
+
       <div className="dpp-detalle-banda">
         {conDatosDocumento && (
           <div className="dpp-detalle-dato">
@@ -71,7 +81,7 @@ export default function DocumentoDetalle({ documento, itemsConPanel = false, con
         )}
       </div>
 
-      <Tabs tabs={tabs} value={tab} onChange={setTab} ariaLabel="Detalle del documento" />
+      <Tabs tabs={tabs} value={tab} onChange={setTab} ariaLabel="Detalle de la factura" />
 
       <div className="dpp-detalle-panel" role="tabpanel">
         {tab === 'items' && <ItemsTable items={documento.items} conPanel={itemsConPanel} onEditar={onEditarItem} onEliminar={onEliminarItem} />}

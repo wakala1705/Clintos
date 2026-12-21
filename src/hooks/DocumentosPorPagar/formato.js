@@ -28,7 +28,7 @@ export function sumarDias(iso, n) {
 
 /**
  * Vencimiento relativo a hoy, para la línea bajo la fecha de "Vence":
- * "Vence hoy", "Vence mañana", "En 17 días", "Venció ayer", "Vencido hace 4 días".
+ * "Vence hoy", "Vence mañana", "En 17 días", "Venció ayer", "Vencida hace 4 días".
  * '' sin fecha.
  */
 export function venceRelativo(vence, hoy) {
@@ -38,7 +38,7 @@ export function venceRelativo(vence, hoy) {
   if (n === 1) return 'Vence mañana';
   if (n > 1) return `En ${n} días`;
   if (n === -1) return 'Venció ayer';
-  return `Vencido hace ${-n} días`;
+  return `Vencida hace ${-n} días`;
 }
 
 /** Fecha local de hoy como 'YYYY-MM-DD' (se llama una sola vez al montar, no en cada render). */

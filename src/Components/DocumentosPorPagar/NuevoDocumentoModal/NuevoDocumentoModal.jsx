@@ -15,7 +15,7 @@ import DatePicker from '@/Components/DatePicker/DatePicker';
 import FormSelect from '@/Components/FormSelect/FormSelect';
 import {
   CONCEPTO_OPTIONS, CUENTA_OPTIONS, SEDE_FORM_OPTIONS, TERCEROS_SELECTOR, TIPO_DOC_OPTIONS,
-  aplicarTercero, buscarTercero, datosCuenta, formularioDesdeDocumento, formularioInicial, validarFormulario,
+  aplicarTercero, buscarTercero, datosCuenta, documentoDuplicado, formularioDesdeDocumento, formularioInicial, validarFormulario,
 } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
 import { anticiposDeTercero, registrosSinDocumento, totalAplicado } from '@/hooks/DocumentosPorPagar/anticipos';
 import { useRegistrosAnticipos } from '@/hooks/DocumentosPorPagar/useRegistrosAnticipos';
@@ -28,7 +28,7 @@ import ResumenDatos from '../ResumenDatos/ResumenDatos';
 const CAMPOS_PASO1 = ['idSede', 'cCosto', 'fecha', 'concepto', 'inicioDepreciacion', 'cuenta'];
 
 const PASOS = [
-  { value: 'documento', label: 'Documento', sub: 'Sede, centro de costo, concepto y cuenta' },
+  { value: 'documento', label: 'Factura', sub: 'Sede, centro de costo, concepto y cuenta' },
   { value: 'emisor', label: 'Emisor', sub: 'Tercero, soporte y observaciones' },
 ];
 
@@ -59,7 +59,8 @@ function BotonBuscar({ label, onClick, icon: Icon = LuSearch }) {
 // así cada apertura arranca con un formulario limpio. `onGuardar` recibe el formulario
 // ya validado. Con `documento` (un borrador existente) es el mismo formulario en modo
 // edición: precargado y con otros textos; `onGuardar` recibe el formulario para actualizarlo.
-export default function NuevoDocumentoModal({ hoy, documento = null, onClose, onGuardar, onAviso }) {
+// `documentos`: el catálogo, para no repetir tercero + N° de documento (misma regla que Importar).
+export default function NuevoDocumentoModal({ hoy, documento = null, documentos = [], onClose, onGuardar, onAviso }) {
   const edicion = Boolean(documento);
 
   const [inicial] = useState(() => (documento ? formularioDesdeDocumento(documento, hoy) : formularioInicial(hoy)));
@@ -78,7 +79,11 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
   const [viendoAnticipos, setViendoAnticipos] = useState(false);
   const formRef = useRef(null);
 
-  const errores = validarFormulario(form);
+  const duplicado = documentoDuplicado(form, documentos, documento?.numero ?? null);
+  const errores = {
+    ...validarFormulario(form),
+    ...(duplicado && { noDocumento: `Ya existe la factura ${duplicado} con este número para este tercero.` }),
+  };
   const sucio = JSON.stringify(form) !== JSON.stringify(inicial);
   const { tipoCuenta, tipoEntidad } = datosCuenta(form.cuenta);
   const centroCosto = AREAS_FUNCIONALES_CATALOGO.find((a) => a.id === form.cCosto.trim()) ?? null;
@@ -182,15 +187,15 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
       await onGuardar(form);
     } catch {
       // El formulario sigue abierto con los datos intactos para reintentar.
-      setErrorGuardar('No se pudo guardar el documento. Revisa tu conexión e intenta de nuevo.');
+      setErrorGuardar('No se pudo guardar la factura. Revisa tu conexión e intenta de nuevo.');
       setGuardando(false);
     }
   }
 
   const paso1 = (
-      <section className="nd-section" aria-label="Datos del documento">
+      <section className="nd-section" aria-label="Datos de la factura">
         <div className="nd-grid">
-          <Campo id="nd-sede" label="Id. sede" span={6} requerido error={err('idSede')}>
+          <Campo id="nd-sede" label="Sede" span={6} requerido error={err('idSede')}>
             <FormSelect id="nd-sede" value={form.idSede} onChange={(v) => set({ idSede: v })} options={SEDE_FORM_OPTIONS} required />
           </Campo>
 
@@ -258,13 +263,16 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
             />
           </Campo>
 
-          <Campo id="nd-tipo-cuenta" label="Id. tipo cuenta" span={6}>
-            <input id="nd-tipo-cuenta" className="nd-input" value={tipoCuenta} readOnly />
-          </Campo>
-
-          <Campo id="nd-tipo-entidad" label="Id. tipo entidad" span={6}>
-            <input id="nd-tipo-entidad" className="nd-input" value={tipoEntidad} readOnly />
-          </Campo>
+          {/* Vienen de la cuenta y no se editan: franja de resumen (como los datos tributarios
+              del tercero en el paso 2), solo cuando ya hay cuenta elegida. */}
+          {form.cuenta && (
+            <div className="nd-span-12">
+              <ResumenDatos
+                label="Datos de la cuenta"
+                datos={[['Tipo de cuenta', tipoCuenta], ['Tipo de entidad', tipoEntidad]]}
+              />
+            </div>
+          )}
         </div>
       </section>
   );
@@ -305,9 +313,9 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
               datos={[
                 ['Contribuyente', form.contribuyente],
                 ['Autorretenedor', form.autorretenedor],
-                ['Cat. reteica', form.catReteica],
-                ['Cat. reteiva', form.catReteiva],
-                ['Act. económica', [form.actEcon, form.actEconCod].filter(Boolean).join(' · ')],
+                ['Categoría reteica', form.catReteica],
+                ['Categoría reteiva', form.catReteiva],
+                ['Actividad económica', [form.actEcon, form.actEconCod].filter(Boolean).join(' · ')],
               ]}
             />
           </div>
@@ -348,7 +356,7 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
             )}
           </div>
 
-          <Campo id="nd-tipo-doc" label="Tipo documento" requerido error={err('tipoDoc')}>
+          <Campo id="nd-tipo-doc" label="Tipo de documento" requerido error={err('tipoDoc')}>
             <FormSelect
               id="nd-tipo-doc"
               value={form.tipoDoc}
@@ -359,7 +367,7 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
             />
           </Campo>
 
-          <Campo id="nd-numero" label="Número" requerido error={err('noDocumento')}>
+          <Campo id="nd-numero" label="N° de documento" requerido error={err('noDocumento')}>
             <input
               id="nd-numero"
               className="nd-input"
@@ -376,11 +384,11 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
             </label>
           </div>
 
-          <Campo id="nd-fecha-doc" label="Fecha doc." requerido error={err('fechaDoc')}>
+          <Campo id="nd-fecha-doc" label="Fecha del documento" requerido error={err('fechaDoc')}>
             <DatePicker id="nd-fecha-doc" value={form.fechaDoc} onChange={(v) => set({ fechaDoc: v })} required invalid={!!err('fechaDoc')} />
           </Campo>
 
-          <Campo id="nd-vence" label="Fecha vence" requerido error={err('vence')}>
+          <Campo id="nd-vence" label="Fecha de vencimiento" requerido error={err('vence')}>
             <DatePicker
               id="nd-vence"
               value={form.vence}
@@ -416,13 +424,13 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
   return (
     <div className="modal-overlay" role="presentation">
       <div className="modal-card nd-modal" role="dialog" aria-modal="true" aria-labelledby="nd-modal-title">
-        <nav className="nd-rail" aria-label="Pasos del documento">
+        <nav className="nd-rail" aria-label="Pasos de la factura">
           <div className="nd-rail-header">
-            <div className="nd-eyebrow">{edicion ? 'Editar documento' : 'Nuevo documento'}</div>
-            <h3 className="nd-rail-title" id="nd-modal-title">Documento por pagar</h3>
+            <div className="nd-eyebrow">{edicion ? 'Editar factura' : 'Nueva factura'}</div>
+            <h3 className="nd-rail-title" id="nd-modal-title">Factura por pagar</h3>
             <div className="nd-rail-sub">
               <LuFileText className="icon" aria-hidden="true" />
-              <span>{edicion ? `Documento ${documento.numero}` : 'Se guarda como borrador'}</span>
+              <span>{edicion ? `Factura ${documento.numero}` : 'Se guarda como borrador'}</span>
             </div>
           </div>
           <ol className="nd-rail-nav">
@@ -511,7 +519,7 @@ export default function NuevoDocumentoModal({ hoy, documento = null, onClose, on
               setViendoAnticipos(false);
               onAviso?.(lista.length
                 ? `${lista.length === 1 ? 'Se aplicó 1 anticipo' : `Se aplicaron ${lista.length} anticipos`} por ${formatMoneda(totalAplicado(lista))}.`
-                : 'Se quitaron los anticipos del documento.');
+                : 'Se quitaron los anticipos de la factura.');
             }}
             onClose={() => setViendoAnticipos(false)}
             onExportar={() => onAviso?.('Exportar anticipos (próxima iteración).')}

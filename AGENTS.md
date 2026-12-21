@@ -1115,20 +1115,67 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
 `@/Components/DocumentosPorPagar/DocumentosPorPagar` con `slug`; solo
 **Catálogo** (`catalogo`) tiene contenido, las otras 4 son cascarón.
 
-- **Catálogo**: maestro-detalle. Lista de documentos (`DocumentosTable`) con
-  una sola fila de filtros (búsqueda, chips de estado, popover "Filtros"); al
+- **Catálogo**: maestro-detalle. Lista de facturas (`DocumentosTable`) con
+  una sola fila de filtros (búsqueda, chips de estado, chip "Vencidas", popover
+  "Filtros"); al
   seleccionar una fila, el detalle (`DocumentoDetalle`) muestra pestañas
   Ítems / Comprobantes de egreso / Egreso de caja menor y la franja de totales.
-  Solo lectura: el modal Nuevo/Editar es la siguiente iteración (los botones
-  "Nuevo documento"/Editar son placeholders con toast).
+  El detalle de abajo (modo Dividida) es **solo lectura**: los ítems se agregan,
+  editan y eliminan en el modal de detalle (`DocumentoDetalleModal`), que abre el
+  ojo "Ver detalle" en los **dos** modos, y también "Agregar ítem" del menú "⋯" de
+  un borrador. Crear un documento abre ese modal en los dos modos. (Antes, en
+  Dividida no había forma de agregarle ítems a un borrador: no reintroducirlo.)
+- **Cambios del modal de detalle = pendientes hasta "Guardar"**: ítems y encabezado
+  editados ahí van al borrador del modal; el aviso termina en "Guarda la factura
+  para conservarlo." y el encabezado muestra el badge "Cambios sin guardar". Los
+  mismos cambios desde el menú de la fila (sin modal abierto) se guardan al instante.
+- **Modal de ítem** (`ItemDocumentoModal`): título "Agregar ítem"/"Editar ítem";
+  tercero en un solo campo con selector, como en Nuevo documento. Con cambios, X/
+  Cancelar/Escape piden confirmar (`DescartarDocumentoModal`); el clic fuera no cierra.
+- **Sin duplicados**: Nuevo/Editar documento rechazan tercero + N° documento ya
+  existentes (`documentoDuplicado`, con tests). La clave (`claveDocumento`) es la
+  misma que usa Importar.
+- **Selección múltiple** (`seleccion.js`, con tests; mismo patrón que Comprobantes de
+  egreso, cuya lógica de casillas reusa): casillas por fila y de página, Set que se
+  conserva al paginar/filtrar, barra al pie con cantidad, valor total, "Imprimir (n)"
+  (contabilizados con ítems, hoja imprimible directa) y "Contabilizar (n)" (borradores
+  con ítems, con la misma confirmación que uno solo, que avisa cuántos se omiten).
+  Como la selección sobrevive a filtros y páginas, la barra dice cuántas marcadas
+  "no están a la vista" (`fueraDeVista`) y la confirmación de lote lista cada
+  factura (número, tercero, total): no quitar ninguno de los dos avisos.
+- **Búsqueda** (`filtros.js`, con tests): "Buscar por" (Número, N° documento,
+  Tercero = id o razón social, Sede, Concepto) acota la búsqueda a ese campo
+  (`textoDelCampo`). Antes el selector era decorativo y la búsqueda miraba todo.
+- **Vencidas y orden**: chip "Vencidas (n)" en la barra (`filtros.vencidos`, cuenta
+  como filtro activo; una anulada nunca está vencida). Los encabezados Vence y Total
+  ordenan (`ordenarDocumentos`/`siguienteOrden`): Vence arranca por la más próxima,
+  Total por la más grande; 2.º clic invierte, 3.º vuelve al orden del catálogo.
+- **Términos**: la entidad se llama **factura** en toda la pantalla (botón "Nueva
+  factura", toasts, modales, estados en femenino: Contabilizada/Anulada), aunque su
+  tipo sea "Cuenta Cobro". "Documento" queda solo para el soporte del proveedor
+  (campos "Tipo de documento", "N° de documento", "Fecha del documento") y para el
+  grupo del menú "Documentos por pagar", que también tiene nómina y doc. equivalente.
+  Los nombres de código (`DocumentosTable`, `documento`…) no se renombraron.
+  "ítem" para las líneas (no "detalle"). Etiquetas completas, sin abreviaturas del
+  sistema anterior ("Egreso contable", "Autorretenedor", "Categoría reteica",
+  "Número inicial"…); en Agregar ítem se quitó "Redondeo 1.000" (fijo, no calculaba nada).
 - **Cálculo de impuestos por porcentaje** (`calculos.js`, con tests): IVA,
   retefuente, reteica y sobretasa sobre el valor neto; **reteiva sobre el IVA**;
   descuento en pesos; retefuente = 0 si el ítem es autorretenedor; total =
   neto + IVA − descuento − retenciones − sobretasa. Redondeo a centavos por
   concepto. La sobretasa se trata como retención (resta): confirmar con
   contabilidad.
-- **Estados**: borrador, contabilizado, pagado, anulado. Solo `borrador` es editable;
-  `borrador` y `contabilizado` se pueden anular (`mockCatalogo.js`).
+- **Estados** (`estados.js`, con tests): borrador, contabilizado, anulado ("pagado"
+  no es un estado: es la columna Pago, `estadoPago.js`). Solo `borrador` es editable.
+  Salidas: un **borrador se elimina** (`EliminarDocumentoModal`, sale del catálogo y de
+  la selección); una **contabilizada se anula** con motivo obligatorio
+  (`AnularDocumentoModal`, guarda `anulacion: { motivo, fecha }`, queda en la lista
+  atenuada y el detalle muestra la franja con el motivo), **solo si no tiene pagos**
+  (comprobantes de egreso o caja menor: el ítem "Anular (tiene pagos)" sale
+  deshabilitado). Anular libera sus anticipos (`sincronizarAplicacionesDocumentos`
+  ignora las anuladas). En el pie del modal de detalle, Eliminar/Anular van a la
+  izquierda (`.dpp-footer-izq`). Comprobantes de egreso lee `DOCUMENTOS` del mock, no
+  el estado de la sesión: una factura anulada aquí ahí sigue pagable hasta que haya backend.
 - **Exportar**: el botón se quitó del encabezado del Catálogo (a pedido). La
   lógica sigue en `exportar.js` (con tests) por si vuelve: CSV de los documentos
   filtrados, todas las páginas y columnas, UTF-8 con BOM, coma y todo entre comillas.

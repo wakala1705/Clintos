@@ -37,7 +37,7 @@ export default function ConfirmarEliminarItemModal({ documento, item, onConfirm,
           closeLabel="Cancelar"
         />
         <p className="dpp-confirm-msg" id="dpp-confirm-msg">
-          Se eliminará el ítem <strong>{item.item}</strong> del documento <strong>{documento.numero}</strong>. Esta acción no se puede deshacer.
+          Se eliminará el ítem <strong>{item.item}</strong> de la factura <strong>{documento.numero}</strong>. Esta acción no se puede deshacer.
         </p>
         <div className="modal-footer">
           <Button variant="secondary" onClick={onClose} autoFocus>Cancelar</Button>

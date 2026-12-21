@@ -88,7 +88,7 @@ export default function AnticiposProveedorModal({ idTercero, razonSocial, regist
     { key: 'anticipos', label: 'Anticipos', valor: totales.anticipos },
     { key: 'aplicados', label: 'Aplicados', valor: totales.aplicados },
     { key: 'saldo', label: 'Saldo actual', valor: totales.saldo },
-    { key: 'documento', label: 'A aplicar en este documento', valor: totalEnVivo, destacado: true },
+    { key: 'documento', label: 'A aplicar en esta factura', valor: totalEnVivo, destacado: true },
   ];
 
   return (
@@ -216,7 +216,7 @@ export default function AnticiposProveedorModal({ idTercero, razonSocial, regist
             onClick={handleAplicar}
             disabled={filas.length === 0 || (Object.keys(seleccion).length === 0 && aplicados.length === 0)}
           >
-            {Object.keys(seleccion).length === 0 && aplicados.length > 0 ? 'Quitar anticipos' : 'Aplicar al documento'}
+            {Object.keys(seleccion).length === 0 && aplicados.length > 0 ? 'Quitar anticipos' : 'Aplicar a la factura'}
           </Button>
         </div>
       </div>

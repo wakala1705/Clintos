@@ -20,7 +20,7 @@ import {
 } from './itemDocumento.js';
 import {
   CONCEPTO_OPTIONS, CUENTA_OPTIONS, SEDE_FORM_OPTIONS, TIPO_DOC_OPTIONS, aplicarTercero,
-  buscarTercero, construirDocumento, formularioInicial, siguienteNumero,
+  buscarTercero, claveDocumento, construirDocumento, formularioInicial, siguienteNumero,
 } from './nuevoDocumento.js';
 
 export const HOJA_ENCABEZADO = 'Encabezado';
@@ -142,7 +142,8 @@ const codigoDePct = (tipos, n) => Object.keys(tipos).find((k) => Math.abs(tipos[
 const listaPct = (tipos) => [...new Set(Object.values(tipos))].map((p) => `${String(p).replace('.', ',')}%`).join(', ');
 const listaValores = (opciones) => opciones.map((o) => o.value).join(', ');
 
-const claveDoc = (idTercero, noDocumento) => `${aTexto(idTercero)}|${aTexto(noDocumento).toUpperCase()}`;
+// Misma regla que Nuevo documento para reconocer un documento que ya existe.
+const claveDoc = (idTercero, noDocumento) => claveDocumento(aTexto(idTercero), aTexto(noDocumento));
 
 // ---------- Hojas ----------
 
@@ -330,7 +331,7 @@ export function analizarImportacion(hojas, existentes) {
   if (det.error) return { error: det.error, documentos: [] };
 
   const filasEnc = filasDe(enc);
-  if (!filasEnc.length) return { error: `La hoja "${HOJA_ENCABEZADO}" no tiene documentos.`, documentos: [] };
+  if (!filasEnc.length) return { error: `La hoja "${HOJA_ENCABEZADO}" no tiene facturas.`, documentos: [] };
 
   const porClave = new Map();
   for (const f of filasEnc) {
@@ -338,7 +339,7 @@ export function analizarImportacion(hojas, existentes) {
     const clave = claveDoc(form.idTercero, form.noDocumento);
     const previo = porClave.get(clave);
     if (previo) {
-      previo.errores.push(`${HOJA_ENCABEZADO}, fila ${f.nFila}: el documento ${form.noDocumento} de este tercero ya está en la fila ${previo.nFila}.`);
+      previo.errores.push(`${HOJA_ENCABEZADO}, fila ${f.nFila}: la factura ${form.noDocumento} de este tercero ya está en la fila ${previo.nFila}.`);
     } else {
       porClave.set(clave, { clave, nFila: f.nFila, form, errores, items: [] });
     }
@@ -355,7 +356,7 @@ export function analizarImportacion(hojas, existentes) {
         doc = { clave, form: null, idTercero, noDocumento, errores: [], items: [] };
         porClave.set(clave, doc);
       }
-      doc.errores.push(`${HOJA_DETALLE}, fila ${f.nFila}: no hay un documento con Id tercero ${idTercero || '—'} y N° documento ${noDocumento || '—'} en la hoja ${HOJA_ENCABEZADO}.`);
+      doc.errores.push(`${HOJA_DETALLE}, fila ${f.nFila}: no hay una factura con Id tercero ${idTercero || '—'} y N° documento ${noDocumento || '—'} en la hoja ${HOJA_ENCABEZADO}.`);
       continue;
     }
     const { form, errores } = leerItem(f, doc.form);
@@ -365,7 +366,7 @@ export function analizarImportacion(hojas, existentes) {
 
   const existentesPorClave = new Map(existentes.map((d) => [claveDoc(d.idTercero, d.noDocumento), d.numero]));
   const documentos = [...porClave.values()].map((d) => {
-    if (d.form && !d.items.length) d.errores.push(`${HOJA_ENCABEZADO}, fila ${d.nFila}: el documento no tiene ítems en la hoja ${HOJA_DETALLE}.`);
+    if (d.form && !d.items.length) d.errores.push(`${HOJA_ENCABEZADO}, fila ${d.nFila}: la factura no tiene ítems en la hoja ${HOJA_DETALLE}.`);
     const conErrores = d.errores.length > 0;
     const items = conErrores ? [] : d.items.map((form, i) => construirItem(form, i + 1));
     const numeroExistente = existentesPorClave.get(d.clave) ?? null;

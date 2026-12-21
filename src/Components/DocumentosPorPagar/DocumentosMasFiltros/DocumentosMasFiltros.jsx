@@ -78,7 +78,7 @@ export default function DocumentosMasFiltros({
       </button>
 
       {open && (
-        <div className="filter-popover filter-popover-right dpp-more-popover" role="dialog" aria-label="Filtros de documentos">
+        <div className="filter-popover filter-popover-right dpp-more-popover" role="dialog" aria-label="Filtros de facturas">
           <div className="dpp-more-body">
             <div className="fp-section">
               <label htmlFor="dpp-mf-anio" className="fp-section-title">Año</label>
