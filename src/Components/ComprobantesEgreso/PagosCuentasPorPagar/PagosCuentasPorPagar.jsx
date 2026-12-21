@@ -12,6 +12,7 @@ import ComprobanteDetalle from '../ComprobanteDetalle/ComprobanteDetalle';
 import ComprobanteDetalleModal from '../ComprobanteDetalleModal/ComprobanteDetalleModal';
 import NuevoComprobanteModal from '../NuevoComprobanteModal/NuevoComprobanteModal';
 import DetalleDocPagarModal from '../DetalleDocPagarModal/DetalleDocPagarModal';
+import SeleccionarDocumentoPagarModal from '../SeleccionarDocumentoPagarModal/SeleccionarDocumentoPagarModal';
 import ConfirmarDescartarCambiosModal from '../ConfirmarDescartarCambiosModal/ConfirmarDescartarCambiosModal';
 import ConfirmarEliminarDetalleModal from '../ConfirmarEliminarDetalleModal/ConfirmarEliminarDetalleModal';
 import ImpresionComprobantesModal from '../ImpresionComprobantesModal/ImpresionComprobantesModal';
@@ -28,7 +29,7 @@ import { eliminarFilaDetalle } from '@/hooks/ComprobantesEgreso/eliminarDetalle'
 import { contabilizar, soloDigitos } from '@/hooks/ComprobantesEgreso/impresion';
 import { admiteCambios } from '@/hooks/ComprobantesEgreso/estados';
 import {
-  FORMULARIO_VACIO, agregarFilaDocPagar, claveDoc, formularioDesdeFila, reemplazarFilaDocPagar,
+  FORMULARIO_VACIO, agregarDocumentos, agregarFilaDocPagar, claveDoc, formularioDesdeFila, numeroEnGrilla, reemplazarFilaDocPagar,
 } from '@/hooks/ComprobantesEgreso/detalleDocPagar';
 import { hoyISO } from '@/hooks/DocumentosPorPagar/formato';
 import { actualizarComprobante, siguienteNumero } from '@/hooks/ComprobantesEgreso/nuevoComprobante';
@@ -177,7 +178,18 @@ export default function PagosCuentasPorPagar({ seccion }) {
     const nuevo = item ? reemplazarFilaDocPagar(base, item, form) : agregarFilaDocPagar(base, form);
     aplicar(c, () => nuevo);
     setFormDetalle(null);
-    toast(ACCION_TOAST.detalleGuardado(c, item ?? nuevo[form.prefijo === 'LQ' ? 'liquidaciones' : 'docsPorPagar'].length));
+    // El número que se ve en la grilla, no el de su lista (DP y LQ se numeran seguidos).
+    toast(ACCION_TOAST.detalleGuardado(c, numeroEnGrilla(base, form.prefijo, item)));
+  }
+  // Catálogo con selección múltiple ("Agregar documentos"): comprobante al que se agregan | null.
+  const [agregandoDocs, setAgregandoDocs] = useState(null);
+  function agregarDocs(documentos) {
+    const c = agregandoDocs;
+    aplicar(c, (v) => agregarDocumentos(v, documentos));
+    setAgregandoDocs(null);
+    toast(documentos.length === 1
+      ? `Documento ${documentos[0].numero} agregado al comprobante ${c.numero}.`
+      : `${documentos.length} documentos agregados al comprobante ${c.numero}.`);
   }
   // `detalle` = { tab, fila } en las acciones por fila del detalle.
   function handleAccion(accion, c, detalle) {
@@ -185,7 +197,8 @@ export default function PagosCuentasPorPagar({ seccion }) {
     else if (accion === 'contabilizar') setContabilizarNum(c.numero);
     else if (accion === 'editar') setEditando(c);
     else if (accion === 'eliminarDetalle') setEliminar({ comprobante: c, ...detalle });
-    else if (accion === 'nuevoDetalle') setFormDetalle({ comprobante: c, item: null, inicial: FORMULARIO_VACIO });
+    else if (accion === 'agregarDocumentos') setAgregandoDocs(c);
+    else if (accion === 'nuevoDetalle') setFormDetalle({ comprobante: c, item: null, inicial: { ...FORMULARIO_VACIO, prefijo: 'LQ' } });
     else if (accion === 'editarDetalle' && detalle.fila.origen) {
       // Solo las filas DP / LQ tienen formulario; el resto de pestañas aún avisa.
       const { origen, itemOrigen } = detalle.fila;
@@ -266,7 +279,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
     setSeleccionadoId(nuevo.numero);
     setNuevoAbierto(false);
     setBorrador(nuevo);
-    toast(`Comprobante ${nuevo.numero} guardado. Agrégale sus ítems.`);
+    toast(`Comprobante ${nuevo.numero} guardado. Agrégale los documentos a pagar.`);
   }
 
   function handleGuardarEdicion(form) {
@@ -367,6 +380,17 @@ export default function PagosCuentasPorPagar({ seccion }) {
           otrosDocs={clavesUsadas(vigente(formDetalle.comprobante), formDetalle)}
           onGuardar={guardarDetalle}
           onClose={() => setFormDetalle(null)}
+        />
+      )}
+
+      {agregandoDocs && (
+        <SeleccionarDocumentoPagarModal
+          multiple
+          idTercero={agregandoDocs.idTercero}
+          razonSocial={agregandoDocs.razonSocial}
+          excluidos={vigente(agregandoDocs).docsPorPagar.map((f) => f.doc)}
+          onSelect={agregarDocs}
+          onClose={() => setAgregandoDocs(null)}
         />
       )}
 

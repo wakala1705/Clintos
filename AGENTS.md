@@ -1264,9 +1264,19 @@ auditoría heurística (2026-12-21); no revertirlas:
   pagar de una cuenta a sí misma). La principal se propone por defecto; al cambiar el tercero
   se cambia por la principal del nuevo. PAPELERIA Y SUMINISTROS EL SOL no tiene cuentas a
   propósito: muestra el aviso y no admite transferencia. Con backend, reemplazar ese archivo.
-- **Un comprobante paga varios documentos** del mismo tercero (confirmado). Pendiente: un paso
-  "Qué se paga" en el asistente, que liste los documentos pendientes del tercero, para no
-  crear el comprobante vacío y agregarlos después uno por uno.
+- **Un comprobante paga varios documentos** del mismo tercero (confirmado). En el modal de detalle,
+  **"Agregar documentos"** abre el catálogo del tercero con **selección múltiple** (casillas, la
+  marca sobrevive a la búsqueda, el pie suma los saldos) y agrega todos de una vez, cada uno por su
+  saldo (`agregarDocumentos`, con tests); el que no se pague completo se edita después. **"Agregar
+  liquidación"** abre el formulario de ítem con LQ. La lupa del formulario sigue eligiendo uno solo.
+  Antes cada documento costaba 5 pasos: no volver a un solo "Agregar ítem". Pendiente: un paso
+  "Qué se paga" en el asistente con el mismo catálogo.
+- **Saldo del documento = el de Documentos por pagar** (`estadoPago`: total − anticipos aplicados −
+  pagos con otros comprobantes y caja menor). Antes no restaba lo ya pagado: una factura pagada en
+  parte dejaba pagar su total otra vez y "Queda por pagar" salía mal. "Valor pago" no puede pasarlo,
+  el modal de ítem muestra "Pagado en otros comprobantes", y una factura sin saldo no se ofrece.
+- **Número de ítem = el de la grilla** (`numeroEnGrilla`): la grilla numera seguidas liquidaciones y
+  luego documentos; el modal de ítem y el aviso al guardar usan ese número, no el de su lista.
 - **Totales**: cada etiqueta dice qué suma ("Pagado a documentos por pagar", "Ajustes a
   documentos por pagar", "Pagado a liquidaciones"). La pestaña Facturas no entra en ningún
   total, y la fórmula de "Total egreso" (`totales.js`) sigue **pendiente de validar con

@@ -125,7 +125,7 @@ export const DOCUMENTOS = [
   doc('0100075941', '2026-10-28', 'contabilizado', T.distri, 'Factura', 'FE-47001', '2026-11-27', 'Compra de insumos médicos', [
     item(1, '1010201', 'Material médico quirúrgico', 'Suturas y bisturís', 2750000, { ivaPct: 19, retefuentePct: 2.5, reteicaPct: 0.966 }),
   ], {
-    comprobantes: [{ numero: 'CE-004301', noCheque: '88014', idCuenta: '1110050101', elec: false, fecha: '2026-11-20', total: 3170000 }],
+    comprobantes: [{ numero: 'CE-004301', noCheque: '88014', idCuenta: '1110050101', elec: false, fecha: '2026-11-20', total: 1970000 }],
   }),
   doc('0100075942', '2025-12-15', 'contabilizado', T.energia, 'Factura', 'EC-880123', '2026-01-05', 'Servicios Públicos', [
     item(1, '1053502', 'Energía eléctrica', 'Consumo diciembre 2025', 11900000, { reteicaPct: 0.966 }),

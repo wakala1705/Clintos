@@ -4,8 +4,10 @@ import { COMPROBANTES } from '../mockComprobantes.js';
 import { calcularTotales } from '../totales.js';
 import {
   FORMULARIO_VACIO, claveDoc, aNumero, agregarFilaDocPagar, documentosPagables, documentosPagablesDeTercero, buscarDocumento, formularioDesdeDocumento, formularioDesdeFila,
-  reemplazarFilaDocPagar, saldosDe, validarDetalle,
+  reemplazarFilaDocPagar, saldosDe, validarDetalle, saldoDocumento, numeroEnGrilla, agregarDocumentos, sumaSaldos,
 } from '../detalleDocPagar.js';
+import { DOCUMENTOS } from '../../DocumentosPorPagar/mockCatalogo.js';
+import { estadoPago } from '../../DocumentosPorPagar/estadoPago.js';
 
 const c133 = COMPROBANTES.find((c) => c.numero === 'C0100086133');
 const dp = documentosPagables()[0];
@@ -96,4 +98,63 @@ test('documentos pagables de un tercero: solo los suyos, y ninguno sin tercero',
   assert.equal(documentosPagablesDeTercero(` ${id} `).length, suyos.length);
   assert.deepEqual(documentosPagablesDeTercero(''), []);
   assert.deepEqual(documentosPagablesDeTercero('999'), []);
+});
+
+// Una factura pagada en parte con otro comprobante (CE-004470).
+const parcial = DOCUMENTOS.find((d) => d.numero === '0100075939');
+
+test('el saldo descuenta lo ya pagado: es el mismo de Documentos por pagar', () => {
+  const ep = estadoPago(parcial);
+  assert.ok(ep.pagado > 0 && ep.saldo > 0);
+  assert.equal(saldoDocumento(parcial), ep.saldo);
+  const f = formularioDesdeDocumento(parcial);
+  assert.equal(saldosDe(f).saldo, ep.saldo);
+  assert.equal(Number(f.valorPago), ep.saldo);
+  assert.equal(aNumero(f.pagadoAntes), ep.pagado);
+});
+
+test('no deja pagar más que el saldo de una factura pagada en parte', () => {
+  const f = formularioDesdeDocumento(parcial);
+  assert.deepEqual(validarDetalle(f), {});
+  assert.ok(validarDetalle({ ...f, valorPago: String(estadoPago(parcial).total) }).valorPago);
+  assert.ok(validarDetalle({ ...f, valorPago: String(saldoDocumento(parcial) + 1) }).valorPago);
+});
+
+test('una factura sin saldo no se ofrece para pagar', () => {
+  const pagada = { ...parcial, numero: 'X-PAGADA', comprobantes: [{ numero: 'CE-1', total: estadoPago(parcial).total }] };
+  assert.equal(saldoDocumento(pagada), 0);
+  assert.deepEqual(documentosPagables([pagada, parcial]).map((d) => d.numero), [parcial.numero]);
+});
+
+test('editar una fila sin documento en el catálogo usa el saldo que guardó la fila', () => {
+  const lq = c133.liquidaciones[0];
+  const f = formularioDesdeFila(lq, 'liquidaciones');
+  assert.equal(saldosDe(f).saldo, lq.saldo);
+  assert.equal(validarDetalle(f).valorPago, undefined);
+});
+
+test('número en la grilla: liquidaciones primero, después documentos', () => {
+  const c = { liquidaciones: [{}, {}], docsPorPagar: [{}, {}, {}] };
+  assert.equal(numeroEnGrilla(c, 'LQ', 1), 1);
+  assert.equal(numeroEnGrilla(c, 'DP', 1), 3);
+  assert.equal(numeroEnGrilla(c, 'DP'), 6);
+  assert.equal(numeroEnGrilla(c, 'LQ'), 3);
+});
+
+test('agregar varios documentos: cada uno por su saldo, sin repetir y sin mutar', () => {
+  const antes = JSON.stringify(c133);
+  const yaEsta = DOCUMENTOS.find((d) => d.numero === c133.docsPorPagar[0].doc);
+  const nuevos = documentosPagables().filter((d) => !c133.docsPorPagar.some((f) => f.doc === d.numero)).slice(0, 3);
+  const n = agregarDocumentos(c133, [...nuevos, ...(yaEsta ? [yaEsta] : [])]);
+  assert.equal(n.docsPorPagar.length, c133.docsPorPagar.length + nuevos.length);
+  nuevos.forEach((d, i) => {
+    const fila = n.docsPorPagar[c133.docsPorPagar.length + i];
+    assert.equal(fila.doc, d.numero);
+    assert.equal(fila.pago, saldoDocumento(d));
+    assert.equal(fila.item, c133.docsPorPagar.length + i + 1);
+  });
+  assert.equal(calcularTotales(n).cancelado, calcularTotales(c133).cancelado + sumaSaldos(nuevos));
+  assert.equal(JSON.stringify(c133), antes);
+  const contabilizado = { ...c133, estado: 'contabilizado' };
+  assert.equal(agregarDocumentos(contabilizado, nuevos), contabilizado);
 });

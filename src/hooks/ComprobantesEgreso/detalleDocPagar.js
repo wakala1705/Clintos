@@ -4,6 +4,7 @@
 // concepto, fecha y valores. Nunca muta: devuelve comprobantes/formularios nuevos.
 import { DOCUMENTOS } from '../DocumentosPorPagar/mockCatalogo.js';
 import { calcularTotales, redondear } from '../DocumentosPorPagar/calculos.js';
+import { estadoPago } from '../DocumentosPorPagar/estadoPago.js';
 import { admiteCambios } from './estados.js';
 
 export const PREFIJO_DP = 'DP';
@@ -29,9 +30,12 @@ export const aNumero = (v) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-/** Documentos del catálogo que se pueden pagar: solo los contabilizados (borrador no, pagado/anulado no). */
+/**
+ * Documentos del catálogo que se pueden pagar: contabilizados y con saldo (borrador y anulado
+ * no; uno ya pagado del todo, tampoco).
+ */
 export function documentosPagables(documentos = DOCUMENTOS) {
-  return documentos.filter((d) => d.estado === 'contabilizado');
+  return documentos.filter((d) => d.estado === 'contabilizado' && saldoDocumento(d) > 0);
 }
 
 /**
@@ -47,24 +51,26 @@ export function buscarDocumento(numero, documentos = DOCUMENTOS) {
   return documentos.find((d) => d.numero === numero) ?? null;
 }
 
-/** Saldo del documento: total menos lo ya pagado con otros comprobantes de egreso. */
+/**
+ * Saldo del documento: el mismo de Documentos por pagar (estadoPago): total − anticipos
+ * aplicados − lo ya pagado con otros comprobantes de egreso y caja menor.
+ */
 export function saldoDocumento(documento) {
-  const total = calcularTotales(documento.items).total;
-  const pagado = documento.comprobantes.reduce((s, c) => s + c.total, 0);
-  return redondear(Math.max(0, total - pagado));
+  return estadoPago(documento).saldo;
 }
 
 export const FORMULARIO_VACIO = {
   prefijo: 'DP', docNumero: '', idSede: '01',
   idTercero: '', razonSocial: '', tipoDoc: '', noDocumento: '', fechaPago: '', concepto: '', referencia: '',
   totalNeto: '', totalDocumento: '', ctaXPagar: CTA_X_PAGAR_DEFECTO,
-  antProveedores: '0', valorPorAplicar: '0',
+  antProveedores: '0', pagadoAntes: '0', valorPorAplicar: '0',
   valorPago: '', idTipoAjuste: 'NA', valorAjuste: '0', baseAjuste: '0', naturaleza: 1,
 };
 
 /** Formulario con los datos que trae un documento del catálogo (el pago propone el saldo). */
 export function formularioDesdeDocumento(documento, base = FORMULARIO_VACIO) {
   const t = calcularTotales(documento.items);
+  const pago = estadoPago(documento);
   return {
     ...base,
     prefijo: 'DP',
@@ -79,14 +85,20 @@ export function formularioDesdeDocumento(documento, base = FORMULARIO_VACIO) {
     referencia: base.referencia,
     totalNeto: String(t.neto),
     totalDocumento: String(t.total),
-    valorPago: String(saldoDocumento(documento)),
+    antProveedores: String(pago.anticipos),
+    pagadoAntes: String(pago.pagado),
+    valorPorAplicar: '0',
+    valorPago: String(pago.saldo),
   };
 }
 
-/** Saldos derivados (no se escriben): saldo contable = total − anticipos; saldo = contable − por aplicar. */
+/**
+ * Saldos derivados (no se escriben): saldo contable = total − anticipos; saldo = contable −
+ * pagado en otros comprobantes − por aplicar (nunca negativo). Es el tope de "Valor pago".
+ */
 export function saldosDe(form) {
   const saldoContable = redondear(aNumero(form.totalDocumento) - aNumero(form.antProveedores));
-  const saldo = redondear(saldoContable - aNumero(form.valorPorAplicar));
+  const saldo = Math.max(0, redondear(saldoContable - aNumero(form.pagadoAntes) - aNumero(form.valorPorAplicar)));
   return { saldoContable, saldo };
 }
 
@@ -100,7 +112,9 @@ export function formularioDesdeFila(fila, lista = 'docsPorPagar') {
   const documento = lq ? null : buscarDocumento(numero);
   const base = documento
     ? formularioDesdeDocumento(documento)
-    : { ...FORMULARIO_VACIO, prefijo: lq ? 'LQ' : 'DP', razonSocial: fila.tercero, concepto: fila.concepto ?? '' };
+    // Sin documento en el catálogo (LQ, o un DP de ejemplo que no está): el saldo que guardó la
+    // fila hace de total, si no el saldo sería 0 y la fila no se podría editar.
+    : { ...FORMULARIO_VACIO, prefijo: lq ? 'LQ' : 'DP', razonSocial: fila.tercero, concepto: fila.concepto ?? '', totalDocumento: String(fila.saldo ?? '') };
   return {
     ...base,
     ...(fila.form ?? {}),
@@ -182,4 +196,33 @@ export function reemplazarFilaDocPagar(comprobante, item, form) {
     ...comprobante,
     [lista]: comprobante[lista].map((f) => (f.item === item ? construirFila(form, item) : f)),
   };
+}
+
+/**
+ * Número con el que se ve una fila en la grilla "Liquidaciones / Doc. por pagar", que
+ * numera seguidas las liquidaciones y después los documentos por pagar. `item` = su número
+ * dentro de su lista; null = una fila nueva (va al final de su lista).
+ */
+export function numeroEnGrilla(comprobante, prefijo, item = null) {
+  const nLq = comprobante.liquidaciones.length;
+  if (prefijo === 'LQ') return item ?? nLq + 1;
+  return nLq + (item ?? comprobante.docsPorPagar.length + 1);
+}
+
+/**
+ * Agrega de una vez varios documentos del catálogo, cada uno por su saldo (después se edita
+ * la fila que no se pague completa). Omite los que ya están en el comprobante y los que no
+ * tienen saldo. Contabilizado → igual.
+ */
+export function agregarDocumentos(comprobante, documentos) {
+  if (!admiteCambios(comprobante)) return comprobante;
+  return documentos.reduce((c, d) => {
+    if (saldoDocumento(d) <= 0 || c.docsPorPagar.some((f) => f.doc === d.numero)) return c;
+    return agregarFilaDocPagar(c, formularioDesdeDocumento(d));
+  }, comprobante);
+}
+
+/** Suma de los saldos de varios documentos (pie del catálogo con selección múltiple). */
+export function sumaSaldos(documentos) {
+  return redondear(documentos.reduce((s, d) => s + saldoDocumento(d), 0));
 }

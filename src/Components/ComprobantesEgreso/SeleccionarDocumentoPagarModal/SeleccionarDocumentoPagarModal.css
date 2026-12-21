@@ -41,3 +41,8 @@
 .ds-pie{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:16px 24px;}
 .ds-saldo{display:flex;align-items:center;gap:12px;margin-right:auto;font-size:var(--fs-base);color:var(--ink-700);}
 .ds-saldo strong{min-width:140px;padding:6px 12px;text-align:right;font-size:var(--fs-lg);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums;color:var(--ink-900);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);}
+
+/* Selección múltiple ("Agregar documentos"): columna de casillas y aviso de marcados ocultos. */
+.ds-tabla .ds-check-col{width:40px;text-align:center;}
+.ds-check{width:16px;height:16px;margin:0;vertical-align:middle;accent-color:var(--primary);cursor:pointer;}
+.ds-fuera{color:var(--ink-500);}

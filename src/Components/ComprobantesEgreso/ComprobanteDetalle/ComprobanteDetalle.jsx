@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { LuFileSearch, LuPencil, LuPlus } from 'react-icons/lu';
+import { LuFilePlus2, LuFileSearch, LuPencil, LuPlus } from 'react-icons/lu';
 import './ComprobanteDetalle.css';
 import Button from '@/Components/Button/Button';
 import Badge from '@/Components/Badge/Badge';
@@ -125,10 +125,11 @@ const COL_PAGOS_TERCEROS = [
 // y apertura de caja,
 // pestañas (liquidaciones + docs por pagar / facturas / detalle de documentos /
 // pagos a terceros), botones "Editar" (si se pasa onEditar; lo usa el modal, como en Documentos por
-// pagar) y "Agregar detalle" en la banda, editar/eliminar por fila y franja de totales. El padre lo monta con
+// pagar), "Agregar liquidación" (formulario) y "Agregar documentos" (catálogo con selección
+// múltiple) en la banda, editar/eliminar por fila y franja de totales. El padre lo monta con
 // `key={comprobante.numero}` para que la pestaña vuelva a la primera al cambiar.
 export default function ComprobanteDetalle({
-  comprobante, onEditar, onNuevoDetalle, onEditarDetalle, onEliminarDetalle,
+  comprobante, onEditar, onNuevoDetalle, onAgregarDocumentos, onEditarDetalle, onEliminarDetalle,
 }) {
   const [tab, setTab] = useState('liquidaciones');
 
@@ -183,7 +184,7 @@ export default function ComprobanteDetalle({
           </div>
         )}
         {/* Como en Documentos por pagar: un comprobante contabilizado no muestra estas acciones. */}
-        {!sinCambios && (onEditar || onNuevoDetalle) && (
+        {!sinCambios && (onEditar || onNuevoDetalle || onAgregarDocumentos) && (
           <div className="ce-detalle-banda-accion">
             {onEditar && (
               <Button
@@ -197,11 +198,22 @@ export default function ComprobanteDetalle({
             )}
             {onNuevoDetalle && (
               <Button
+                variant="secondary-accent"
                 size="sm"
                 icon={LuPlus}
                 onClick={() => onNuevoDetalle(comprobante)}
               >
-                Agregar ítem
+                Agregar liquidación
+              </Button>
+            )}
+            {/* Varios documentos del tercero de una vez, cada uno por su saldo. */}
+            {onAgregarDocumentos && (
+              <Button
+                size="sm"
+                icon={LuFilePlus2}
+                onClick={() => onAgregarDocumentos(comprobante)}
+              >
+                Agregar documentos
               </Button>
             )}
           </div>

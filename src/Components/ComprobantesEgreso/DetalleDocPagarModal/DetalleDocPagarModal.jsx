@@ -13,7 +13,7 @@ import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import DescartarDocumentoModal from '@/Components/DocumentosPorPagar/DescartarDocumentoModal/DescartarDocumentoModal';
 import SeleccionarDocumentoPagarModal from '../SeleccionarDocumentoPagarModal/SeleccionarDocumentoPagarModal';
 import {
-  FORMULARIO_VACIO, PREFIJO_OPTIONS, TIPO_AJUSTE_OPTIONS, aNumero, formularioDesdeDocumento, saldosDe, validarDetalle,
+  FORMULARIO_VACIO, PREFIJO_OPTIONS, TIPO_AJUSTE_OPTIONS, aNumero, formularioDesdeDocumento, numeroEnGrilla, saldosDe, validarDetalle,
 } from '@/hooks/ComprobantesEgreso/detalleDocPagar';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 
@@ -52,8 +52,9 @@ function InputMoneda({ id, value, onChange, invalid, fuerte = false }) {
 // `inicial` = formulario de partida; `item` null = nuevo. `otrosDocs` = DP ya usados por otras
 // filas. El padre lo monta con `key` distinto por apertura. El ⚡ del tipo de ajuste aún no hace nada.
 export default function DetalleDocPagarModal({ comprobante, item, inicial, otrosDocs, onGuardar, onClose }) {
-  const numeroItem = item ?? comprobante.docsPorPagar.length + 1;
   const [form, setForm] = useState(inicial);
+  // El mismo número que muestra la grilla (liquidaciones y documentos numerados seguidos).
+  const numeroItem = numeroEnGrilla(comprobante, form.prefijo, item);
   const [intentado, setIntentado] = useState(false);
   const [buscando, setBuscando] = useState(false);
   const [saliendo, setSaliendo] = useState(false);
@@ -232,6 +233,7 @@ export default function DetalleDocPagarModal({ comprobante, item, inicial, otros
                   <div><dt>Total documento</dt><dd>{monto(form.totalDocumento)}</dd></div>
                   <div><dt>Anticipos al proveedor</dt><dd>{menos(form.antProveedores)}</dd></div>
                   <div className="dpd-calc-sub"><dt>Saldo contable</dt><dd>{monto(saldoContable)}</dd></div>
+                  <div><dt>Pagado en otros comprobantes</dt><dd>{menos(form.pagadoAntes)}</dd></div>
                   <div><dt>Valor por aplicar</dt><dd>{menos(form.valorPorAplicar)}</dd></div>
                   <div className="dpd-calc-sub dpd-calc-saldo"><dt>Saldo</dt><dd>{monto(saldo)}</dd></div>
                 </dl>
