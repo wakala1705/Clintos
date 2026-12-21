@@ -23,13 +23,15 @@ import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import AnticiposProveedorModal from '../AnticiposProveedorModal/AnticiposProveedorModal';
 import ResumenDatos from '../ResumenDatos/ResumenDatos';
 
-// Campos del paso 1; el resto de los obligatorios son del paso 2 (Observaciones, también
-// del paso 2, no exige nada).
-const CAMPOS_PASO1 = ['idSede', 'cCosto', 'fecha', 'concepto', 'inicioDepreciacion', 'cuenta'];
+// Campos del paso 1 (la factura que se tiene en la mano: quién la emite, su número y fechas);
+// el resto de los obligatorios son del paso 2 (Observaciones, también del paso 2, no exige
+// nada). Va primero el proveedor para que el duplicado (tercero + N° de documento) se detecte
+// antes de llenar la contabilización (antes era al revés y el aviso salía al final).
+const CAMPOS_PASO1 = ['idTercero', 'tipoDoc', 'noDocumento', 'fechaDoc', 'vence'];
 
 const PASOS = [
-  { value: 'documento', label: 'Factura', sub: 'Sede, centro de costo, concepto y cuenta' },
-  { value: 'emisor', label: 'Emisor', sub: 'Tercero, soporte y observaciones' },
+  { value: 'proveedor', label: 'Proveedor', sub: 'Tercero, soporte, fechas y anticipos' },
+  { value: 'contable', label: 'Contabilización', sub: 'Sede, centro de costo, concepto y cuenta' },
 ];
 
 // Campo de formulario: etiqueta arriba, control y, si hay, mensaje de error o texto de ayuda.
@@ -54,7 +56,7 @@ function BotonBuscar({ label, onClick, icon: Icon = LuSearch }) {
   );
 }
 
-// Modal "Nuevo documento": wizard de 2 pasos (Documento, Emisor + observaciones) con riel
+// Modal "Nuevo documento": wizard de 2 pasos (Proveedor, Contabilización + observaciones) con riel
 // lateral y stepper, como el de nueva cita. Guarda un borrador sin ítems. El padre lo monta solo mientras está abierto,
 // así cada apertura arranca con un formulario limpio. `onGuardar` recibe el formulario
 // ya validado. Con `documento` (un borrador existente) es el mismo formulario en modo
@@ -65,7 +67,7 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
 
   const [inicial] = useState(() => (documento ? formularioDesdeDocumento(documento, hoy) : formularioInicial(hoy)));
   const [form, setForm] = useState(inicial);
-  const [tab, setTab] = useState('documento');
+  const [tab, setTab] = useState('proveedor');
   const [intentado, setIntentado] = useState(false);
   const [saliendo, setSaliendo] = useState(false);
   // Guardado en curso (onGuardar puede devolver una promesa: la llamada al servidor). Mientras
@@ -117,7 +119,9 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
   const mostrarAviso = intentado && erroresPaso.length > 0;
   // Un paso se desbloquea cuando todos los anteriores están completos.
   const desbloqueado = (i) => i <= paso || PASOS.slice(0, i).every((_, j) => erroresDe(j).length === 0);
-  const err = (k) => (intentado ? errores[k] : undefined);
+  // El duplicado se avisa en cuanto se escribe el número (no espera a "Continuar"): es justo
+  // lo que se quiere saber antes de seguir llenando.
+  const err = (k) => (intentado || (k === 'noDocumento' && duplicado) ? errores[k] : undefined);
 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
@@ -192,8 +196,8 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
     }
   }
 
-  const paso1 = (
-      <section className="nd-section" aria-label="Datos de la factura">
+  const paso2 = (
+      <section className="nd-section" aria-label="Contabilización">
         <div className="nd-grid">
           <Campo id="nd-sede" label="Sede" span={6} requerido error={err('idSede')}>
             <FormSelect id="nd-sede" value={form.idSede} onChange={(v) => set({ idSede: v })} options={SEDE_FORM_OPTIONS} required />
@@ -264,7 +268,7 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
           </Campo>
 
           {/* Vienen de la cuenta y no se editan: franja de resumen (como los datos tributarios
-              del tercero en el paso 2), solo cuando ya hay cuenta elegida. */}
+              del tercero en el paso 1), solo cuando ya hay cuenta elegida. */}
           {form.cuenta && (
             <div className="nd-span-12">
               <ResumenDatos
@@ -273,12 +277,28 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
               />
             </div>
           )}
+
+          <hr className="nd-divider nd-span-12" />
+
+          {/* Opcional: antes era un paso propio; aquí, al final, ahorra un paso. */}
+          <div className="nd-field nd-span-12">
+            <label htmlFor="nd-observaciones" className="nd-label">
+              Observaciones <span className="nd-opcional">(opcional)</span>
+            </label>
+            <textarea
+              id="nd-observaciones"
+              className="nd-input nd-textarea"
+              rows={3}
+              value={form.observaciones}
+              onChange={(e) => set({ observaciones: e.target.value })}
+            />
+          </div>
         </div>
       </section>
   );
 
-  const paso2 = (
-      <section className="nd-section" aria-label="Datos del emisor">
+  const paso1 = (
+      <section className="nd-section" aria-label="Datos del proveedor">
         <div className="nd-grid">
           <Campo id="nd-tercero" label="Tercero" span={12} requerido error={err('idTercero')}>
             {/* Un solo campo, como en Comprobantes de egreso: se elige desde el selector y
@@ -320,41 +340,6 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
             />
           </div>
           )}
-
-          <Campo
-            id="nd-anticipos"
-            label="Anticipos"
-          >
-            <div className="nd-input-wrap">
-              {/* Lo aplicado a este documento; clic/Enter/lupa abre los anticipos del tercero. */}
-              <input
-                id="nd-anticipos"
-                className="nd-input nd-num nd-input-picker"
-                value={formatMoneda(anticiposAplicados)}
-                readOnly
-                aria-haspopup="dialog"
-                aria-describedby={hayDisponible ? 'nd-anticipos-disponible' : undefined}
-                onClick={abrirAnticipos}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    abrirAnticipos();
-                  }
-                }}
-              />
-              <BotonBuscar label="Ver anticipos del tercero" onClick={abrirAnticipos} />
-            </div>
-          </Campo>
-
-          {/* Saldo de anticipos del tercero sin aplicar: en la misma fila del campo y como
-              badge, para que no pase desapercibido. Sin saldo, la celda queda vacía. */}
-          <div className="nd-span-8 nd-anticipos-disponible">
-            {hayDisponible && (
-              <Badge id="nd-anticipos-disponible" tone="success" dot>
-                Anticipo disponible: {formatMoneda(disponibleAnticipos)}
-              </Badge>
-            )}
-          </div>
 
           <Campo id="nd-tipo-doc" label="Tipo de documento" requerido error={err('tipoDoc')}>
             <FormSelect
@@ -399,20 +384,42 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
             />
           </Campo>
 
+          {/* Separa el soporte (arriba) de los anticipos del tercero (abajo). */}
           <hr className="nd-divider nd-span-12" />
 
-          {/* Opcional: antes era un paso propio; aquí, al final, ahorra un paso. */}
-          <div className="nd-field nd-span-12">
-            <label htmlFor="nd-observaciones" className="nd-label">
-              Observaciones <span className="nd-opcional">(opcional)</span>
-            </label>
-            <textarea
-              id="nd-observaciones"
-              className="nd-input nd-textarea"
-              rows={3}
-              value={form.observaciones}
-              onChange={(e) => set({ observaciones: e.target.value })}
-            />
+          <Campo
+            id="nd-anticipos"
+            label="Anticipos"
+          >
+            <div className="nd-input-wrap">
+              {/* Lo aplicado a este documento; clic/Enter/lupa abre los anticipos del tercero. */}
+              <input
+                id="nd-anticipos"
+                className="nd-input nd-num nd-input-picker"
+                value={formatMoneda(anticiposAplicados)}
+                readOnly
+                aria-haspopup="dialog"
+                aria-describedby={hayDisponible ? 'nd-anticipos-disponible' : undefined}
+                onClick={abrirAnticipos}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    abrirAnticipos();
+                  }
+                }}
+              />
+              <BotonBuscar label="Ver anticipos del tercero" onClick={abrirAnticipos} />
+            </div>
+          </Campo>
+
+          {/* Saldo de anticipos del tercero sin aplicar: en la misma fila del campo y como
+              badge, para que no pase desapercibido. Sin saldo, la celda queda vacía. */}
+          <div className="nd-span-8 nd-anticipos-disponible">
+            {hayDisponible && (
+              <Badge id="nd-anticipos-disponible" tone="success" dot>
+                Anticipo disponible: {formatMoneda(disponibleAnticipos)}
+              </Badge>
+            )}
           </div>
 
           {/* Sin "Id. tercero Rtn."/"Razón social" (repetían el emisor: aplicarTercero los
@@ -485,8 +492,8 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
                 </span>
               </div>
             )}
-            {tab === 'documento' && paso1}
-            {tab === 'emisor' && paso2}
+            {tab === 'proveedor' && paso1}
+            {tab === 'contable' && paso2}
           </div>
 
           <div className="nd-footer">

@@ -150,3 +150,10 @@ test('opciones de impuestos: el porcentaje se muestra con coma decimal', async (
   assert.deepEqual(RETEFUENTE_OPTIONS.map((o) => o.label), ['0%', '2,5%', '6%', '11%']);
   assert.deepEqual(RETEICA_OPTIONS.map((o) => o.label), ['0%', '0,966%']);
 });
+
+test('el ítem guarda la sede elegida y al editarlo vuelve a ella', () => {
+  const item = construirItem({ ...valido(), idSede: '01' }, 1);
+  assert.equal(item.idSede, '01');
+  assert.equal(formDesdeItem(item, { sede: '99' }).idSede, '01');
+  assert.equal(formDesdeItem({ ...item, idSede: undefined }, { sede: '01' }).idSede, '01', 'ítems viejos: la de la factura');
+});

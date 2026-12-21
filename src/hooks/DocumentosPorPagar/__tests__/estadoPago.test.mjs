@@ -39,3 +39,19 @@ test('un pago mayor al total cuenta como pagado (saldo 0)', () => {
 test('tolera documentos sin listas de pagos', () => {
   assert.equal(estadoPago({ items: [item(10)] }).tipo, 'sin');
 });
+
+test('los anticipos aplicados descuentan del saldo', () => {
+  const e = estadoPago(doc({ anticipos: [{ numero: 'AN-1', valor: 300 }] }));
+  assert.equal(e.tipo, 'parcial');
+  assert.equal(e.anticipos, 300);
+  assert.equal(e.saldo, 700);
+});
+
+test('anticipos + pagos que cubren el total = pagado', () => {
+  const e = estadoPago(doc({
+    anticipos: [{ numero: 'AN-1', valor: 300 }],
+    comprobantes: [{ numero: 'CE-1', total: 700 }],
+  }));
+  assert.equal(e.tipo, 'pagado');
+  assert.equal(e.saldo, 0);
+});

@@ -271,8 +271,8 @@ export default function DocumentosTable({
                         )}
                         {formatFecha(d.vence)}
                       </span>
-                      {/* Una anulada ya no se paga: sin "Vencida hace…". */}
-                      {d.estado !== 'anulado' && (
+                      {/* Una anulada ya no se paga y una pagada ya no se debe: sin "Vencida hace…". */}
+                      {d.estado !== 'anulado' && pago.tipo !== 'pagado' && (
                         <span className={`dpp-sub${vencido ? ' dpp-vencido-sub' : ''}`}>{venceRelativo(d.vence, hoy)}</span>
                       )}
                     </div>

@@ -21,13 +21,13 @@ export function validarRango(comprobantes, inicial, final) {
   if (!f) e.final = 'Ingresa el número final.';
   if (i && f) {
     if (Number(i) > Number(f)) e.final = 'El número final no puede ser menor que el inicial.';
-    else if (comprobantesEnRango(comprobantes, i, f).length === 0) e.rango = 'No hay comprobantes en ese rango.';
+    else if (comprobantesEnRango(comprobantes, i, f).length === 0) e.rango = 'No hay comprobantes contabilizados en ese rango.';
   }
   return e;
 }
 
 /**
- * Estado del comprobante tras imprimirlo: un activo pasa a "contabilizado"; uno ya
+ * Estado del comprobante tras contabilizarlo: un activo pasa a "contabilizado"; uno ya
  * contabilizado queda igual. No muta: devuelve el mismo objeto si no hay cambio.
  */
 export function contabilizar(comprobante) {

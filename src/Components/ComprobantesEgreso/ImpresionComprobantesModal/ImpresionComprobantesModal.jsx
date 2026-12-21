@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { LuLogOut, LuPrinter } from 'react-icons/lu';
+import { LuPrinter } from 'react-icons/lu';
 import './ImpresionComprobantesModal.css';
 import Button from '@/Components/Button/Button';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
@@ -12,7 +12,9 @@ import { comprobantesEnRango, soloDigitos, validarRango } from '@/hooks/Comproba
 // diálogo de impresión del sistema). Pide el rango de comprobantes (por defecto, el que se
 // abrió) y al pulsar Imprimir llena la barra, monta la hoja imprimible y llama a
 // window.print(). El navegador no deja elegir impresora desde la web: eso se hace en el
-// diálogo del sistema. `onImpreso(comprobantes, porEmail)` se llama al cerrarse ese diálogo.
+// diálogo del sistema. `onImpreso(comprobantes, porEmail)` se llama al cerrarse ese diálogo
+// (imprima o cancele: el navegador no los distingue), así que no debe cambiar el estado.
+// `comprobantes` = los imprimibles (solo contabilizados).
 export default function ImpresionComprobantesModal({
   comprobante, comprobantes, ultimoImpreso, onImpreso, onClose,
 }) {
@@ -27,6 +29,7 @@ export default function ImpresionComprobantesModal({
 
   const errores = validarRango(comprobantes, inicial, final);
   const hayErrores = Object.keys(errores).length > 0;
+  const enRango = hayErrores ? 0 : comprobantesEnRango(comprobantes, inicial, final).length;
 
   // Último callback/valor sin reiniciar el efecto de impresión cada vez que el padre re-renderiza.
   const finRef = useRef(null);
@@ -80,7 +83,8 @@ export default function ImpresionComprobantesModal({
 
         <div className="ip-body">
           <p className="ip-info">
-            <strong>Información:</strong> El formato de la impresión se define en la cuenta monetaria (gd_9).
+            Solo se imprimen comprobantes <strong>contabilizados</strong>. Imprimir no cambia su
+            estado. El formato de la impresión lo define la cuenta monetaria.
           </p>
 
           <div className="ip-impresora">
@@ -94,7 +98,7 @@ export default function ImpresionComprobantesModal({
           </div>
 
           <div className="ip-campos">
-            <label htmlFor="ip-inicial" className="ip-label">No. Inicial</label>
+            <label htmlFor="ip-inicial" className="ip-label">N° inicial</label>
             <div className="ip-campo">
               <input
                 id="ip-inicial"
@@ -109,7 +113,7 @@ export default function ImpresionComprobantesModal({
               {err('inicial') && <p className="ip-error" role="alert">{err('inicial')}</p>}
             </div>
 
-            <label htmlFor="ip-final" className="ip-label">No. Final</label>
+            <label htmlFor="ip-final" className="ip-label">N° final</label>
             <div className="ip-campo">
               <input
                 id="ip-final"
@@ -124,13 +128,20 @@ export default function ImpresionComprobantesModal({
               {(err('final') || err('rango')) && <p className="ip-error" role="alert">{err('final') || err('rango')}</p>}
             </div>
 
-            <span className="ip-label">Ult. Impreso</span>
+            <span className="ip-label">Último impreso</span>
             <span className="ip-valor">{ultimoImpreso || '—'}</span>
           </div>
 
+          {/* Cuántos salen con el rango escrito, en vivo (sin esperar a "Imprimir"). */}
+          {!hayErrores && (
+            <p className="ip-conteo" role="status">
+              Se {enRango === 1 ? 'imprimirá 1 comprobante' : `imprimirán ${enRango} comprobantes`}.
+            </p>
+          )}
+
           <label className="ip-check" htmlFor="ip-email">
             <input id="ip-email" type="checkbox" checked={porEmail} disabled={imprimiendo} onChange={(e) => setPorEmail(e.target.checked)} />
-            Enviar por email?
+            ¿Enviar por email?
           </label>
 
           <div
@@ -146,7 +157,7 @@ export default function ImpresionComprobantesModal({
         </div>
 
         <div className="modal-footer ip-footer">
-          <Button variant="secondary" icon={LuLogOut} disabled={imprimiendo} onClick={onClose}>Salir</Button>
+          <Button variant="secondary" disabled={imprimiendo} onClick={onClose}>Cancelar</Button>
           <Button type="submit" icon={LuPrinter} disabled={imprimiendo}>Imprimir</Button>
         </div>
       </form>

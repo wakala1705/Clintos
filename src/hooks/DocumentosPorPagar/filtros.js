@@ -2,6 +2,7 @@
 // la fecha de "hoy" la pasa quien llama), probada en __tests__/filtros.test.mjs.
 import { ANIOS, C_COSTOS, ESTADO_LABEL, SEDES } from './mockCatalogo.js';
 import { calcularTotales } from './calculos.js';
+import { estadoPago } from './estadoPago.js';
 
 export const FILTROS_INICIALES = {
   query: '',
@@ -27,18 +28,23 @@ export const ESTADO_FILTER_OPTIONS = [
   ...Object.entries(ESTADO_LABEL).map(([value, label]) => ({ value, label })),
 ];
 
-// "Buscar por" del buscador: la búsqueda mira solo el campo elegido (textoDelCampo).
+// "Buscar por" del buscador: la búsqueda mira solo el campo elegido (textoDelCampo). Por
+// defecto, Número (lo más habitual, a pedido); "Todos los campos" va al final de la lista
+// para buscar por proveedor o N° de su factura sin cambiar de campo.
+const CAMPOS_BUSQUEDA = ['numero', 'noDocumento', 'tercero', 'sede', 'concepto'];
 export const CAMPO_BUSQUEDA_OPTIONS = [
   { value: 'numero', label: 'Número' },
   { value: 'noDocumento', label: 'N° documento' },
   { value: 'tercero', label: 'Tercero' },
   { value: 'sede', label: 'Sede' },
   { value: 'concepto', label: 'Concepto' },
+  { value: 'todos', label: 'Todos los campos' },
 ];
 
-/** Texto en el que busca cada campo de "Buscar por" (Tercero: id o razón social). */
+/** Texto en el que busca cada campo de "Buscar por" (Tercero: id o razón social; Todos: todos). */
 export function textoDelCampo(d, campo) {
   switch (campo) {
+    case 'todos': return CAMPOS_BUSQUEDA.map((c) => textoDelCampo(d, c)).join(' ');
     case 'noDocumento': return d.noDocumento ?? '';
     case 'tercero': return `${d.idTercero} ${d.razonSocial}`;
     case 'sede': return d.sede ?? '';
@@ -85,8 +91,9 @@ export function filtrarDocumentos(docs, f, hoy, ignorar) {
 }
 
 /** Solo un documento borrador o contabilizado puede estar vencido. */
+// Una factura ya pagada (anticipos + pagos cubren el total) no está vencida: no se debe nada.
 export function estaVencido(d, hoy) {
-  return d.vence < hoy && (d.estado === 'borrador' || d.estado === 'contabilizado');
+  return d.vence < hoy && (d.estado === 'borrador' || d.estado === 'contabilizado') && estadoPago(d).tipo !== 'pagado';
 }
 
 // ---------- Orden de la lista ----------

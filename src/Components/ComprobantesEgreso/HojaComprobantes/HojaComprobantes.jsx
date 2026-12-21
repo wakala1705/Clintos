@@ -93,9 +93,9 @@ function Hoja({ comprobante: c }) {
       ))}
 
       <dl className="ce-hoja-totales">
-        <div><dt>Total cancelado facturas</dt><dd>{formatMoneda(t.cancelado)}</dd></div>
-        <div><dt>Total ajustes facturas</dt><dd>{formatMoneda(t.ajustes)}</dd></div>
-        <div><dt>Total ingreso facturas</dt><dd>{formatMoneda(t.ingreso)}</dd></div>
+        <div><dt>Pagado a documentos por pagar</dt><dd>{formatMoneda(t.cancelado)}</dd></div>
+        <div><dt>Ajustes a documentos por pagar</dt><dd>{formatMoneda(t.ajustes)}</dd></div>
+        <div><dt>Pagado a liquidaciones</dt><dd>{formatMoneda(t.ingreso)}</dd></div>
         <div className="ce-hoja-total"><dt>Total egreso</dt><dd>{formatMoneda(t.egreso)}</dd></div>
       </dl>
     </section>

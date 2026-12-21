@@ -9,7 +9,7 @@
 //  - Retecree   = valorNeto × retecreePct     (opcional, 0 si no viene)
 //  - Sobretasa  = valorNeto × sobretasaPct
 //  - Descuento  = valor en pesos (no porcentaje)
-//  - Total neto = valorNeto + IVA − descuento − retefuente − retecree − reteica − reteiva − sobretasa
+//  - Total a pagar del ítem ("Total neto" en el sistema anterior) = valorNeto + IVA − descuento − retefuente − retecree − reteica − reteiva − sobretasa
 
 /** @param {number} n */
 export const redondear = (n) => Math.round((n + Number.EPSILON) * 100) / 100;

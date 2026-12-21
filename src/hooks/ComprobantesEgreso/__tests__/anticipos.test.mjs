@@ -75,6 +75,7 @@ const encabezado = () => ({
   ...formularioAnticipo('2026-12-15', '10:00'),
   cCosto: '20', concepto: 'Pago honorarios', ctaDesembolso: '4800030122',
   idTercero: '900123456', razonSocial: 'DISTRIBUIDORA MEDICA DEL CARIBE S.A.S.',
+  dependencia: 'Tesorería', tipoOperacion: 'Efectivo',
 });
 
 // Anticipo recién creado (solo encabezado) y el formulario de un ítem nuevo con su valor.

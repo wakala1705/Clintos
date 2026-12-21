@@ -1129,12 +1129,19 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
   editados ahí van al borrador del modal; el aviso termina en "Guarda la factura
   para conservarlo." y el encabezado muestra el badge "Cambios sin guardar". Los
   mismos cambios desde el menú de la fila (sin modal abierto) se guardan al instante.
+  (Se probó guardar todo al instante y quitar "Guardar"; se revirtió a pedido: el
+  botón guarda la cabecera. No volver a quitarlo.)
 - **Modal de ítem** (`ItemDocumentoModal`): título "Agregar ítem"/"Editar ítem";
   tercero en un solo campo con selector, como en Nuevo documento. Con cambios, X/
   Cancelar/Escape piden confirmar (`DescartarDocumentoModal`); el clic fuera no cierra.
 - **Sin duplicados**: Nuevo/Editar documento rechazan tercero + N° documento ya
   existentes (`documentoDuplicado`, con tests). La clave (`claveDocumento`) es la
   misma que usa Importar.
+- **Orden del wizard Nueva/Editar factura**: paso 1 **Proveedor** (tercero, tipo y
+  N° de documento, fechas del documento y anticipos), paso 2 **Contabilización** (sede,
+  centro de costo, fecha, concepto, cuenta, observaciones). Va primero lo que se lee de
+  la factura en la mano, y el duplicado se avisa en cuanto se escribe el N° (sin esperar
+  a "Continuar"). Antes era al revés y el duplicado salía al final: no reintroducirlo.
 - **Selección múltiple** (`seleccion.js`, con tests; mismo patrón que Comprobantes de
   egreso, cuya lógica de casillas reusa): casillas por fila y de página, Set que se
   conserva al paginar/filtrar, barra al pie con cantidad, valor total, "Imprimir (n)"
@@ -1143,11 +1150,14 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
   Como la selección sobrevive a filtros y páginas, la barra dice cuántas marcadas
   "no están a la vista" (`fueraDeVista`) y la confirmación de lote lista cada
   factura (número, tercero, total): no quitar ninguno de los dos avisos.
-- **Búsqueda** (`filtros.js`, con tests): "Buscar por" (Número, N° documento,
-  Tercero = id o razón social, Sede, Concepto) acota la búsqueda a ese campo
-  (`textoDelCampo`). Antes el selector era decorativo y la búsqueda miraba todo.
+- **Búsqueda** (`filtros.js`, con tests): "Buscar por" arranca en **Número** (lo más
+  habitual, a pedido); las opciones (Número, N° documento, Tercero = id o razón social,
+  Sede, Concepto) acotan la búsqueda a ese campo (`textoDelCampo`), y **Todos los
+  campos** va al final de la lista. (Se probó arrancar en Todos los campos y se volvió a
+  Número a pedido.)
 - **Vencidas y orden**: chip "Vencidas (n)" en la barra (`filtros.vencidos`, cuenta
-  como filtro activo; una anulada nunca está vencida). Los encabezados Vence y Total
+  como filtro activo). Ni una anulada ni una **pagada** (anticipos + pagos cubren el
+  total) están vencidas, y la lista no les muestra "Vencida hace…". Los encabezados Vence y Total
   ordenan (`ordenarDocumentos`/`siguienteOrden`): Vence arranca por la más próxima,
   Total por la más grande; 2.º clic invierte, 3.º vuelve al orden del catálogo.
 - **Términos**: la entidad se llama **factura** en toda la pantalla (botón "Nueva
@@ -1159,6 +1169,14 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
   "ítem" para las líneas (no "detalle"). Etiquetas completas, sin abreviaturas del
   sistema anterior ("Egreso contable", "Autorretenedor", "Categoría reteica",
   "Número inicial"…); en Agregar ítem se quitó "Redondeo 1.000" (fijo, no calculaba nada).
+  El total de un ítem es **"Total a pagar"** (tabla, panel, modal de ítem y hoja
+  imprimible), nunca "Total neto": para contabilidad "neto" es la base sin impuestos.
+- **Saldo** (`estadoPago.js`, con tests): saldo = total − anticipos aplicados − pagos
+  (comprobantes de egreso + caja menor); la columna Pago y "vencida" salen de ahí. La
+  franja de totales del detalle agrega una fila Anticipos aplicados · Pagado · Saldo
+  por pagar (no en anuladas).
+- **Sede del ítem**: `construirItem` la guarda (`idSede`) y se ve en "Datos
+  contables"; los ítems sin ella usan la sede de la factura.
 - **Cálculo de impuestos por porcentaje** (`calculos.js`, con tests): IVA,
   retefuente, reteica y sobretasa sobre el valor neto; **reteiva sobre el IVA**;
   descuento en pesos; retefuente = 0 si el ítem es autorretenedor; total =
@@ -1197,10 +1215,62 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
     generado por `scripts/plantilla-documentos-por-pagar.mjs` desde
     `COLUMNAS_ENCABEZADO`/`COLUMNAS_DETALLE` (`npm i --no-save exceljs` y correrlo).
     Si cambian las columnas, regenerarla: `leerXlsx.test.mjs` falla si no coinciden.
-    La Sede del ítem no está en la plantilla porque `construirItem` no la guarda.
+    La Sede del ítem no está en la plantilla: se importa con la sede de la factura.
 - **Topbar**: `pickers={false}` — Sede/Área funcional son del módulo asistencial.
 - **Datos**: `mockCatalogo.js` (en memoria). "Hoy" se fija una vez al montar
   (`hoyISO`) para "Solo del día" y vencidos; `filtros.js` no usa `Date`.
+
+
+# Contabilidad → Comprobantes de egreso
+
+`/contabilidad/comprobantes-de-egreso/pagos-cuentas-por-pagar` (`PagosCuentasPorPagar`).
+Sigue los mismos criterios que Documentos por pagar. Estas decisiones salieron de una
+auditoría heurística (2026-12-21); no revertirlas:
+
+- **Imprimir no contabiliza.** Antes, imprimir pasaba a contabilizados todos los activos
+  del rango, también al **cancelar** la impresión (`afterprint` no distingue una cosa de la
+  otra) y aunque no tuvieran ítems. Ahora solo se imprimen comprobantes contabilizados, la
+  ventana dice cuántos salen con el rango, y contabilizar es siempre explícito
+  (`ConfirmarContabilizarModal`).
+- **Menú "⋯" de la fila = pie del modal de detalle**: un borrador muestra Editar y
+  Contabilizar ("Contabilizar (sin ítems)", deshabilitado, si está vacío); uno
+  contabilizado, solo Imprimir.
+- **Un solo modelo de guardado**: el detalle de abajo (modo Dividida) es solo lectura. El ojo
+  "Ver detalle" y "Nuevo comprobante" abren el modal de detalle en los **dos** modos. Antes,
+  en Dividida no se podía contabilizar y los ítems se guardaban al instante.
+- **Modal de ítem** (`DetalleDocPagarModal`): "Agregar ítem"/"Editar ítem" + "Guardar",
+  como en Documentos por pagar. El clic fuera no lo cierra, y con cambios X/Cancelar/Escape
+  piden confirmar (`DescartarDocumentoModal`).
+- **Términos**: el estado `activo` se muestra **"Borrador"** (la clave no cambió). Las
+  etiquetas van completas ("Cuenta por pagar", "Anticipos al proveedor", "N° documento por
+  pagar", "Sede", "Tipo de ajuste"…). "Pro. Chq." y "Control CP" siguen abreviados porque
+  todavía no se sabe qué significan.
+- **Asistente Nuevo comprobante/anticipo** (3 pasos): **General** → **Pago** → **Resumen**.
+  General arranca por el **tercero** (grupo "Tercero") y sigue con "Contabilización" (sede,
+  dependencia, centro de costo, concepto, fecha, referencia): el tercero fue un paso propio,
+  pero con un solo campo obligatorio no lo justificaba (a pedido). El tercero va primero para
+  que el aviso de anticipos por aplicar salga antes de elegir cuenta y montos. El Resumen
+  muestra todo lo cargado antes de guardar y tiene Observaciones. "Sede" se muestra siempre,
+  aunque haya una sola (se probó ocultarla y se volvió a mostrar a pedido). Sin "Hora" (era la
+  de apertura del formulario). "Dependencia" arranca vacía (antes "Citas"). El número dice
+  "N° provisional" hasta guardar.
+- **Pago: el tipo de operación decide los campos** (obligatorio; `aplicarTipoOperacion` limpia
+  lo que deja de aplicar). Cheque → N° cheque (obligatorio) y postfechado; Transferencia o
+  Consignación → **cuenta destino del tercero**; Efectivo → apertura de caja (antes estaba en
+  General). No hay interruptor "Pago electrónico": se deduce (= Transferencia). Los
+  comprobantes que no guardaban el tipo lo deducen al editarse (`tipoOperacionDe`).
+- **Cuentas de los terceros** (`hooks/ComprobantesEgreso/cuentasTerceros.js`, mock con
+  tests): el destino es una cuenta bancaria del tercero, no de la empresa (antes se podía
+  pagar de una cuenta a sí misma). La principal se propone por defecto; al cambiar el tercero
+  se cambia por la principal del nuevo. PAPELERIA Y SUMINISTROS EL SOL no tiene cuentas a
+  propósito: muestra el aviso y no admite transferencia. Con backend, reemplazar ese archivo.
+- **Un comprobante paga varios documentos** del mismo tercero (confirmado). Pendiente: un paso
+  "Qué se paga" en el asistente, que liste los documentos pendientes del tercero, para no
+  crear el comprobante vacío y agregarlos después uno por uno.
+- **Totales**: cada etiqueta dice qué suma ("Pagado a documentos por pagar", "Ajustes a
+  documentos por pagar", "Pagado a liquidaciones"). La pestaña Facturas no entra en ningún
+  total, y la fórmula de "Total egreso" (`totales.js`) sigue **pendiente de validar con
+  contabilidad**.
 
 
 # Multiagendamiento

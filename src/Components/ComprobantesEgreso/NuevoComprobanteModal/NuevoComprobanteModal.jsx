@@ -9,7 +9,6 @@ import Button from '@/Components/Button/Button';
 import CatalogoAseguradorasModal from '@/Components/CatalogoAseguradorasModal/CatalogoAseguradorasModal';
 import DatePicker from '@/Components/DatePicker/DatePicker';
 import FormSelect from '@/Components/FormSelect/FormSelect';
-import ToggleSwitch from '@/Components/ToggleSwitch/ToggleSwitch';
 import ResumenDatos from '@/Components/DocumentosPorPagar/ResumenDatos/ResumenDatos';
 import DescartarDocumentoModal from '@/Components/DocumentosPorPagar/DescartarDocumentoModal/DescartarDocumentoModal';
 import ElegirAperturaCajaModal from '../ElegirAperturaCajaModal/ElegirAperturaCajaModal';
@@ -17,7 +16,8 @@ import AreaFuncionalPickerModal from '@/Components/AreaFuncionalPickerModal/Area
 import { AREAS_FUNCIONALES_CATALOGO } from '@/hooks/AreaFuncional/areaFuncional';
 import {
   CONCEPTO_OPTIONS, CUENTA_OPTIONS, DEPENDENCIA_OPTIONS, SEDE_FORM_OPTIONS,
-  TIPO_OPERACION_OPTIONS, aplicarPostfechado, aplicarTercero, aplicarTerceroContable, datosCuenta,
+  TIPO_OPERACION_OPTIONS, aplicarPostfechado, aplicarTercero, aplicarTerceroContable, aplicarTipoOperacion, datosCuenta,
+  usaApertura, usaCheque, usaDestino,
   formularioDesdeComprobante, formularioInicial, igualarTerceroContable, terceroContableDistinto, validarFormulario,
 } from '@/hooks/ComprobantesEgreso/nuevoComprobante';
 import { etiquetaTransaccion, transaccionDeApertura } from '@/hooks/ComprobantesEgreso/aperturasCaja';
@@ -27,13 +27,20 @@ import {
 import { TERCEROS_SELECTOR } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
 import { anticiposDeTercero } from '@/hooks/DocumentosPorPagar/anticipos';
 import { useRegistrosAnticipos } from '@/hooks/DocumentosPorPagar/useRegistrosAnticipos';
-import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
+import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
+import { cuentaDeTercero, cuentasDeTercero, etiquetaCuentaTercero } from '@/hooks/ComprobantesEgreso/cuentasTerceros';
 
+// El tercero (a quién se le paga) es lo primero del paso 1, como el proveedor en Nueva factura de
+// Documentos por pagar: es lo que se tiene en la mano, y el aviso de anticipos por aplicar sale
+// antes de elegir cuenta y montos. Antes era el paso 3: no volver a moverlo al final. Fue un paso
+// propio, pero con un solo campo obligatorio no lo justificaba: se fusionó con General.
 const PASOS = [
-  { value: 'general', label: 'General', sub: 'Sede, dependencia, centro de costo y concepto', campos: ['idSede', 'dependencia', 'cCosto', 'fecha', 'concepto'] },
-  { value: 'cuenta', label: 'Cuenta y destino', sub: 'Desembolso, cheque y cuenta destino', campos: ['ctaDesembolso', 'noCheque', 'fechaPago'] },
-  { value: 'tercero', label: 'Tercero', sub: 'Beneficiario, tercero contable y observaciones', campos: ['idTercero', 'idTerceroContable'] },
+  { value: 'general', label: 'General', sub: 'Tercero, sede, centro de costo y concepto', campos: ['idTercero', 'idTerceroContable', 'idSede', 'dependencia', 'cCosto', 'fecha', 'concepto'] },
+  { value: 'pago', label: 'Pago', sub: 'Cuenta de desembolso y forma de pago', campos: ['ctaDesembolso', 'tipoOperacion', 'noCheque', 'fechaPago', 'cntDestino'] },
+  // Revisión antes de guardar (y observaciones). Sin campos obligatorios propios.
+  { value: 'resumen', label: 'Resumen', sub: 'Revisión y observaciones', campos: [] },
 ];
+
 
 // Campo de formulario: etiqueta arriba, control y, si hay, mensaje de error.
 function Campo({ id, label, span = 4, requerido = false, error, children }) {
@@ -56,8 +63,8 @@ function BotonBuscar({ label, onClick }) {
   );
 }
 
-// Modal "Nuevo comprobante de egreso": wizard de 3 pasos (General, Cuenta y destino, Tercero
-// con observaciones) con riel lateral, como el de Nuevo documento por pagar. Reproduce los campos
+// Modal "Nuevo comprobante de egreso": wizard de 3 pasos (General con el tercero primero, Pago,
+// Resumen con observaciones) con riel lateral, como el de Nuevo documento por pagar. Reproduce los campos
 // del formulario legacy "Agregando CE". El padre lo monta solo mientras está abierto, así cada
 // apertura arranca limpia. `onGuardar` recibe el formulario ya validado.
 // Con `comprobante` el mismo formulario abre en modo edición, precargado.
@@ -73,10 +80,10 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
     return comprobante ? formularioDesdeComprobante(comprobante, hoy, hora) : formularioInicial(hoy, hora);
   });
   const [form, setForm] = useState(inicial);
-  // Paso 3: el tercero contable casi siempre es el mismo tercero; sus campos solo se muestran
+  // Paso 1: el tercero contable casi siempre es el mismo tercero; sus campos solo se muestran
   // si el usuario indica que es otro (o si el comprobante editado ya trae uno distinto).
   const [contableOtro, setContableOtro] = useState(() => terceroContableDistinto(inicial));
-  const [tab, setTab] = useState('general');
+  const [tab, setTab] = useState(PASOS[0].value);
   const [intentado, setIntentado] = useState(false);
   const [saliendo, setSaliendo] = useState(false);
   // Guardado en curso (onGuardar puede devolver una promesa: la llamada al servidor). Mientras
@@ -92,7 +99,8 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
   const errores = anticipo ? validarAnticipo(form) : validarFormulario(form);
   const sucio = JSON.stringify(form) !== JSON.stringify(inicial);
   const cuenta = datosCuenta(form.ctaDesembolso);
-  const destino = datosCuenta(form.cntDestino);
+  // Cuentas bancarias del tercero elegido: el destino de una transferencia o consignación.
+  const cuentasDestino = cuentasDeTercero(form.idTercero);
   const centroCosto = AREAS_FUNCIONALES_CATALOGO.find((a) => a.id === form.cCosto.trim()) ?? null;
   // Saldo por aplicar de los anticipos del tercero (almacén compartido con Anticipos y Documentos por pagar).
   const registrosAnticipos = useRegistrosAnticipos();
@@ -184,192 +192,14 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
     }
   }
 
-  const paso1 = (
+  // Paso 1 — General: a quién se le paga (con el aviso de anticipos por aplicar) y la
+  // contabilización. Sin "Hora" (solo lectura, era la de apertura del formulario); la apertura
+  // de caja está en el paso Pago, porque solo aplica al efectivo.
+  const pasoGeneral = (
     <section className="cf-section" aria-label="Datos generales">
       <div className="cf-grid">
-        <Campo id="cf-sede" label="Id. sede" span={6} requerido error={err('idSede')}>
-          <FormSelect id="cf-sede" value={form.idSede} onChange={(v) => set({ idSede: v })} options={SEDE_FORM_OPTIONS} required />
-        </Campo>
+        <div className="cf-group-title">Tercero</div>
 
-        <Campo id="cf-trans" label="Id. transacción" span={6}>
-          {/* Un solo campo: se elige desde "Elegir apertura de caja" y muestra
-              "prefijo - id" (ACJ - 0100011214); guarda las dos partes por separado. */}
-          <div className="cf-input-wrap">
-            <input
-              id="cf-trans"
-              className="cf-input cf-input-picker"
-              value={etiquetaTransaccion(form)}
-              placeholder="Selecciona una apertura de caja"
-              readOnly
-              aria-haspopup="dialog"
-              onClick={() => setBuscandoApertura(true)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setBuscandoApertura(true);
-                }
-              }}
-            />
-            <BotonBuscar label="Buscar transacción" onClick={() => setBuscandoApertura(true)} />
-          </div>
-        </Campo>
-
-        <Campo id="cf-dependencia" label="Dependencia" span={6} requerido error={err('dependencia')}>
-          <FormSelect id="cf-dependencia" value={form.dependencia} onChange={(v) => set({ dependencia: v })} options={DEPENDENCIA_OPTIONS} required />
-        </Campo>
-
-        <Campo id="cf-ccosto" label="Centro de costo" span={6} requerido error={err('cCosto')}>
-          {/* Se elige solo desde el selector (el mismo de Documentos por pagar): muestra
-              "ID - Descripción", guarda el ID. */}
-          <div className="cf-input-wrap">
-            <input
-              id="cf-ccosto"
-              className="cf-input cf-input-picker"
-              value={centroCosto ? `${centroCosto.id} - ${centroCosto.descripcion}` : form.cCosto}
-              placeholder="Selecciona un centro de costo"
-              readOnly
-              aria-haspopup="dialog"
-              aria-invalid={!!err('cCosto')}
-              onClick={() => setBuscandoCCosto('general')}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setBuscandoCCosto('general');
-                }
-              }}
-            />
-            <BotonBuscar label="Buscar centro de costo" onClick={() => setBuscandoCCosto('general')} />
-          </div>
-        </Campo>
-
-        <Campo id="cf-concepto" label="Concepto" span={12} requerido error={err('concepto')}>
-          <FormSelect
-            id="cf-concepto"
-            value={form.concepto}
-            onChange={(v) => set({ concepto: v })}
-            options={conceptoOptions}
-            placeholder="Selecciona un concepto"
-            required
-          />
-        </Campo>
-
-        <Campo id="cf-fecha" label="Fecha" span={4} requerido error={err('fecha')}>
-          <DatePicker id="cf-fecha" value={form.fecha} onChange={(v) => set({ fecha: v })} required invalid={!!err('fecha')} />
-        </Campo>
-
-        <Campo id="cf-hora" label="Hora" span={4}>
-          <input id="cf-hora" className="cf-input" value={form.hora} readOnly />
-        </Campo>
-
-        <Campo id="cf-referencia" label="Referencia" span={4}>
-          <input id="cf-referencia" className="cf-input" value={form.referencia} onChange={(e) => set({ referencia: e.target.value })} />
-        </Campo>
-      </div>
-    </section>
-  );
-
-  const paso2 = (
-    <section className="cf-section" aria-label="Cuenta y destino">
-      <div className="cf-grid">
-        <div className="cf-group-title">Cuenta</div>
-
-        <Campo id="cf-cuenta" label="Cuenta de desembolso" span={8} requerido error={err('ctaDesembolso')}>
-          <FormSelect
-            id="cf-cuenta"
-            value={form.ctaDesembolso}
-            onChange={(v) => set({ ctaDesembolso: v })}
-            options={CUENTA_OPTIONS}
-            placeholder="Selecciona una cuenta"
-            required
-          />
-        </Campo>
-
-        <Campo id="cf-pro-chq" label="Pro. Chq." span={4}>
-          <input id="cf-pro-chq" className="cf-input" value={form.proChq} onChange={(e) => set({ proChq: e.target.value })} />
-        </Campo>
-
-        {/* Datos que salen de la cuenta elegida: franja de solo lectura (ResumenDatos, como
-            en los modales de ítem), no inputs grises. */}
-        <div className="cf-span-12">
-          <ResumenDatos label="Datos de la cuenta de desembolso" datos={[['Id. tipo cuenta', cuenta.tipoCuenta], ['Id. tipo entidad', cuenta.tipoEntidad]]} />
-        </div>
-
-        <Campo id="cf-tipo-op" label="Tipo de operación" span={4}>
-          <FormSelect id="cf-tipo-op" value={form.tipoOperacion} onChange={(v) => set({ tipoOperacion: v })} options={TIPO_OPERACION_OPTIONS} placeholder="Sin especificar" />
-        </Campo>
-
-        <Campo id="cf-no-cheque" label="N° cheque" span={4} error={err('noCheque')}>
-          <input
-            id="cf-no-cheque"
-            className="cf-input cf-num"
-            value={form.noCheque}
-            inputMode="numeric"
-            placeholder="Sin cheque"
-            aria-invalid={!!err('noCheque')}
-            onChange={(e) => set({ noCheque: e.target.value })}
-          />
-        </Campo>
-
-        <div className="cf-field cf-span-4 cf-check-field">
-          <ToggleSwitch
-            label="Pago electrónico"
-            checked={form.pagoElectronico === 'Sí'}
-            onChange={(c) => set({ pagoElectronico: c ? 'Sí' : 'No' })}
-          />
-        </div>
-
-        <div className="cf-field cf-span-4 cf-check-field">
-          <label className="cf-check">
-            <input type="checkbox" checked={form.chequePostfechado} onChange={(e) => setForm((f) => aplicarPostfechado(f, e.target.checked))} />
-            <span>Cheque postfechado</span>
-          </label>
-        </div>
-
-        {form.chequePostfechado && (
-          <Campo id="cf-fecha-pago" label="Fecha de pago" span={4} requerido error={err('fechaPago')}>
-            <DatePicker
-              id="cf-fecha-pago"
-              value={form.fechaPago}
-              onChange={(v) => set({ fechaPago: v })}
-              min={form.fecha || undefined}
-              required
-              invalid={!!err('fechaPago')}
-            />
-          </Campo>
-        )}
-
-        <div className="cf-group-title">Destino</div>
-
-        <Campo id="cf-cnt-destino" label="Cuenta destino" span={12}>
-          <FormSelect
-            id="cf-cnt-destino"
-            value={form.cntDestino}
-            onChange={(v) => set({ cntDestino: v })}
-            options={CUENTA_OPTIONS}
-            placeholder="Sin especificar"
-          />
-          {/* Pagar de una cuenta a sí misma rara vez es correcto: se avisa, no se bloquea. */}
-          {form.cntDestino && form.cntDestino === form.ctaDesembolso && (
-            <p className="cf-aviso" role="status">
-              <LuTriangleAlert className="icon" aria-hidden="true" />
-              Es la misma cuenta de desembolso.
-            </p>
-          )}
-        </Campo>
-
-        {/* Cuenta destino es opcional: sin ella, la franja solo mostraría guiones. */}
-        {form.cntDestino && (
-          <div className="cf-span-12">
-            <ResumenDatos label="Datos de la cuenta destino" datos={[['Id. tipo cuenta', destino.tipoCuenta], ['Id. tipo entidad', destino.tipoEntidad]]} />
-          </div>
-        )}
-      </div>
-    </section>
-  );
-
-  const paso3 = (
-    <section className="cf-section" aria-label="Tercero">
-      <div className="cf-grid">
         <Campo id="cf-tercero" label="Tercero" span={12} requerido error={err('idTercero')}>
           {/* Un solo campo, como Centro de costo: se elige desde el selector y muestra
               "Id - Razón social"; guarda las dos partes por separado. */}
@@ -442,15 +272,265 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
           </Campo>
         )}
 
+        <div className="cf-group-title">Contabilización</div>
+
+        <Campo id="cf-sede" label="Sede" span={6} requerido error={err('idSede')}>
+          <FormSelect id="cf-sede" value={form.idSede} onChange={(v) => set({ idSede: v })} options={SEDE_FORM_OPTIONS} required />
+        </Campo>
+
+        <Campo id="cf-dependencia" label="Dependencia" span={6} requerido error={err('dependencia')}>
+          <FormSelect
+            id="cf-dependencia"
+            value={form.dependencia}
+            onChange={(v) => set({ dependencia: v })}
+            options={DEPENDENCIA_OPTIONS}
+            placeholder="Selecciona una dependencia"
+            required
+          />
+        </Campo>
+
+        <Campo id="cf-ccosto" label="Centro de costo" span={6} requerido error={err('cCosto')}>
+          {/* Se elige solo desde el selector (el mismo de Documentos por pagar): muestra
+              "ID - Descripción", guarda el ID. */}
+          <div className="cf-input-wrap">
+            <input
+              id="cf-ccosto"
+              className="cf-input cf-input-picker"
+              value={centroCosto ? `${centroCosto.id} - ${centroCosto.descripcion}` : form.cCosto}
+              placeholder="Selecciona un centro de costo"
+              readOnly
+              aria-haspopup="dialog"
+              aria-invalid={!!err('cCosto')}
+              onClick={() => setBuscandoCCosto('general')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setBuscandoCCosto('general');
+                }
+              }}
+            />
+            <BotonBuscar label="Buscar centro de costo" onClick={() => setBuscandoCCosto('general')} />
+          </div>
+        </Campo>
+
+        <Campo id="cf-concepto" label="Concepto" span={6} requerido error={err('concepto')}>
+          <FormSelect
+            id="cf-concepto"
+            value={form.concepto}
+            onChange={(v) => set({ concepto: v })}
+            options={conceptoOptions}
+            placeholder="Selecciona un concepto"
+            required
+          />
+        </Campo>
+
+        <Campo id="cf-fecha" label="Fecha" span={6} requerido error={err('fecha')}>
+          <DatePicker id="cf-fecha" value={form.fecha} onChange={(v) => set({ fecha: v })} required invalid={!!err('fecha')} />
+        </Campo>
+
+        <Campo id="cf-referencia" label="Referencia" span={6}>
+          <input id="cf-referencia" className="cf-input" value={form.referencia} onChange={(e) => set({ referencia: e.target.value })} />
+        </Campo>
+      </div>
+    </section>
+  );
+
+  // Paso 2 — Pago: de dónde sale el dinero y cómo. El tipo de operación decide qué campos
+  // se ven (aplicarTipoOperacion limpia los que dejan de aplicar): ya no se puede guardar una
+  // transferencia con número de cheque. Sin interruptor "Pago electrónico": es la transferencia.
+  const pasoPago = (
+    <section className="cf-section" aria-label="Pago">
+      <div className="cf-grid">
+        <div className="cf-group-title">Origen</div>
+
+        <Campo id="cf-cuenta" label="Cuenta de desembolso" span={8} requerido error={err('ctaDesembolso')}>
+          <FormSelect
+            id="cf-cuenta"
+            value={form.ctaDesembolso}
+            onChange={(v) => set({ ctaDesembolso: v })}
+            options={CUENTA_OPTIONS}
+            placeholder="Selecciona una cuenta"
+            required
+          />
+        </Campo>
+
+        {/* Pendiente: aún no se sabe qué es "Pro. Chq." (no se renombra ni se mueve). */}
+        <Campo id="cf-pro-chq" label="Pro. Chq." span={4}>
+          <input id="cf-pro-chq" className="cf-input" value={form.proChq} onChange={(e) => set({ proChq: e.target.value })} />
+        </Campo>
+
+        {/* Datos que salen de la cuenta elegida: franja de solo lectura. */}
+        {form.ctaDesembolso && (
+          <div className="cf-span-12">
+            <ResumenDatos label="Datos de la cuenta de desembolso" datos={[['Tipo de cuenta', cuenta.tipoCuenta], ['Tipo de entidad', cuenta.tipoEntidad]]} />
+          </div>
+        )}
+
+        <div className="cf-group-title">Forma de pago</div>
+
+        <Campo id="cf-tipo-op" label="Tipo de operación" span={6} requerido error={err('tipoOperacion')}>
+          <FormSelect
+            id="cf-tipo-op"
+            value={form.tipoOperacion}
+            onChange={(v) => setForm((f) => aplicarTipoOperacion(f, v))}
+            options={TIPO_OPERACION_OPTIONS}
+            placeholder="Selecciona el tipo de operación"
+            required
+          />
+        </Campo>
+
+        {usaCheque(form.tipoOperacion) && (
+          <>
+            <Campo id="cf-no-cheque" label="N° cheque" span={6} requerido error={err('noCheque')}>
+              <input
+                id="cf-no-cheque"
+                className="cf-input cf-num"
+                value={form.noCheque}
+                inputMode="numeric"
+                aria-invalid={!!err('noCheque')}
+                onChange={(e) => set({ noCheque: e.target.value })}
+              />
+            </Campo>
+
+            <div className="cf-field cf-span-6 cf-check-field">
+              <label className="cf-check">
+                <input type="checkbox" checked={form.chequePostfechado} onChange={(e) => setForm((f) => aplicarPostfechado(f, e.target.checked))} />
+                <span>Cheque postfechado</span>
+              </label>
+            </div>
+
+            {form.chequePostfechado && (
+              <Campo id="cf-fecha-pago" label="Fecha de pago" span={6} requerido error={err('fechaPago')}>
+                <DatePicker
+                  id="cf-fecha-pago"
+                  value={form.fechaPago}
+                  onChange={(v) => set({ fechaPago: v })}
+                  min={form.fecha || undefined}
+                  required
+                  invalid={!!err('fechaPago')}
+                />
+              </Campo>
+            )}
+          </>
+        )}
+
+        {/* Destino = una cuenta bancaria del tercero (cuentasTerceros.js), no de la empresa. */}
+        {usaDestino(form.tipoOperacion) && (
+            <Campo id="cf-cnt-destino" label="Cuenta destino del tercero" span={12} requerido error={err('cntDestino')}>
+              <FormSelect
+                id="cf-cnt-destino"
+                value={form.cntDestino}
+                onChange={(v) => set({ cntDestino: v })}
+                options={cuentasDestino.map((c) => ({ value: c.id, label: etiquetaCuentaTercero(c) + (c.principal ? ' (principal)' : '') }))}
+                placeholder={cuentasDestino.length ? 'Selecciona una cuenta' : 'Sin cuentas registradas'}
+                disabled={cuentasDestino.length === 0}
+                required
+              />
+              {/* Sin esperar a "Continuar": un tercero sin cuentas no admite este tipo de operación. */}
+              {form.idTercero && cuentasDestino.length === 0 && !err('cntDestino') && (
+                <p className="cf-aviso" role="status">
+                  <LuTriangleAlert className="icon" aria-hidden="true" />
+                  {form.razonSocial || 'El tercero'} no tiene cuentas registradas. Elige otro tipo de operación.
+                </p>
+              )}
+            </Campo>
+        )}
+
+        {usaApertura(form.tipoOperacion) && (
+          <Campo id="cf-trans" label="Apertura de caja" span={12}>
+            {/* Un solo campo: se elige desde "Elegir apertura de caja" y muestra
+                "prefijo - id" (ACJ - 0100011214); guarda las dos partes por separado. */}
+            <div className="cf-input-wrap">
+              <input
+                id="cf-trans"
+                className="cf-input cf-input-picker"
+                value={etiquetaTransaccion(form)}
+                placeholder="Selecciona una apertura de caja"
+                readOnly
+                aria-haspopup="dialog"
+                onClick={() => setBuscandoApertura(true)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setBuscandoApertura(true);
+                  }
+                }}
+              />
+              <BotonBuscar label="Buscar apertura de caja" onClick={() => setBuscandoApertura(true)} />
+            </div>
+          </Campo>
+        )}
+      </div>
+    </section>
+  );
+
+  // Paso 3 — Resumen: todo lo cargado antes de guardar, más las observaciones (antes estaban
+  // en el paso Tercero, con el que no tienen relación).
+  const destinoElegido = cuentaDeTercero(form.idTercero, form.cntDestino);
+  const datosPago = [
+    ['Tipo de operación', form.tipoOperacion],
+    ['Cuenta de desembolso', CUENTA_OPTIONS.find((o) => o.value === form.ctaDesembolso)?.label],
+    ...(usaCheque(form.tipoOperacion) ? [
+      ['N° cheque', form.noCheque],
+      ['Cheque postfechado', form.chequePostfechado ? `Sí · paga el ${formatFecha(form.fechaPago)}` : 'No'],
+    ] : []),
+    ...(usaDestino(form.tipoOperacion) ? [['Cuenta destino', destinoElegido && etiquetaCuentaTercero(destinoElegido)]] : []),
+    ...(usaApertura(form.tipoOperacion) ? [['Apertura de caja', etiquetaTransaccion(form)]] : []),
+    ...(form.proChq.trim() ? [['Pro. Chq.', form.proChq]] : []),
+  ];
+  const pasoResumen = (
+    <section className="cf-section" aria-label="Resumen">
+      <div className="cf-grid">
+        <div className="cf-group-title">Tercero</div>
+        <div className="cf-span-12">
+          <ResumenDatos
+            label="Tercero"
+            datos={[
+              ['Tercero', form.razonSocial && `${form.idTercero} - ${form.razonSocial}`],
+              ['Tercero contable', contableOtro ? `${form.idTerceroContable} - ${form.razonSocialContable}` : 'El mismo tercero'],
+            ]}
+          />
+        </div>
+
+        <div className="cf-group-title">Contabilización</div>
+        <div className="cf-span-12">
+          <ResumenDatos
+            label="Contabilización"
+            datos={[
+              ['Sede', SEDE_FORM_OPTIONS.find((o) => o.value === form.idSede)?.label],
+              ['Dependencia', form.dependencia],
+              ['Centro de costo', centroCosto ? `${centroCosto.id} - ${centroCosto.descripcion}` : form.cCosto],
+              ['Concepto', form.concepto],
+              ['Fecha', form.fecha && formatFecha(form.fecha)],
+              ['Referencia', form.referencia],
+            ]}
+          />
+        </div>
+
+        <div className="cf-group-title">Pago</div>
+        <div className="cf-span-12">
+          <ResumenDatos label="Pago" datos={datosPago} />
+        </div>
+
         <Campo id="cf-observaciones" label="Observaciones (opcional)" span={12}>
           <textarea
             id="cf-observaciones"
             className="cf-input cf-textarea"
-            rows={4}
+            rows={3}
             value={form.observaciones}
             onChange={(e) => set({ observaciones: e.target.value })}
           />
         </Campo>
+
+        {!edicion && (
+          <p className="cf-info cf-span-12" role="status">
+            <LuInfo className="icon" aria-hidden="true" />
+            <span>
+              Al guardar se abre el {anticipo ? 'anticipo' : 'comprobante'} para agregarle
+              {anticipo ? ' su detalle' : ' los documentos a pagar'}.
+            </span>
+          </p>
+        )}
       </div>
     </section>
   );
@@ -464,7 +544,8 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
             <h3 className="cf-rail-title" id="cf-modal-title">{anticipo ? 'Anticipo a tercero' : 'Comprobante de egreso'}</h3>
             <div className="cf-rail-sub">
               <LuFileText className="icon" aria-hidden="true" />
-              <span>N° {numero}</span>
+              {/* Nuevo: el número puede cambiar si otro usuario guarda antes. */}
+              <span>{edicion ? `N° ${numero}` : `N° provisional ${numero}`}</span>
             </div>
           </div>
           <ol className="cf-rail-nav">
@@ -519,9 +600,9 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
                 </span>
               </div>
             )}
-            {tab === 'general' && paso1}
-            {tab === 'cuenta' && paso2}
-            {tab === 'tercero' && paso3}
+            {tab === 'general' && pasoGeneral}
+            {tab === 'pago' && pasoPago}
+            {tab === 'resumen' && pasoResumen}
           </div>
 
           <div className="cf-footer">

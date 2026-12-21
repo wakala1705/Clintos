@@ -3,7 +3,8 @@
 // pagos a terceros. El total del comprobante no se guarda: sale de totales.js.
 
 // Un comprobante activo pasa a "contabilizado" cuando se imprime (ver impresion.js).
-export const ESTADO_LABEL = { activo: 'Activo', contabilizado: 'Contabilizado' };
+// 'activo' se muestra "Borrador", como en Documentos por pagar (la clave no cambia).
+export const ESTADO_LABEL = { activo: 'Borrador', contabilizado: 'Contabilizado' };
 export const ESTADO_TONE = { activo: 'neutral', contabilizado: 'success' };
 
 const T = {

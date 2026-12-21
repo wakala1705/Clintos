@@ -63,7 +63,7 @@ function InputMoneda({ id, value, onChange, invalid }) {
 // Modal "Agregar ítem" de un documento en borrador. Reproduce los campos de la pestaña
 // General del formulario "Editando detalle" del sistema anterior: a la izquierda qué se
 // gasta y a quién (los datos de catálogo, en franjas de solo lectura); a la derecha, fijo,
-// los valores con su Total neto. El padre lo monta solo mientras está abierto;
+// los valores con su Total a pagar. El padre lo monta solo mientras está abierto;
 // `onGuardar` recibe el ítem ya construido (con su número).
 // `item` (opcional): ítem existente que se edita; sin él, se agrega uno nuevo al final.
 // Cerrar con cambios (X, Cancelar o Escape) pide confirmar antes de descartarlos; el clic
@@ -346,7 +346,7 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
             </dl>
 
             <div className="ai-total" aria-live="polite">
-              <span>Total neto</span>
+              <span>Total a pagar</span>
               <strong>{formatMoneda(v.total)}</strong>
             </div>
           </aside>

@@ -2,7 +2,16 @@
    AnticiposProveedorModal); aquí solo las 8 columnas de los totales del documento. */
 .dpp-totales.dpp-totales-documento{grid-template-columns:repeat(8,minmax(0,1fr));}
 
+/* Fila del saldo: anticipos y pagado alineados a la derecha, saldo justo debajo de Total
+   (las 3 celdas cubren la fila entera, así no quedan huecos con el color del borde). */
+.dpp-totales-documento .dpp-saldo-anticipos{grid-column:1 / span 4;align-items:flex-end;}
+.dpp-totales-documento .dpp-saldo-pagado{grid-column:5 / span 3;align-items:flex-end;}
+.dpp-totales-documento .dpp-saldo{grid-column:8;}
+
 /* Tablet: 4 columnas × 2 filas para que las cifras no se corten. */
 @media (max-width:1024px){
   .dpp-totales.dpp-totales-documento{grid-template-columns:repeat(4,minmax(0,1fr));}
+  .dpp-totales-documento .dpp-saldo-anticipos{grid-column:1 / span 2;}
+  .dpp-totales-documento .dpp-saldo-pagado{grid-column:3;}
+  .dpp-totales-documento .dpp-saldo{grid-column:4;}
 }

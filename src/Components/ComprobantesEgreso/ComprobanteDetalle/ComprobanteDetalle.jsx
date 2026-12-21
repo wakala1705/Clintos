@@ -201,7 +201,7 @@ export default function ComprobanteDetalle({
                 icon={LuPlus}
                 onClick={() => onNuevoDetalle(comprobante)}
               >
-                Agregar detalle
+                Agregar ítem
               </Button>
             )}
           </div>

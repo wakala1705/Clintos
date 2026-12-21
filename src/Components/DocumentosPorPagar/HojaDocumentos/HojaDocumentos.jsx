@@ -30,7 +30,7 @@ function Hoja({ documento: d }) {
             <th>Gasto o servicio</th>
             <th>Detalle</th>
             <th className="dpp-hoja-num">Valor neto</th>
-            <th className="dpp-hoja-num">Total neto</th>
+            <th className="dpp-hoja-num">Total a pagar</th>
           </tr>
         </thead>
         <tbody>

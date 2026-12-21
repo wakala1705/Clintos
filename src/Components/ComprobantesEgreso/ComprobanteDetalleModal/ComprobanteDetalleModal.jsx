@@ -24,7 +24,7 @@ export default function ComprobanteDetalleModal({ comprobante, onClose, onGuarda
 
   if (!comprobante) return null;
 
-  // Como en Documentos por pagar: Editar va en la banda, junto a "Agregar detalle"; un
+  // Como en Documentos por pagar: Editar va en la banda, junto a "Agregar ítem"; un
   // comprobante activo tiene Guardar y Contabilizar, y solo uno contabilizado se imprime.
   const activo = admiteCambios(comprobante);
 

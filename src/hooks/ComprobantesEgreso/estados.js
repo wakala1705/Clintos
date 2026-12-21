@@ -1,7 +1,8 @@
 // Qué se puede hacer con un comprobante según su estado — lógica pura, probada en
 // __tests__/estados.test.mjs. Solo un comprobante activo admite cambios (nuevo detalle,
-// editar, eliminar); al imprimirse pasa a contabilizado y queda inhabilitado para
-// cualquier modificación (seguir imprimiéndolo sí se puede). Solo hay dos estados: activo y contabilizado.
+// editar, eliminar); al contabilizarse (confirmación explícita) queda inhabilitado para
+// cualquier modificación y recién ahí se puede imprimir (imprimir no cambia el estado). Solo
+// hay dos estados: activo (se muestra "Borrador") y contabilizado.
 
 /** @param {{ estado: string }} comprobante */
 export const admiteCambios = (comprobante) => comprobante.estado === 'activo';

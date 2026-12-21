@@ -10,6 +10,7 @@ import Button from '@/Components/Button/Button';
 import ResumenDatos from '@/Components/DocumentosPorPagar/ResumenDatos/ResumenDatos';
 import FormSelect from '@/Components/FormSelect/FormSelect';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
+import DescartarDocumentoModal from '@/Components/DocumentosPorPagar/DescartarDocumentoModal/DescartarDocumentoModal';
 import SeleccionarDocumentoPagarModal from '../SeleccionarDocumentoPagarModal/SeleccionarDocumentoPagarModal';
 import {
   FORMULARIO_VACIO, PREFIJO_OPTIONS, TIPO_AJUSTE_OPTIONS, aNumero, formularioDesdeDocumento, saldosDe, validarDetalle,
@@ -45,7 +46,9 @@ function InputMoneda({ id, value, onChange, invalid, fuerte = false }) {
   );
 }
 
-// Formulario de "Nuevo detalle" / "Editar ítem" de un documento por pagar del comprobante.
+// Formulario de "Agregar ítem" / "Editar ítem" (documento por pagar o liquidación) del comprobante.
+// Como ItemDocumentoModal de Documentos por pagar: el clic fuera no cierra, y con cambios
+// X / Cancelar / Escape piden confirmar (DescartarDocumentoModal) antes de perderlos.
 // `inicial` = formulario de partida; `item` null = nuevo. `otrosDocs` = DP ya usados por otras
 // filas. El padre lo monta con `key` distinto por apertura. El ⚡ del tipo de ajuste aún no hace nada.
 export default function DetalleDocPagarModal({ comprobante, item, inicial, otrosDocs, onGuardar, onClose }) {
@@ -53,6 +56,9 @@ export default function DetalleDocPagarModal({ comprobante, item, inicial, otros
   const [form, setForm] = useState(inicial);
   const [intentado, setIntentado] = useState(false);
   const [buscando, setBuscando] = useState(false);
+  const [saliendo, setSaliendo] = useState(false);
+  const sucio = JSON.stringify(form) !== JSON.stringify(inicial);
+  const pedirCerrar = () => (sucio ? setSaliendo(true) : onClose());
   const bodyRef = useRef(null);
   const errores = validarDetalle(form, otrosDocs);
   const err = (k) => (intentado ? errores[k] : undefined);
@@ -68,14 +74,15 @@ export default function DetalleDocPagarModal({ comprobante, item, inicial, otros
   // Escape cierra solo este modal (capture: que no llegue al modal de detalle que está debajo).
   useEffect(() => {
     function handleKeyDown(e) {
-      if (e.key !== 'Escape' || buscando) return;
+      if (e.key !== 'Escape' || buscando || saliendo) return;
       if (document.querySelector('.form-select-dropdown')) return;
       e.stopPropagation();
-      onClose();
+      if (sucio) setSaliendo(true);
+      else onClose();
     }
     document.addEventListener('keydown', handleKeyDown, true);
     return () => document.removeEventListener('keydown', handleKeyDown, true);
-  }, [buscando, onClose]);
+  }, [buscando, saliendo, sucio, onClose]);
 
   function elegirDocumento(documento) {
     setForm((f) => formularioDesdeDocumento(documento, f));
@@ -110,22 +117,22 @@ export default function DetalleDocPagarModal({ comprobante, item, inicial, otros
 
   return (
     <>
-      <div className="modal-overlay ai-overlay" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-        <form className="modal-card ai-modal dpd-modal" role="dialog" aria-modal="true" aria-labelledby="dd-title" noValidate onSubmit={handleSubmit}>
+      <div className="modal-overlay ai-overlay" role="presentation">
+        <form className="modal-card ai-modal dpd-modal" role="dialog" aria-modal="true" aria-labelledby="dpd-title" noValidate onSubmit={handleSubmit}>
           <ModalHeader
             icon={item ? LuPencil : LuFilePlus2}
             tone="primary"
-            title={item ? 'Editando detalle' : 'Nuevo detalle'}
-            titleId="dd-title"
+            title={item ? 'Editar ítem' : 'Agregar ítem'}
+            titleId="dpd-title"
             subtitle={`Comprobante ${comprobante.numero} · Ítem ${numeroItem}`}
-            onClose={onClose}
-            closeLabel="Cerrar sin guardar"
+            onClose={pedirCerrar}
+            closeLabel="Cerrar"
           />
 
           <div className="ai-body" ref={bodyRef}>
             <div className="ai-main">
               <section className="ai-grid" aria-label="Documento por pagar">
-                <Campo id="dd-doc" label={esLq ? 'No. liquidación' : 'No. Doc. pagar'} span={12} requerido error={err('docNumero')}>
+                <Campo id="dd-doc" label={esLq ? 'N° liquidación' : 'N° documento por pagar'} span={12} requerido error={err('docNumero')}>
                   <div className="ai-group">
                     <div className="dpd-prefijo">
                       <FormSelect id="dd-prefijo" value={form.prefijo} onChange={cambiarPrefijo} options={PREFIJO_OPTIONS} disabled={Boolean(item)} />
@@ -161,14 +168,14 @@ export default function DetalleDocPagarModal({ comprobante, item, inicial, otros
                 <div className="ai-span-12">
                   <ResumenDatos
                     label="Datos del documento"
-                    datos={[['Id. sede', form.idSede], ['Id. tercero', form.idTercero], ['Fecha de pago', form.fechaPago && formatFecha(form.fechaPago)], ['Concepto', form.concepto]]}
+                    datos={[['Sede', form.idSede], ['Id. tercero', form.idTercero], ['Fecha de pago', form.fechaPago && formatFecha(form.fechaPago)], ['Concepto', form.concepto]]}
                   />
                 </div>
 
-                <Campo id="dd-tipodoc" label="Tipo documento" span={3}>
+                <Campo id="dd-tipodoc" label="Tipo de documento" span={3}>
                   <input id="dd-tipodoc" className="ai-input" value={form.tipoDoc} onChange={(e) => set({ tipoDoc: e.target.value })} />
                 </Campo>
-                <Campo id="dd-nodoc" label="No. documento" span={3}>
+                <Campo id="dd-nodoc" label="N° documento" span={3}>
                   <input id="dd-nodoc" className="ai-input" value={form.noDocumento} onChange={(e) => set({ noDocumento: e.target.value })} />
                 </Campo>
                 <Campo id="dd-ref" label="Referencia" span={6}>
@@ -177,7 +184,7 @@ export default function DetalleDocPagarModal({ comprobante, item, inicial, otros
               </section>
 
               <section className="ai-grid" aria-label="Ajuste">
-                <Campo id="dd-tipoaj" label="Id. tipo ajuste" span={12} error={err('idTipoAjuste')}>
+                <Campo id="dd-tipoaj" label="Tipo de ajuste" span={12} error={err('idTipoAjuste')}>
                   <div className="ai-group">
                     <div className="ai-input-wrap dpd-select">
                       <FormSelect id="dd-tipoaj" value={form.idTipoAjuste} onChange={(v) => set({ idTipoAjuste: v })} options={TIPO_AJUSTE_OPTIONS} invalid={!!err('idTipoAjuste')} />
@@ -205,9 +212,9 @@ export default function DetalleDocPagarModal({ comprobante, item, inicial, otros
                   {/* LQ: sin catálogo todavía, sus valores se digitan. */}
                   {dinero('dd-neto', 'totalNeto', 'Total neto')}
                   {dinero('dd-totaldoc', 'totalDocumento', 'Total documento')}
-                  {dinero('dd-ant', 'antProveedores', 'Ant. proveedores')}
+                  {dinero('dd-ant', 'antProveedores', 'Anticipos al proveedor')}
                   {dinero('dd-aplicar', 'valorPorAplicar', 'Valor por aplicar')}
-                  <Campo id="dd-cta" label="CtaXPagar" span={12}>
+                  <Campo id="dd-cta" label="Cuenta por pagar" span={12}>
                     <input id="dd-cta" className="ai-input" value={form.ctaXPagar} onChange={(e) => set({ ctaXPagar: e.target.value })} />
                   </Campo>
 
@@ -221,9 +228,9 @@ export default function DetalleDocPagarModal({ comprobante, item, inicial, otros
                 // (cambiarlos descuadraría el pago contra la cuenta por pagar). Solo Valor pago.
                 <dl className="dpd-calculo">
                   <div className="dpd-calc-sec"><dt>Total neto</dt><dd>{monto(form.totalNeto)}</dd></div>
-                  <div className="dpd-calc-sec dpd-calc-cta"><dt>CtaXPagar</dt><dd>{form.ctaXPagar || '—'}</dd></div>
+                  <div className="dpd-calc-sec dpd-calc-cta"><dt>Cuenta por pagar</dt><dd>{form.ctaXPagar || '—'}</dd></div>
                   <div><dt>Total documento</dt><dd>{monto(form.totalDocumento)}</dd></div>
-                  <div><dt>Ant. proveedores</dt><dd>{menos(form.antProveedores)}</dd></div>
+                  <div><dt>Anticipos al proveedor</dt><dd>{menos(form.antProveedores)}</dd></div>
                   <div className="dpd-calc-sub"><dt>Saldo contable</dt><dd>{monto(saldoContable)}</dd></div>
                   <div><dt>Valor por aplicar</dt><dd>{menos(form.valorPorAplicar)}</dd></div>
                   <div className="dpd-calc-sub dpd-calc-saldo"><dt>Saldo</dt><dd>{monto(saldo)}</dd></div>
@@ -241,11 +248,19 @@ export default function DetalleDocPagarModal({ comprobante, item, inicial, otros
 
           <div className="modal-footer">
             <p className="ce-leyenda-req"><span aria-hidden="true">*</span> Campo obligatorio</p>
-            <Button variant="secondary" onClick={onClose}>Cancelar</Button>
-            <Button type="submit">Confirmar</Button>
+            <Button variant="secondary" onClick={pedirCerrar}>Cancelar</Button>
+            <Button type="submit">Guardar</Button>
           </div>
         </form>
       </div>
+
+      {saliendo && (
+        <DescartarDocumentoModal
+          titulo={item ? '¿Descartar los cambios del ítem?' : '¿Descartar este ítem?'}
+          onSeguir={() => setSaliendo(false)}
+          onDescartar={onClose}
+        />
+      )}
 
       {buscando && (
         <SeleccionarDocumentoPagarModal idTercero={comprobante.idTercero} razonSocial={comprobante.razonSocial} excluidos={dpUsados} onSelect={elegirDocumento} onClose={() => setBuscando(false)} />

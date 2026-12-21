@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { DOCUMENTOS } from '../mockCatalogo.js';
 import { calcularTotales } from '../calculos.js';
 import {
-  FILTROS_INICIALES, contarFiltrosAvanzados, estaVencido, filtrarDocumentos, hayFiltrosActivos, ordenarDocumentos, siguienteOrden,
+  CAMPO_BUSQUEDA_OPTIONS, FILTROS_INICIALES, contarFiltrosAvanzados, estaVencido, filtrarDocumentos, hayFiltrosActivos, ordenarDocumentos, siguienteOrden,
 } from '../filtros.js';
 
 const HOY = '2026-12-01';
@@ -13,8 +13,8 @@ test('sin filtros devuelve todo', () => {
   assert.equal(filtrarDocumentos(DOCUMENTOS, FILTROS_INICIALES, HOY).length, DOCUMENTOS.length);
 });
 
-test('busca por número (campo por defecto)', () => {
-  const r = filtrarDocumentos(DOCUMENTOS, f({ query: '01000759' }), HOY);
+test('busca por número', () => {
+  const r = filtrarDocumentos(DOCUMENTOS, f({ campoBusqueda: 'numero', query: '01000759' }), HOY);
   assert.ok(r.length >= 1);
   assert.ok(r.every((d) => d.numero.includes('01000759')));
 });
@@ -80,7 +80,7 @@ test('un documento vence según su fecha de vencimiento', () => {
 // "Buscar por" acota la búsqueda al campo elegido: el mismo texto da resultados distintos.
 test('la búsqueda mira solo el campo elegido', () => {
   const { idTercero, noDocumento, razonSocial } = DOCUMENTOS[0];
-  assert.equal(filtrarDocumentos(DOCUMENTOS, f({ query: idTercero }), HOY).length, 0, 'Número no mira el tercero');
+  assert.equal(filtrarDocumentos(DOCUMENTOS, f({ campoBusqueda: 'numero', query: idTercero }), HOY).length, 0, 'Número no mira el tercero');
   assert.ok(filtrarDocumentos(DOCUMENTOS, f({ campoBusqueda: 'noDocumento', query: noDocumento }), HOY)
     .every((d) => d.noDocumento.includes(noDocumento)));
   assert.equal(filtrarDocumentos(DOCUMENTOS, f({ campoBusqueda: 'concepto', query: noDocumento }), HOY).length, 0);
@@ -121,4 +121,23 @@ test('ordena por vencimiento y por total sin mutar la lista', () => {
   assert.ok(porTotal.length === DOCUMENTOS.length && porTotal.every((d, i) => i === 0 || total(porTotal[i - 1]) >= total(d)));
   assert.deepEqual(DOCUMENTOS, copia);
   assert.equal(ordenarDocumentos(DOCUMENTOS, null), DOCUMENTOS);
+});
+
+// Por defecto busca por Número; "Todos los campos" (última opción) encuentra por proveedor o
+// por el N° de su factura.
+test('por defecto busca por número; "todos" busca en todos los campos', () => {
+  assert.equal(FILTROS_INICIALES.campoBusqueda, 'numero');
+  assert.equal(CAMPO_BUSQUEDA_OPTIONS.at(-1).value, 'todos');
+  const { numero, noDocumento, razonSocial } = DOCUMENTOS[0];
+  for (const query of [numero, noDocumento, razonSocial.slice(0, 8)]) {
+    assert.ok(filtrarDocumentos(DOCUMENTOS, f({ query, campoBusqueda: 'todos' }), HOY).some((d) => d.numero === numero), query);
+  }
+});
+
+test('una factura pagada no está vencida (anticipos y pagos cuentan)', () => {
+  const item = { valorNeto: 1000, ivaPct: 0, descuento: 0, retefuentePct: 0, reteicaPct: 0, reteivaPct: 0, sobretasaPct: 0, autRet: false };
+  const base = { vence: '2026-11-01', estado: 'contabilizado', items: [item] };
+  assert.equal(estaVencido({ ...base, comprobantes: [{ numero: 'CE-1', total: 1000 }] }, HOY), false);
+  assert.equal(estaVencido({ ...base, anticipos: [{ numero: 'AN-1', valor: 1000 }] }, HOY), false);
+  assert.equal(estaVencido({ ...base, comprobantes: [{ numero: 'CE-1', total: 400 }] }, HOY), true, 'parcial sigue vencida');
 });

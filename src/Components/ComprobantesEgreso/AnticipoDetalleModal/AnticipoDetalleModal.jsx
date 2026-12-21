@@ -149,7 +149,7 @@ export default function AnticipoDetalleModal({ anticipo, onClose, onAccion, onGu
                 title={motivoNoEditable}
                 onClick={() => onAccion('nuevoDetalle', anticipo)}
               >
-                Agregar detalle
+                Agregar ítem
               </Button>
             </div>
             )}
@@ -159,7 +159,7 @@ export default function AnticipoDetalleModal({ anticipo, onClose, onAccion, onGu
 
           <div className="ce-detalle-panel" role="tabpanel">
             {tab === 'detalle' && (
-              <DetalleGrid titulo="Detalle del anticipo" columnas={COL_DETALLE} filas={detalle} acciones={acciones} vacio="Este anticipo aún no tiene detalle. Agrégalo con «Agregar detalle»." />
+              <DetalleGrid titulo="Detalle del anticipo" columnas={COL_DETALLE} filas={detalle} acciones={acciones} vacio="Este anticipo aún no tiene detalle. Agrégalo con «Agregar ítem»." />
             )}
             {tab === 'aplicaciones' && (
               <DetalleGrid titulo="Aplicaciones" columnas={COL_APLICACIONES} filas={aplicaciones} vacio="Ningún documento por pagar ha aplicado este anticipo." />

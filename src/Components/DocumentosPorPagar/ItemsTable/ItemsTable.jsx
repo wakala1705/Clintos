@@ -5,6 +5,10 @@ import { LuChevronDown, LuInbox, LuPencil, LuTrash2 } from 'react-icons/lu';
 import './ItemsTable.css';
 import { calcularItem } from '@/hooks/DocumentosPorPagar/calculos';
 import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
+import { SEDE_ITEM_OPTIONS } from '@/hooks/DocumentosPorPagar/itemDocumento';
+
+// Sede del ítem (los ítems anteriores a que se guardara usan la de la factura).
+const nombreSede = (id) => SEDE_ITEM_OPTIONS.find((o) => o.value === id)?.label ?? id ?? '—';
 
 const siNo = (v) => (v ? 'Sí' : 'No');
 
@@ -32,10 +36,10 @@ function SinItems() {
 // - con `conPanel` (modal de detalle): tabla compacta + panel "Ítem seleccionado".
 // `onEditar(item)` / `onEliminar(item)` (solo borradores, solo con panel): agregan la
 // columna "Acciones" con un botón de cada uno por fila.
-export default function ItemsTable({ items, conPanel = false, onEditar, onEliminar }) {
+export default function ItemsTable({ items, conPanel = false, sedeDocumento, onEditar, onEliminar }) {
   if (items.length === 0) return <SinItems />;
   return conPanel
-    ? <ItemsConPanel items={items} onEditar={onEditar} onEliminar={onEliminar} />
+    ? <ItemsConPanel items={items} sedeDocumento={sedeDocumento} onEditar={onEditar} onEliminar={onEliminar} />
     : <ItemsTablaAncha items={items} />;
 }
 
@@ -62,7 +66,7 @@ function ItemsTablaAncha({ items }) {
             <th className="dpp-num">IVA</th>
             <th className="dpp-num">Descuento</th>
             <th className="dpp-num">Retenciones</th>
-            <th className="dpp-num">Total neto</th>
+            <th className="dpp-num">Total a pagar</th>
           </tr>
         </thead>
         <tbody>
@@ -97,7 +101,7 @@ function ItemsTablaAncha({ items }) {
 // descuento, retenciones, sobretasa) y los datos contables. Clic o Enter/Espacio
 // en una fila la elige; por defecto, el primer ítem. Misma idea que el detalle de
 // Facturas. "Datos contables" es colapsable y arranca contraído.
-function ItemsConPanel({ items, onEditar, onEliminar }) {
+function ItemsConPanel({ items, sedeDocumento, onEditar, onEliminar }) {
   const conAcciones = Boolean(onEditar || onEliminar);
   const [seleccionadoId, setSeleccionadoId] = useState(null);
   // "Datos contables" arranca contraído: lo habitual es revisar los valores.
@@ -124,7 +128,7 @@ function ItemsConPanel({ items, onEditar, onEliminar }) {
               <th>Gasto o servicio</th>
               <th>Detalle</th>
               <th className="dpp-num">Valor neto</th>
-              <th className="dpp-num">Total neto</th>
+              <th className="dpp-num">Total a pagar</th>
               {conAcciones && <th className="dpp-acciones-th">Acciones</th>}
             </tr>
           </thead>
@@ -191,7 +195,7 @@ function ItemsConPanel({ items, onEditar, onEliminar }) {
         </dl>
 
         <div className="dpp-item-total">
-          <span>Total neto del ítem</span>
+          <span>Total a pagar del ítem</span>
           <strong>{formatMoneda(c.total)}</strong>
         </div>
 
@@ -208,6 +212,7 @@ function ItemsConPanel({ items, onEditar, onEliminar }) {
         {contablesAbierto && (
           <dl id="dpp-item-contables" className="dpp-item-lista dpp-item-lista-2col">
             <Fila label="Compañía" value={seleccionado.cia} />
+            <Fila label="Sede" value={nombreSede(seleccionado.idSede ?? sedeDocumento)} />
             <Fila label="Centro de costo" value={seleccionado.cCosto} />
             <Fila label="Egreso contable" value={seleccionado.egrCont} />
             <Fila label="Diferido" value={siNo(seleccionado.diferido)} />

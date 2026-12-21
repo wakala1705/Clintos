@@ -72,7 +72,7 @@ export default function ElegirAperturaCajaModal({ onSelect, onClose }) {
           <table className="ac-tabla">
             <thead>
               <tr>
-                <th>Apertura</th><th>Id. sede</th><th>C. costo</th><th>Caja</th><th>Turno</th>
+                <th>Apertura</th><th>Sede</th><th>C. costo</th><th>Caja</th><th>Turno</th>
                 <th>Cajero</th><th>Id. cta.</th><th>Fecha apertura</th>
               </tr>
             </thead>

@@ -9,6 +9,7 @@ import ItemsTable from '../ItemsTable/ItemsTable';
 import PagosTable from '../PagosTable/PagosTable';
 import TotalesStrip from '../TotalesStrip/TotalesStrip';
 import { calcularTotales } from '@/hooks/DocumentosPorPagar/calculos';
+import { estadoPago } from '@/hooks/DocumentosPorPagar/estadoPago';
 import { formatFecha } from '@/hooks/DocumentosPorPagar/formato';
 
 // Detalle del documento seleccionado: banda con tercero y concepto, pestañas
@@ -84,12 +85,12 @@ export default function DocumentoDetalle({ documento, itemsConPanel = false, con
       <Tabs tabs={tabs} value={tab} onChange={setTab} ariaLabel="Detalle de la factura" />
 
       <div className="dpp-detalle-panel" role="tabpanel">
-        {tab === 'items' && <ItemsTable items={documento.items} conPanel={itemsConPanel} onEditar={onEditarItem} onEliminar={onEliminarItem} />}
+        {tab === 'items' && <ItemsTable items={documento.items} sedeDocumento={documento.sede} conPanel={itemsConPanel} onEditar={onEditarItem} onEliminar={onEliminarItem} />}
         {tab === 'comprobantes' && <PagosTable variante="comprobantes" filas={documento.comprobantes} />}
         {tab === 'cajaMenor' && <PagosTable variante="cajaMenor" filas={documento.cajaMenor} />}
       </div>
 
-      <TotalesStrip totales={calcularTotales(documento.items)} />
+      <TotalesStrip totales={calcularTotales(documento.items)} pago={documento.estado === 'anulado' ? null : estadoPago(documento)} />
     </>
   );
 }

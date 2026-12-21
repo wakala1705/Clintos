@@ -157,6 +157,7 @@ export function construirItem(form, numeroItem) {
   const { pct, autRet } = calcularForm(form);
   return {
     item: numeroItem,
+    idSede: form.idSede,
     codGasto: g.codGasto,
     gasto: g.gasto,
     cia: form.cia,
@@ -188,7 +189,7 @@ export function formDesdeItem(item, doc = {}) {
   const idTercero = item.idTercero ?? doc.idTercero ?? '';
   return {
     ...itemInicial(doc),
-    idSede: doc.sede ?? '01',
+    idSede: item.idSede ?? doc.sede ?? '01',
     cia: item.cia ?? '01',
     cCosto: item.cCosto ?? '',
     codGasto: item.codGasto ?? '',

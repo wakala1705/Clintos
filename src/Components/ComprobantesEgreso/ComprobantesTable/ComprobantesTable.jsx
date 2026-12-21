@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  LuEye, LuFileDown, LuPencil, LuPrinter, LuSearchX,
+  LuBookCheck, LuEye, LuFileDown, LuPencil, LuPrinter, LuSearchX,
 } from 'react-icons/lu';
 import './ComprobantesTable.css';
 import Badge from '@/Components/Badge/Badge';
@@ -10,7 +10,7 @@ import Button from '@/Components/Button/Button';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import { ESTADO_LABEL, ESTADO_TONE } from '@/hooks/ComprobantesEgreso/mockComprobantes';
 import { calcularTotales } from '@/hooks/ComprobantesEgreso/totales';
-import { admiteCambios } from '@/hooks/ComprobantesEgreso/estados';
+import { admiteCambios, motivoNoContabilizable } from '@/hooks/ComprobantesEgreso/estados';
 import {
   COLUMNAS_DEFAULT, lineaUbicacion, tieneCheque,
 } from '@/hooks/ComprobantesEgreso/columnas';
@@ -50,7 +50,7 @@ function CasillaTodos({ estado, onChange }) {
 // se muestra en una fila fija al pie de la tabla con "Exportar PDF" y "Quitar selección".
 // Marcar no abre el detalle: la celda de la casilla corta el click y el Enter de la fila.
 export default function ComprobantesTable({
-  comprobantes, seleccionadoId, onSeleccionar, onAccion, columnas = COLUMNAS_DEFAULT,
+  comprobantes, seleccionadoId, onSeleccionar, onVerDetalle, onAccion, columnas = COLUMNAS_DEFAULT,
   marcados, onMarcar, onMarcarTodos, resumen, onExportar, onQuitarSeleccion,
 }) {
   // Divisor de la columna fija de acciones solo si la tabla se desplaza en horizontal
@@ -103,10 +103,14 @@ export default function ComprobantesTable({
           {comprobantes.map((c) => {
             const seleccionado = c.numero === seleccionadoId;
             const marcado = marcados.has(c.numero);
-            const sinCambios = !admiteCambios(c);
-            const items = [
+            // Mismas acciones que el pie del modal de detalle: un borrador se edita y se
+            // contabiliza (deshabilitado sin ítems); uno contabilizado solo se imprime.
+            const sinItems = !!motivoNoContabilizable(c);
+            const items = admiteCambios(c) ? [
+              { id: 'editar', label: 'Editar', icon: LuPencil, onSelect: () => onAccion('editar', c) },
+              { id: 'contabilizar', label: sinItems ? 'Contabilizar (sin ítems)' : 'Contabilizar', icon: LuBookCheck, disabled: sinItems, onSelect: () => onAccion('contabilizar', c) },
+            ] : [
               { id: 'imprimir', label: 'Imprimir', icon: LuPrinter, onSelect: () => onAccion('imprimir', c) },
-              { id: 'editar', label: 'Editar', icon: LuPencil, disabled: sinCambios, onSelect: () => onAccion('editar', c) },
             ];
             const ubicacion = lineaUbicacion(c, columnas);
             return (
@@ -162,7 +166,7 @@ export default function ComprobantesTable({
                         type="button"
                         className="ce-row-action-btn"
                         aria-label={`Ver detalle del comprobante ${c.numero}`}
-                        onClick={() => onSeleccionar(c.numero)}
+                        onClick={() => onVerDetalle(c.numero)}
                       >
                         <LuEye className="ce-row-action-icon" aria-hidden="true" />
                       </button>

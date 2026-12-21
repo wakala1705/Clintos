@@ -26,6 +26,7 @@ import {
 } from '@/hooks/ComprobantesEgreso/filtros';
 import { eliminarFilaDetalle } from '@/hooks/ComprobantesEgreso/eliminarDetalle';
 import { contabilizar, soloDigitos } from '@/hooks/ComprobantesEgreso/impresion';
+import { admiteCambios } from '@/hooks/ComprobantesEgreso/estados';
 import {
   FORMULARIO_VACIO, agregarFilaDocPagar, claveDoc, formularioDesdeFila, reemplazarFilaDocPagar,
 } from '@/hooks/ComprobantesEgreso/detalleDocPagar';
@@ -57,8 +58,12 @@ const ACCION_TOAST = {
 // Dos modos de vista (recordados, como en Documentos por pagar): "lista" (la tabla
 // ocupa todo y "Ver detalle" / click en la fila abre un modal) y "dividida" (lista
 // arriba y detalle del seleccionado abajo, con divisor arrastrable). En ambos la
-// página no scrollea: cada panel maneja su propio scroll. Solo lectura (datos en
-// memoria). Imprimir / Editar viven en el menú de cada fila y en el detalle.
+// página no scrollea: cada panel maneja su propio scroll. Como en Documentos por pagar, el
+// detalle de abajo (Dividida) es solo lectura: los ítems se agregan, editan y eliminan en el
+// modal de detalle, que abre el ojo "Ver detalle" en los dos modos (un solo modelo de
+// guardado: cambios pendientes hasta "Guardar"). Editar / Contabilizar / Imprimir viven
+// también en el menú "⋯" de cada fila. Imprimir no cambia el estado: solo se imprime lo
+// contabilizado.
 export default function PagosCuentasPorPagar({ seccion }) {
   const [filtros, setFiltros] = useState(FILTROS_INICIALES);
   const [page, setPage] = useState(1);
@@ -208,18 +213,13 @@ export default function PagosCuentasPorPagar({ seccion }) {
     toast(ACCION_TOAST.eliminarDetalle(c, { fila }));
   }
 
-  // Se cerró el diálogo de impresión del sistema: los activos pasan a contabilizado, se recuerda
-  // el último número y se avisa.
+  // Se cerró el diálogo de impresión del sistema: se recuerda el último número y se avisa.
+  // Imprimir NO contabiliza (antes sí, y el navegador no distingue imprimir de cancelar:
+  // cancelar también contabilizaba). Solo se imprimen comprobantes ya contabilizados.
   function handleImpreso(hojas, porEmail) {
-    setEditados((e) => Object.fromEntries([
-      ...Object.entries(e),
-      ...hojas.map((h) => [h.numero, contabilizar(borrador?.numero === h.numero ? borrador : e[h.numero] ?? h)]),
-    ]));
     setUltimoImpreso(soloDigitos(hojas[hojas.length - 1].numero));
     setImprimir(null);
-    // Si se imprimió desde el modal de detalle, ese modal también se cierra.
-    setBorrador(null);
-    toast(`${hojas.length === 1 ? `Comprobante ${hojas[0].numero} enviado` : `${hojas.length} comprobantes enviados`} a impresión y contabilizado${hojas.length === 1 ? '' : 's'}.${porEmail ? ' El envío por email está en desarrollo.' : ''}`);
+    toast(`${hojas.length === 1 ? `Comprobante ${hojas[0].numero} enviado` : `${hojas.length} comprobantes enviados`} a impresión.${porEmail ? ' El envío por email está en desarrollo.' : ''}`);
   }
 
   // Selección múltiple (casillas de la tabla): Set de números, se conserva al paginar y
@@ -255,9 +255,8 @@ export default function PagosCuentasPorPagar({ seccion }) {
     setNuevoAbierto(true);
   }
 
-  // Guarda el comprobante, lo deja primero en la lista y lo selecciona. Como en Anticipos,
-  // abre de inmediato su detalle para agregarle el detalle: en lista, el modal; en dividida
-  // ya se ve abajo al quedar seleccionado. Es asíncrono como lo será con backend: mientras
+  // Guarda el comprobante, lo deja primero en la lista y lo selecciona. Como en Documentos por
+  // pagar, abre de inmediato el modal de detalle (en los dos modos) para agregarle sus ítems. Es asíncrono como lo será con backend: mientras
   // espera, el formulario muestra "Guardando…"; si falla, el error lo muestra él.
   async function handleGuardarNuevo(form) {
     const nuevo = await crearComprobante(form, todos);
@@ -266,8 +265,8 @@ export default function PagosCuentasPorPagar({ seccion }) {
     setPage(1);
     setSeleccionadoId(nuevo.numero);
     setNuevoAbierto(false);
-    if (!dividida) setBorrador(nuevo);
-    toast(`Comprobante ${nuevo.numero} guardado. Agrégale su detalle.`);
+    setBorrador(nuevo);
+    toast(`Comprobante ${nuevo.numero} guardado. Agrégale sus ítems.`);
   }
 
   function handleGuardarEdicion(form) {
@@ -283,6 +282,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
         comprobantes={visibles}
         seleccionadoId={dividida ? seleccionado?.numero ?? null : null}
         onSeleccionar={handleSeleccionar}
+        onVerDetalle={abrirDetalle}
         onAccion={handleAccion}
         columnas={columnas}
         marcados={marcados}
@@ -339,7 +339,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
             defaultRatio={SPLIT_RATIO_DEFAULT}
             label="Redimensionar lista de comprobantes y detalle"
             top={lista}
-            bottom={<ComprobanteDetalle key={seleccionado?.numero ?? 'vacio'} comprobante={seleccionado} onNuevoDetalle={(c) => handleAccion('nuevoDetalle', c)} onEditarDetalle={(c, d) => handleAccion('editarDetalle', c, d)} onEliminarDetalle={(c, d) => handleAccion('eliminarDetalle', c, d)} />}
+            bottom={<ComprobanteDetalle key={seleccionado?.numero ?? 'vacio'} comprobante={seleccionado} />}
           />
         ) : lista}
       </div>
@@ -387,7 +387,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
       {imprimir && (
         <ImpresionComprobantesModal
           comprobante={imprimir}
-          comprobantes={todos}
+          comprobantes={todos.filter((c) => !admiteCambios(c))}
           ultimoImpreso={ultimoImpreso}
           onImpreso={handleImpreso}
           onClose={() => setImprimir(null)}

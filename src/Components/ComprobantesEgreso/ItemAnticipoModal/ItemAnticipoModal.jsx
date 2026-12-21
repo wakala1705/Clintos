@@ -132,7 +132,7 @@ export default function ItemAnticipoModal({ anticipo, item, numeroItem, inicial,
           <ModalHeader
             icon={item ? LuPencil : LuFilePlus2}
             tone="primary"
-            title={item ? 'Editando detalle' : 'Nuevo detalle'}
+            title={item ? 'Editar ítem' : 'Agregar ítem'}
             titleId="iam-title"
             subtitle={`Anticipo ${anticipo.numero} · Ítem ${item ?? numeroItem}`}
             onClose={onClose}
@@ -142,7 +142,7 @@ export default function ItemAnticipoModal({ anticipo, item, numeroItem, inicial,
           <div className="ai-body" ref={bodyRef}>
             <div className="ai-main">
               <section className="ai-grid" aria-label="Gasto">
-                <Campo id="iam-sede" label="Id. sede" span={6}>
+                <Campo id="iam-sede" label="Sede" span={6}>
                   <FormSelect id="iam-sede" value={form.idSede} onChange={(x) => set({ idSede: x })} options={SEDE_ITEM_OPTIONS} />
                 </Campo>
                 <Campo id="iam-ccosto" label="Centro de costo" span={6} requerido error={err('det.cCosto')}>
@@ -264,7 +264,7 @@ export default function ItemAnticipoModal({ anticipo, item, numeroItem, inicial,
           <div className="modal-footer">
             <p className="ce-leyenda-req"><span aria-hidden="true">*</span> Campo obligatorio</p>
             <Button variant="secondary" onClick={onClose}>Cancelar</Button>
-            <Button type="submit">{item ? 'Guardar cambios' : 'Agregar detalle'}</Button>
+            <Button type="submit">Guardar</Button>
           </div>
         </form>
 

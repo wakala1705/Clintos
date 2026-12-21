@@ -37,3 +37,6 @@
 .ip-progreso.imprimiendo .ip-progreso-fill{width:100%;}
 
 .ip-footer{justify-content:center;}
+
+/* Cuántos comprobantes salen con el rango escrito (en vivo). */
+.ip-conteo{margin:0;font-size:var(--fs-sm);color:var(--ink-700);}

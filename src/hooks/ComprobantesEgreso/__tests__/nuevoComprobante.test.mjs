@@ -3,18 +3,19 @@ import assert from 'node:assert/strict';
 import { COMPROBANTES } from '../mockComprobantes.js';
 import { calcularTotales } from '../totales.js';
 import {
-  aplicarPostfechado, aplicarTercero, aplicarTerceroContable, construirComprobante, igualarTerceroContable, terceroContableDistinto,
+  aplicarPostfechado, aplicarTercero, aplicarTipoOperacion, tipoOperacionDe, aplicarTerceroContable, construirComprobante, igualarTerceroContable, terceroContableDistinto,
   datosCuenta, formularioDesdeComprobante, formularioInicial, siguienteNumero, validarFormulario,
 } from '../nuevoComprobante.js';
 
 const valido = () => ({
   ...formularioInicial('2026-12-02', '09:02'),
   cCosto: '01', ctaDesembolso: '4800024051', concepto: 'Pago honorarios', idTercero: '900123456',
+  dependencia: 'Tesorería', tipoOperacion: 'Efectivo',
 });
 
 test('el formulario inicial exige lo básico', () => {
   const e = validarFormulario(formularioInicial('2026-12-02', '09:02'));
-  assert.deepEqual(Object.keys(e).sort(), ['concepto', 'cCosto', 'ctaDesembolso', 'idTercero'].sort());
+  assert.deepEqual(Object.keys(e).sort(), ['concepto', 'cCosto', 'ctaDesembolso', 'dependencia', 'idTercero', 'tipoOperacion'].sort());
 });
 
 test('un formulario completo es válido', () => {
@@ -89,4 +90,57 @@ test('construirComprobante nace activo, sin detalle y con total cero', () => {
   assert.equal(c.noCheque, 0);
   assert.equal(c.fechaPago, '2026-12-02');
   assert.equal(calcularTotales(c).egreso, 0);
+});
+
+test('cheque: el número es obligatorio; al cambiar a otro tipo se limpian número y postfechado', () => {
+  const f = aplicarTipoOperacion(valido(), 'Cheque');
+  assert.ok(validarFormulario(f).noCheque);
+  const conCheque = aplicarPostfechado({ ...f, noCheque: '118300', fechaPago: '2026-12-20' }, true);
+  assert.equal(validarFormulario({ ...conCheque, fechaPago: '2026-12-20' }).noCheque, undefined);
+  const t = aplicarTipoOperacion({ ...conCheque, fechaPago: '2026-12-20' }, 'Efectivo');
+  assert.equal(t.noCheque, '');
+  assert.equal(t.chequePostfechado, false);
+  assert.equal(t.fechaPago, '');
+});
+
+test('transferencia: propone la cuenta principal del tercero y marca pago electrónico', () => {
+  const f = aplicarTipoOperacion(valido(), 'Transferencia');
+  assert.equal(f.cntDestino, 'CT-0201');
+  assert.equal(f.pagoElectronico, 'Sí');
+  assert.deepEqual(validarFormulario(f), {});
+  assert.equal(aplicarTipoOperacion(f, 'Cheque').pagoElectronico, 'No');
+  assert.equal(aplicarTipoOperacion(f, 'Efectivo').cntDestino, '');
+});
+
+test('cuenta destino: debe ser del tercero, y un tercero sin cuentas no admite transferencia', () => {
+  const f = aplicarTipoOperacion(valido(), 'Consignación');
+  assert.ok(validarFormulario({ ...f, cntDestino: 'CT-0101' }).cntDestino);
+  assert.ok(validarFormulario({ ...f, cntDestino: '' }).cntDestino);
+  const sinCuentas = aplicarTercero(f, '830045678');
+  assert.equal(sinCuentas.cntDestino, '');
+  assert.match(validarFormulario(sinCuentas).cntDestino, /no tiene cuentas/);
+});
+
+test('cambiar de tercero cambia la cuenta destino a la principal del nuevo', () => {
+  const f = aplicarTercero(aplicarTipoOperacion(valido(), 'Transferencia'), '901998877');
+  assert.equal(f.cntDestino, 'CT-0902');
+});
+
+test('efectivo: al dejarlo se limpia la apertura de caja', () => {
+  const f = { ...valido(), prefijoTrans: 'ACJ', idTrans: '0100011214' };
+  const t = aplicarTipoOperacion(f, 'Cheque');
+  assert.equal(t.prefijoTrans, '');
+  assert.equal(t.idTrans, '');
+});
+
+test('tipoOperacionDe deduce el tipo de los comprobantes que no lo guardaban', () => {
+  assert.equal(tipoOperacionDe({ tipoOperacion: 'Consignación', noCheque: 5 }), 'Consignación');
+  assert.equal(tipoOperacionDe({ noCheque: 118201 }), 'Cheque');
+  assert.equal(tipoOperacionDe({ noCheque: 0, pagoElectronico: true }), 'Transferencia');
+  assert.equal(tipoOperacionDe({ noCheque: 0, apertura: '0100001158' }), 'Efectivo');
+  assert.equal(tipoOperacionDe({ noCheque: 0 }), '');
+});
+
+test('la dependencia ya no arranca en "Citas"', () => {
+  assert.equal(formularioInicial('2026-12-02').dependencia, '');
 });
