@@ -38,14 +38,27 @@
 
 /* Barra de lo marcado: al final del área de la tabla, encima de la paginación (mismo fondo
    que el encabezado). Padding lateral = el de las celdas, para alinear con la tabla. */
+/* Queda fuera del área que scrollea (.dpp-table-wrap), así que siempre está visible al pie. */
 .dpp-sel-total{
   flex-shrink:0;display:flex;align-items:center;gap:12px;
   padding:8px 10px;background:var(--table-header-bg);border-top:1px solid var(--border);
   font-size:var(--fs-base);color:var(--ink-700);white-space:nowrap;
 }
 .dpp-sel-total > .dpp-strong:first-child{margin-right:4px;}
-/* Valor total pegado al borde derecho. */
-.dpp-sel-valor{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:1px;font-variant-numeric:tabular-nums;}
+/* Valor total: bloque en tono primario, el dato principal de la barra. Su borde derecho
+   cae bajo el de la columna Total (--dpp-sel-offset lo mide DocumentosTable.jsx), y el
+   padding del bloque iguala el de la celda (10px), así la cifra queda alineada con las de
+   la columna. Sin medida (sin tabla), pegado al borde derecho. */
+.dpp-sel-valor{
+  margin-left:auto;margin-right:max(0px, calc(var(--dpp-sel-offset, 10px) - 10px));
+  display:flex;flex-direction:column;align-items:flex-end;gap:1px;
+  /* 9px + 1px de borde = los 10px de padding de la celda. */
+  padding:6px 9px;border-radius:var(--radius);
+  background:var(--primary-50);border:1px solid var(--primary);
+  font-variant-numeric:tabular-nums;
+}
+.dpp-sel-valor-label{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--primary-dark);text-transform:uppercase;letter-spacing:.02em;}
+.dpp-sel-valor-monto{font-size:var(--fs-lg);font-weight:var(--fw-bold);color:var(--primary-dark);}
 /* Marcadas fuera de la página visible: aviso ámbar junto a la cantidad (detalle en el Tooltip). */
 .dpp-sel-fuera{
   display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:20px;

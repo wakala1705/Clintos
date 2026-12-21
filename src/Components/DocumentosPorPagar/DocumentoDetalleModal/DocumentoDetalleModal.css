@@ -1,8 +1,9 @@
 /* .modal-overlay / .modal-card / .modal-footer vienen de ../shared/shared.css. */
 .modal-card.dpp-detalle-modal{width: 1280px;}
 .dpp-detalle-modal-body{display:flex;flex-direction:column;min-height:0;overflow:hidden;}
-/* Fuera del modo dividido el panel no tiene un alto que heredar: se le da uno. */
-.dpp-detalle-modal-body .dpp-detalle-panel{flex:none;height:420px;padding:0 16px;}
+/* Fuera del modo dividido el panel no tiene un alto que heredar: se le da uno
+   (con tope en vh para que el modal siga cabiendo en pantallas bajas). */
+.dpp-detalle-modal-body .dpp-detalle-panel{flex:none;height:min(480px, 62vh);padding:0 16px;}
 /* La tabla y la franja de totales forman un solo bloque con borde, alineado con la
    banda y las pestañas (mismo margen de 16px): la tabla no queda flotando. */
 .dpp-detalle-modal-body .dpp-table-wrap,

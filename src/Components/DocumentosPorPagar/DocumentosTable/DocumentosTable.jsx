@@ -41,11 +41,35 @@ function CasillaTodos({ estado, onChange }) {
 // contabilizadas con ítems) y se desactiva, con el motivo en el title, si a ninguna.
 // `fuera`: marcadas que no están en la página visible (otra página o fuera de los filtros);
 // cuentan para el total y las acciones, por eso se dicen.
-function BarraSeleccion({ resumen, fuera, onContabilizar, onImprimir, onQuitar }) {
+// `tablaRef`: el valor total se alinea con el borde derecho de la columna Total, así se lee
+// como su suma (la columna de acciones queda a su derecha, y la barra de scroll vertical de la
+// tabla, si aparece, también corre la columna). Se mide en vez de fijar un px.
+function BarraSeleccion({ resumen, fuera, onContabilizar, onImprimir, onQuitar, tablaRef }) {
   const nCont = resumen.contabilizables.length;
   const nImp = resumen.imprimibles.length;
+  const barraRef = useRef(null);
+
+  useEffect(() => {
+    const barra = barraRef.current;
+    const tabla = tablaRef?.current;
+    if (!barra) return undefined;
+    function alinear() {
+      const th = tabla?.querySelector('th[data-col="total"]');
+      if (!th) { barra.style.removeProperty('--dpp-sel-offset'); return; }
+      const offset = barra.getBoundingClientRect().right - th.getBoundingClientRect().right;
+      barra.style.setProperty('--dpp-sel-offset', `${Math.max(0, offset)}px`);
+    }
+    alinear();
+    const ro = new ResizeObserver(alinear);
+    ro.observe(barra);
+    if (tabla) ro.observe(tabla);
+    const thTotal = tabla?.querySelector('th[data-col="total"]');
+    if (thTotal) ro.observe(thTotal);
+    return () => ro.disconnect();
+  }, [tablaRef]);
+
   return (
-    <div className="dpp-sel-total" role="status">
+    <div className="dpp-sel-total" role="status" ref={barraRef}>
       <span className="dpp-strong">
         {resumen.cantidad} {resumen.cantidad === 1 ? 'factura seleccionada' : 'facturas seleccionadas'}
       </span>
@@ -78,8 +102,8 @@ function BarraSeleccion({ resumen, fuera, onContabilizar, onImprimir, onQuitar }
         {nCont > 0 ? `Contabilizar (${nCont})` : 'Contabilizar'}
       </Button>
       <span className="dpp-sel-valor">
-        <span className="dpp-sub">Valor total</span>
-        <span className="dpp-strong">{formatMoneda(resumen.total)}</span>
+        <span className="dpp-sel-valor-label">Valor total</span>
+        <span className="dpp-sel-valor-monto">{formatMoneda(resumen.total)}</span>
       </span>
     </div>
   );
@@ -93,7 +117,7 @@ function ThOrden({ campo, label, orden, onOrdenar, className }) {
   let ariaSort = 'none';
   if (activo) ariaSort = orden.dir === 'asc' ? 'ascending' : 'descending';
   return (
-    <th className={className} aria-sort={ariaSort}>
+    <th className={className} aria-sort={ariaSort} data-col={campo}>
       <button type="button" className={`dpp-th-orden${activo ? ' activo' : ''}`} onClick={() => onOrdenar(campo)}>
         {label}
         <Icono className="icon" aria-hidden="true" />
@@ -121,8 +145,10 @@ export default function DocumentosTable({
   marcados, onMarcar, onMarcarTodos, resumen, fueraDeVista = 0, onContabilizarSeleccion, onImprimirSeleccion, onQuitarSeleccion,
   orden = null, onOrdenar,
 }) {
+  const tablaRef = useRef(null);
   const barra = resumen.cantidad > 0 && (
     <BarraSeleccion
+      tablaRef={tablaRef}
       resumen={resumen}
       fuera={fueraDeVista}
       onContabilizar={onContabilizarSeleccion}
@@ -146,7 +172,7 @@ export default function DocumentosTable({
   return (
     <>
       <div className="dpp-table-wrap">
-        <table className="dpp-table dpp-docs-table">
+        <table className="dpp-table dpp-docs-table" ref={tablaRef}>
           <thead>
             <tr>
               <th className="dpp-th-check">

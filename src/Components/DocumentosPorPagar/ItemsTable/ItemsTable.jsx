@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { LuInbox, LuPanelRightClose, LuPanelRightOpen, LuPencil, LuTrash2 } from 'react-icons/lu';
+import { LuChevronDown, LuInbox, LuPencil, LuTrash2 } from 'react-icons/lu';
 import './ItemsTable.css';
 import { calcularItem } from '@/hooks/DocumentosPorPagar/calculos';
 import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
@@ -96,12 +96,12 @@ function ItemsTablaAncha({ items }) {
 // a la derecha el panel "Ítem seleccionado" con el desglose de valores (IVA,
 // descuento, retenciones, sobretasa) y los datos contables. Clic o Enter/Espacio
 // en una fila la elige; por defecto, el primer ítem. Misma idea que el detalle de
-// Facturas.
+// Facturas. "Datos contables" es colapsable y arranca contraído.
 function ItemsConPanel({ items, onEditar, onEliminar }) {
   const conAcciones = Boolean(onEditar || onEliminar);
   const [seleccionadoId, setSeleccionadoId] = useState(null);
-  // El panel arranca contraído (riel angosto) para darle el ancho a la tabla.
-  const [panelAbierto, setPanelAbierto] = useState(false);
+  // "Datos contables" arranca contraído: lo habitual es revisar los valores.
+  const [contablesAbierto, setContablesAbierto] = useState(false);
 
   const seleccionado = items.find((it) => it.item === seleccionadoId) ?? items[0];
   const c = calcularItem(seleccionado);
@@ -173,22 +173,8 @@ function ItemsConPanel({ items, onEditar, onEliminar }) {
         </table>
       </div>
 
-      {panelAbierto ? (
-      <aside id="dpp-item-panel" className="dpp-item-panel" aria-label="Ítem seleccionado">
-        <div className="dpp-item-panel-head">
-          <div className="dpp-item-panel-eyebrow">Ítem seleccionado</div>
-          <button
-            type="button"
-            className="dpp-acc-btn"
-            aria-expanded="true"
-            aria-controls="dpp-item-panel"
-            aria-label="Contraer panel Ítem seleccionado"
-            title="Contraer"
-            onClick={() => setPanelAbierto(false)}
-          >
-            <LuPanelRightClose className="icon" aria-hidden="true" />
-          </button>
-        </div>
+      <aside className="dpp-item-panel" aria-label="Ítem seleccionado">
+        <div className="dpp-item-panel-eyebrow">Ítem seleccionado</div>
         <div className="dpp-item-panel-title">
           Ítem {seleccionado.item} <span className="dpp-sub">{seleccionado.codGasto}</span>
         </div>
@@ -209,29 +195,27 @@ function ItemsConPanel({ items, onEditar, onEliminar }) {
           <strong>{formatMoneda(c.total)}</strong>
         </div>
 
-        <div className="dpp-item-panel-section">Datos contables</div>
-        <dl className="dpp-item-lista dpp-item-lista-2col">
-          <Fila label="Compañía" value={seleccionado.cia} />
-          <Fila label="Centro de costo" value={seleccionado.cCosto} />
-          <Fila label="Egreso contable" value={seleccionado.egrCont} />
-          <Fila label="Diferido" value={siNo(seleccionado.diferido)} />
-          <Fila label="Naturaleza" value={seleccionado.naturaleza} />
-          <Fila label="Autorretenedor" value={siNo(seleccionado.autRet)} />
-        </dl>
-      </aside>
-      ) : (
         <button
           type="button"
-          className="dpp-item-panel-rail"
-          aria-expanded="false"
-          aria-label={`Expandir panel Ítem seleccionado (ítem ${seleccionado.item})`}
-          title="Ver desglose del ítem seleccionado"
-          onClick={() => setPanelAbierto(true)}
+          className="dpp-item-panel-section dpp-item-panel-toggle"
+          aria-expanded={contablesAbierto}
+          aria-controls="dpp-item-contables"
+          onClick={() => setContablesAbierto((v) => !v)}
         >
-          <LuPanelRightOpen className="icon" aria-hidden="true" />
-          <span className="dpp-item-panel-rail-label">Ítem seleccionado · {seleccionado.item}</span>
+          Datos contables
+          <LuChevronDown className="icon" aria-hidden="true" />
         </button>
-      )}
+        {contablesAbierto && (
+          <dl id="dpp-item-contables" className="dpp-item-lista dpp-item-lista-2col">
+            <Fila label="Compañía" value={seleccionado.cia} />
+            <Fila label="Centro de costo" value={seleccionado.cCosto} />
+            <Fila label="Egreso contable" value={seleccionado.egrCont} />
+            <Fila label="Diferido" value={siNo(seleccionado.diferido)} />
+            <Fila label="Naturaleza" value={seleccionado.naturaleza} />
+            <Fila label="Autorretenedor" value={siNo(seleccionado.autRet)} />
+          </dl>
+        )}
+      </aside>
     </div>
   );
 }
