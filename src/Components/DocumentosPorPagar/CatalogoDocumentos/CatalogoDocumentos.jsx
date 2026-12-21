@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LuDownload, LuPlus, LuUpload } from 'react-icons/lu';
+import { LuPlus, LuUpload } from 'react-icons/lu';
 import './CatalogoDocumentos.css';
 import Button from '@/Components/Button/Button';
 import SplitPane from '@/Components/SplitPane/SplitPane';
@@ -26,7 +26,6 @@ import {
 import { hoyISO } from '@/hooks/DocumentosPorPagar/formato';
 import { sincronizarAplicacionesDocumentos } from '@/hooks/DocumentosPorPagar/anticipos';
 import { actualizarRegistrosAnticipos } from '@/hooks/DocumentosPorPagar/useRegistrosAnticipos';
-import { documentosACsv, nombreArchivoCsv } from '@/hooks/DocumentosPorPagar/exportar';
 import { actualizarDocumento } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
 import { crearDocumento } from '@/hooks/DocumentosPorPagar/documentosService';
 import {
@@ -159,17 +158,6 @@ export default function CatalogoDocumentos({ seccion }) {
   }, [todos, filtros, hoy]);
 
   const documentos = useMemo(() => filtrarDocumentos(todos, filtros, hoy), [todos, filtros, hoy]);
-
-  // Exporta a CSV los documentos filtrados (todas las páginas, todas las columnas).
-  function handleExportar() {
-    const url = URL.createObjectURL(new Blob([documentosACsv(documentos, hoy)], { type: 'text/csv;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = nombreArchivoCsv(hoy);
-    a.click();
-    URL.revokeObjectURL(url);
-    toast(documentos.length === 1 ? 'Se exportó 1 documento.' : `Se exportaron ${documentos.length} documentos.`);
-  }
 
   // Cualquier cambio de filtro vuelve a la primera página.
   function handleFiltroChange(patch) {
@@ -316,9 +304,6 @@ export default function CatalogoDocumentos({ seccion }) {
         <div className="dpp-page-head-actions">
           <Button variant="secondary" icon={LuUpload} onClick={() => setImportarAbierto(true)}>
             Importar
-          </Button>
-          <Button variant="secondary" icon={LuDownload} onClick={handleExportar} disabled={documentos.length === 0}>
-            Exportar
           </Button>
           <Button icon={LuPlus} onClick={() => setNuevoAbierto(true)}>
             Nuevo documento

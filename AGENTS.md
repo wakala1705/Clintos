@@ -1129,9 +1129,9 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
   contabilidad.
 - **Estados**: borrador, contabilizado, pagado, anulado. Solo `borrador` es editable;
   `borrador` y `contabilizado` se pueden anular (`mockCatalogo.js`).
-- **Exportar**: CSV (`exportar.js`, con tests) de los documentos filtrados, todas
-  las páginas y todas las columnas (también las opcionales ocultas). Mismo formato
-  que el resto del proyecto: UTF-8 con BOM, coma y todo entre comillas.
+- **Exportar**: el botón se quitó del encabezado del Catálogo (a pedido). La
+  lógica sigue en `exportar.js` (con tests) por si vuelve: CSV de los documentos
+  filtrados, todas las páginas y columnas, UTF-8 con BOM, coma y todo entre comillas.
 - **Importar** (`ImportarDocumentosModal` + `importar.js` + `leerXlsx.js`, con tests):
   la plantilla de Excel (`.xlsx`, ya no CSV) con dos hojas: **Encabezado** (una
   fila por documento, campos de Nuevo documento) y **Detalle** (una fila por ítem,
