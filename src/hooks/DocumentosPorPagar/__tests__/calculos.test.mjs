@@ -68,3 +68,9 @@ test('retecree resta del total y es opcional', () => {
   assert.equal(c.total, 99600);
   assert.equal(calcularItem({ ...base, valorNeto: 100000 }).retecree, 0);
 });
+
+test('retencionesDe suma retenciones y sobretasa (no el descuento): neto + IVA − descuento − retenciones = total', async () => {
+  const { retencionesDe } = await import('../calculos.js');
+  const c = calcularItem({ ...base, valorNeto: 100000, ivaPct: 19, descuento: 500, retefuentePct: 2.5, reteicaPct: 0.966, reteivaPct: 15, sobretasaPct: 1 });
+  assert.equal(redondear(c.neto + c.iva - c.descuento - retencionesDe(c)), c.total);
+});

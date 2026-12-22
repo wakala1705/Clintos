@@ -52,3 +52,10 @@ export function calcularTotales(items) {
     return Object.fromEntries(Object.keys(acc).map((k) => [k, redondear(acc[k] + c[k])]));
   }, TOTALES_VACIOS);
 }
+
+/**
+ * Retenciones de un ítem o de los totales de un documento, en una sola cifra: retefuente,
+ * retecree, reteica, reteiva y sobretasa (la sobretasa resta igual que ellas).
+ * @param {{ retefuente: number, retecree?: number, reteica: number, reteiva: number, sobretasa: number }} c
+ */
+export const retencionesDe = (c) => redondear(c.retefuente + (c.retecree ?? 0) + c.reteica + c.reteiva + c.sobretasa);

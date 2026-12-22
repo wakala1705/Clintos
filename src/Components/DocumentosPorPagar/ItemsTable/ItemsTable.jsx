@@ -1,31 +1,55 @@
 'use client';
 
 import { useState } from 'react';
-import { LuChevronDown, LuInbox, LuPencil, LuTrash2 } from 'react-icons/lu';
+import {
+  LuChevronDown, LuInbox, LuPencil, LuPlus, LuTrash2,
+} from 'react-icons/lu';
 import './ItemsTable.css';
-import { calcularItem } from '@/hooks/DocumentosPorPagar/calculos';
+import Button from '@/Components/Button/Button';
+import { AREAS_FUNCIONALES_CATALOGO } from '@/hooks/AreaFuncional/areaFuncional';
+import { calcularItem, retencionesDe } from '@/hooks/DocumentosPorPagar/calculos';
 import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
-import { SEDE_ITEM_OPTIONS } from '@/hooks/DocumentosPorPagar/itemDocumento';
+import {
+  SEDE_ITEM_OPTIONS, etiquetaNaturaleza, resumenValores,
+} from '@/hooks/DocumentosPorPagar/itemDocumento';
 
 // Sede del ítem (los ítems anteriores a que se guardara usan la de la factura).
 const nombreSede = (id) => SEDE_ITEM_OPTIONS.find((o) => o.value === id)?.label ?? id ?? '—';
+// Centro de costo como "ID - Descripción" (el mismo texto que muestra el modal de ítem).
+const nombreCentroCosto = (id) => {
+  const a = AREAS_FUNCIONALES_CATALOGO.find((x) => x.id === id);
+  return a ? `${a.id} - ${a.descripcion}` : (id || '—');
+};
 
 const siNo = (v) => (v ? 'Sí' : 'No');
 
-function Fila({ label, value }) {
+// Cifra con su signo (+ suma, − resta) cuando no es cero; el cero va atenuado. Mismo criterio
+// que el riel del modal de ítem y la franja de totales.
+const conSigno = (n, signo) => (n ? `${signo} ${formatMoneda(n)}` : formatMoneda(0));
+
+function Fila({ label, value, cero = false }) {
   return (
-    <div className="dpp-item-fila">
+    <div className={`dpp-item-fila${cero ? ' dpp-item-fila-cero' : ''}`}>
       <dt>{label}</dt>
       <dd>{value}</dd>
     </div>
   );
 }
 
-function SinItems() {
+function AgregarItem({ onAgregar, className = '' }) {
+  return (
+    <Button variant="outline" size="sm" icon={LuPlus} className={className} onClick={onAgregar}>
+      Agregar ítem
+    </Button>
+  );
+}
+
+function SinItems({ onAgregar }) {
   return (
     <div className="dpp-empty" role="status">
       <LuInbox className="icon" aria-hidden="true" />
       <p>Esta factura todavía no tiene ítems.</p>
+      {onAgregar && <AgregarItem onAgregar={onAgregar} />}
     </div>
   );
 }
@@ -35,18 +59,20 @@ function SinItems() {
 //   de cada ítem en una fila (retenciones sumadas en una columna).
 // - con `conPanel` (modal de detalle): tabla compacta + panel "Ítem seleccionado".
 // `onEditar(item)` / `onEliminar(item)` (solo borradores, solo con panel): agregan la
-// columna "Acciones" con un botón de cada uno por fila.
-export default function ItemsTable({ items, conPanel = false, sedeDocumento, onEditar, onEliminar }) {
-  if (items.length === 0) return <SinItems />;
+// columna "Acciones" con un botón de cada uno por fila. `onAgregar` (solo borradores):
+// "Agregar ítem" debajo de la última fila y en el estado vacío.
+export default function ItemsTable({
+  items, conPanel = false, sedeDocumento, onEditar, onEliminar, onAgregar,
+}) {
+  if (items.length === 0) return <SinItems onAgregar={onAgregar} />;
   return conPanel
-    ? <ItemsConPanel items={items} sedeDocumento={sedeDocumento} onEditar={onEditar} onEliminar={onEliminar} />
+    ? <ItemsConPanel items={items} sedeDocumento={sedeDocumento} onEditar={onEditar} onEliminar={onEliminar} onAgregar={onAgregar} />
     : <ItemsTablaAncha items={items} />;
 }
 
 // Retenciones del ítem en una sola columna (la sobretasa resta igual que ellas); el desglose
 // va en el title de la celda. Los datos contables (compañía, centro de costo, egreso contable,
 // naturaleza, diferido, autorretenedor) quedan en el modal de detalle, panel "Ítem seleccionado".
-const retencionesDe = (c) => c.retefuente + c.retecree + c.reteica + c.reteiva + c.sobretasa;
 const desgloseRetenciones = (c) => [
   `Retefuente ${formatMoneda(c.retefuente)}`, `Reteica ${formatMoneda(c.reteica)}`,
   `Reteiva ${formatMoneda(c.reteiva)}`, `Sobretasa ${formatMoneda(c.sobretasa)}`,
@@ -97,11 +123,15 @@ function ItemsTablaAncha({ items }) {
 }
 
 // A la izquierda la tabla con lo que identifica a cada ítem (sin scroll lateral) y
-// a la derecha el panel "Ítem seleccionado" con el desglose de valores (IVA,
-// descuento, retenciones, sobretasa) y los datos contables. Clic o Enter/Espacio
-// en una fila la elige; por defecto, el primer ítem. Misma idea que el detalle de
-// Facturas. "Datos contables" es colapsable y arranca contraído.
-function ItemsConPanel({ items, sedeDocumento, onEditar, onEliminar }) {
+// a la derecha el panel "Ítem seleccionado" con el desglose de valores y los datos
+// contables. Clic o Enter/Espacio en una fila la elige; por defecto, el primer ítem.
+// Misma idea que el detalle de Facturas. "Datos contables" es colapsable y arranca contraído.
+// Columnas: el gasto (con su detalle solo si dice algo distinto), el centro de costo y la
+// columna "Impuestos y deducciones" (+ IVA / − descuento y retenciones), para ver por qué el
+// total difiere del neto sin tener que seleccionar la fila.
+function ItemsConPanel({
+  items, sedeDocumento, onEditar, onEliminar, onAgregar,
+}) {
   const conAcciones = Boolean(onEditar || onEliminar);
   const [seleccionadoId, setSeleccionadoId] = useState(null);
   // "Datos contables" arranca contraído: lo habitual es revisar los valores.
@@ -109,6 +139,7 @@ function ItemsConPanel({ items, sedeDocumento, onEditar, onEliminar }) {
 
   const seleccionado = items.find((it) => it.item === seleccionadoId) ?? items[0];
   const c = calcularItem(seleccionado);
+  const resumen = resumenValores(c);
 
   function onKeyDown(e, id) {
     // Enter/Espacio sobre un botón de la fila lo activa a él, no selecciona la fila.
@@ -126,8 +157,9 @@ function ItemsConPanel({ items, sedeDocumento, onEditar, onEliminar }) {
           <thead>
             <tr>
               <th>Gasto o servicio</th>
-              <th>Detalle</th>
+              <th>Centro de costo</th>
               <th className="dpp-num">Valor neto</th>
+              <th className="dpp-num">Impuestos y deducciones</th>
               <th className="dpp-num">Total a pagar</th>
               {conAcciones && <th className="dpp-acciones-th">Acciones</th>}
             </tr>
@@ -136,6 +168,7 @@ function ItemsConPanel({ items, sedeDocumento, onEditar, onEliminar }) {
             {items.map((it) => {
               const activo = it.item === seleccionado.item;
               const calc = calcularItem(it);
+              const { deducciones } = resumenValores(calc);
               return (
                 <tr
                   key={it.item}
@@ -148,11 +181,22 @@ function ItemsConPanel({ items, sedeDocumento, onEditar, onEliminar }) {
                   <td className="dpp-items-wrap">
                     <div className="dpp-cell-2">
                       <span className="dpp-main">{it.gasto}</span>
+                      {it.detalle && it.detalle !== it.gasto && <span className="dpp-items-detalle">{it.detalle}</span>}
                       <span className="dpp-sub">Código: {it.codGasto}</span>
                     </div>
                   </td>
-                  <td className="dpp-items-wrap">{it.detalle}</td>
+                  <td className="dpp-items-wrap">{nombreCentroCosto(it.cCosto)}</td>
                   <td className="dpp-num">{formatMoneda(calc.neto)}</td>
+                  <td className="dpp-num">
+                    {calc.iva || deducciones ? (
+                      <div className="dpp-cell-2 dpp-items-ajustes">
+                        {calc.iva > 0 && <span>{conSigno(calc.iva, '+')}</span>}
+                        {deducciones > 0 && <span>{conSigno(deducciones, '−')}</span>}
+                      </div>
+                    ) : (
+                      <span className="dpp-muted" aria-label="Sin impuestos ni deducciones">—</span>
+                    )}
+                  </td>
                   <td className="dpp-num dpp-strong">{formatMoneda(calc.total)}</td>
                   {conAcciones && (
                     <td className="dpp-acciones-td">
@@ -175,8 +219,15 @@ function ItemsConPanel({ items, sedeDocumento, onEditar, onEliminar }) {
             })}
           </tbody>
         </table>
+        {/* La siguiente acción natural en un borrador, justo donde termina la lista. */}
+        {onAgregar && (
+          <div className="dpp-items-agregar">
+            <AgregarItem onAgregar={onAgregar} />
+          </div>
+        )}
       </div>
 
+      {/* Mismo orden, signos y desglose que el riel del modal "Agregar ítem". */}
       <aside className="dpp-item-panel" aria-label="Ítem seleccionado">
         <div className="dpp-item-panel-eyebrow">Ítem seleccionado</div>
         <div className="dpp-item-panel-title">
@@ -186,16 +237,21 @@ function ItemsConPanel({ items, sedeDocumento, onEditar, onEliminar }) {
 
         <dl className="dpp-item-lista">
           <Fila label="Valor neto" value={formatMoneda(c.neto)} />
-          <Fila label="IVA" value={formatMoneda(c.iva)} />
-          <Fila label="Descuento" value={formatMoneda(c.descuento)} />
-          <Fila label="Retefuente" value={formatMoneda(c.retefuente)} />
-          <Fila label="Reteica" value={formatMoneda(c.reteica)} />
-          <Fila label="Reteiva" value={formatMoneda(c.reteiva)} />
-          <Fila label="Sobretasa" value={formatMoneda(c.sobretasa)} />
+          <Fila label="IVA" value={conSigno(c.iva, '+')} cero={!c.iva} />
+          <Fila label="Retefuente" value={conSigno(c.retefuente, '−')} cero={!c.retefuente} />
+          <Fila label="Reteica" value={conSigno(c.reteica, '−')} cero={!c.reteica} />
+          <Fila label="Reteiva" value={conSigno(c.reteiva, '−')} cero={!c.reteiva} />
+          <Fila label="Sobretasa" value={conSigno(c.sobretasa, '−')} cero={!c.sobretasa} />
+          <Fila label="Descuento" value={conSigno(c.descuento, '−')} cero={!c.descuento} />
+        </dl>
+
+        <dl className="dpp-item-lista dpp-item-desglose">
+          <Fila label="Subtotal (neto + IVA)" value={formatMoneda(resumen.subtotal)} />
+          <Fila label="Deducciones" value={conSigno(resumen.deducciones, '−')} />
         </dl>
 
         <div className="dpp-item-total">
-          <span>Total a pagar del ítem</span>
+          <span>Total a pagar</span>
           <strong>{formatMoneda(c.total)}</strong>
         </div>
 
@@ -216,7 +272,7 @@ function ItemsConPanel({ items, sedeDocumento, onEditar, onEliminar }) {
             <Fila label="Centro de costo" value={seleccionado.cCosto} />
             <Fila label="Egreso contable" value={seleccionado.egrCont} />
             <Fila label="Diferido" value={siNo(seleccionado.diferido)} />
-            <Fila label="Naturaleza" value={seleccionado.naturaleza} />
+            <Fila label="Naturaleza" value={etiquetaNaturaleza(seleccionado.naturaleza)} />
             <Fila label="Autorretenedor" value={siNo(seleccionado.autRet)} />
           </dl>
         )}

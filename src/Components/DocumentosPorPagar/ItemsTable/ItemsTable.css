@@ -71,3 +71,18 @@
 .dpp-acc-btn:hover{background:var(--gray-bg);color:var(--ink-900);}
 .dpp-acc-btn-danger:hover{background:var(--red-bg);color:var(--red);}
 .dpp-acc-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+
+/* Detalle del ítem bajo el gasto, solo cuando dice algo distinto del gasto. */
+.dpp-items-detalle{font-size:var(--fs-sm);color:var(--ink-700);}
+/* "Impuestos y deducciones": + IVA arriba, − deducciones abajo. */
+.dpp-items-ajustes{align-items:flex-end;}
+.dpp-items-ajustes span{font-variant-numeric:tabular-nums;}
+/* "Agregar ítem" justo debajo de la última fila (solo borradores). */
+.dpp-items-agregar{padding:12px 16px;border-top:1px solid var(--border);}
+
+/* Panel: los conceptos en cero van atenuados (se leen de un vistazo los que sí aplican). */
+.dpp-item-fila.dpp-item-fila-cero dt,
+.dpp-item-fila.dpp-item-fila-cero dd{color:var(--ink-400);}
+/* Desglose antes del total, como en el modal de ítem: subtotal − deducciones = total. */
+.dpp-item-desglose{margin-top:12px;padding-top:12px;border-top:1px solid var(--border);}
+.dpp-item-desglose + .dpp-item-total{border-top:none;margin-top:4px;}

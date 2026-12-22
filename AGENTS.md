@@ -677,7 +677,9 @@ borde inferior) y 12px de espacio hasta el contenido.
 - Solo consume tokens de la feature (`--bg`/`--surface`/`--gray-bg`/`--border`/
   `--primary`/`--primary-dark`/`--ink-500`/`--ink-900`); toda feature que lo monte
   debe declararlos en su `:root`.
-- Teclado: ←/→/Inicio/Fin cambian de pestaña (roving tabindex).
+- Teclado: ←/→/Inicio/Fin cambian de pestaña (roving tabindex), saltando las deshabilitadas.
+- Pestaña deshabilitada: `{ disabled: true, hint: 'por qué' }` (atenuada, `aria-disabled`, el
+  motivo en el `title`; usa además `--ink-400`). Primer uso: los pagos de una factura en borrador.
 - Usos: `ComprobanteDetalle` (con `trailing`) y `DocumentoDetalle`. Los chips de
   filtro (`ChipFilter`/`SegmentedFilterBar`) siguen siendo para filtrar listados.
 
@@ -1181,8 +1183,21 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
   imprimible), nunca "Total neto": para contabilidad "neto" es la base sin impuestos.
 - **Saldo** (`estadoPago.js`, con tests): saldo = total − anticipos aplicados − pagos
   (comprobantes de egreso + caja menor); la columna Pago y "vencida" salen de ahí. La
-  franja de totales del detalle agrega una fila Anticipos aplicados · Pagado · Saldo
-  por pagar (no en anuladas).
+  franja de totales del detalle se lee como fórmula en una fila: Neto + IVA − Retenciones
+  (retefuente, reteica, reteiva y sobretasa en una cifra, desglose en tooltip; `retencionesDe`)
+  − Descuento = Total − Anticipos aplicados − Pagado = Saldo por pagar (sin la parte del pago
+  en anuladas). Signo solo si la cifra no es cero; los ceros, atenuados.
+- **Modal de detalle** (`DocumentoDetalleModal`, borrador): con cambios pendientes el botón
+  principal es **Guardar** y "Cambios sin guardar" va junto a él en el pie (no junto a la X);
+  Contabilizar pasa a decir **"Guardar y contabilizar"** (ya contabilizaba lo que se ve). Sin
+  cambios, el principal es Contabilizar; "Agregar ítem" de la banda es secundario y se repite
+  debajo de la última fila y en el estado vacío. "Editar encabezado" (no "Editar"). La banda
+  muestra Tercero con su Id y **Vence** (aviso rojo y vencimiento relativo, como la lista; los
+  dos modos, vía `hoy`). Tabla de ítems: Gasto (con el detalle solo si difiere del gasto),
+  Centro de costo e "Impuestos y deducciones" (+ IVA / − deducciones). El panel "Ítem
+  seleccionado" usa el mismo orden, signos y desglose Subtotal/Deducciones que el modal de ítem.
+  En un borrador, las pestañas Comprobantes de egreso y Egreso de caja menor van
+  deshabilitadas ("Disponible al contabilizar").
 - **Sede del ítem**: `construirItem` la guarda (`idSede`) y se ve en "Datos
   contables"; los ítems sin ella usan la sede de la factura.
 - **Cálculo de impuestos por porcentaje** (`calculos.js`, con tests): IVA,

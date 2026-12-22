@@ -19,3 +19,5 @@
 
 /* Acción destructiva (Eliminar borrador / Anular) a la izquierda del pie, lejos de las que avanzan. */
 .modal-footer .dpp-footer-izq{margin-right:auto;}
+/* "Cambios sin guardar" junto a Guardar, el botón que lo resuelve. */
+.modal-footer .dpp-footer-aviso{align-self:center;}

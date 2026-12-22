@@ -443,7 +443,7 @@ export default function CatalogoDocumentos({ seccion }) {
             defaultRatio={SPLIT_RATIO_DEFAULT}
             label="Redimensionar lista de facturas y detalle"
             top={lista}
-            bottom={<DocumentoDetalle key={seleccionado?.numero ?? 'vacio'} documento={seleccionado} />}
+            bottom={<DocumentoDetalle key={seleccionado?.numero ?? 'vacio'} documento={seleccionado} hoy={hoy} />}
           />
         ) : lista}
       </div>
@@ -456,6 +456,7 @@ export default function CatalogoDocumentos({ seccion }) {
         documento={detalleDoc}
         onClose={cerrarDetalle}
         sucio={borradorSucio}
+        hoy={hoy}
         onAccion={handleAccionDetalle}
       />
 

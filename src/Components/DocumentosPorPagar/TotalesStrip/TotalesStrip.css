@@ -1,17 +1,16 @@
 /* .dpp-totales / .dpp-total-cell se estilan en ../shared/shared.css (también los usa
-   AnticiposProveedorModal); aquí solo las 8 columnas de los totales del documento. */
-.dpp-totales.dpp-totales-documento{grid-template-columns:repeat(8,minmax(0,1fr));}
+   AnticiposProveedorModal); aquí solo lo de los totales del documento: una sola fila que
+   se lee como fórmula (5 celdas, u 8 con la parte del pago). */
+.dpp-totales.dpp-totales-documento{grid-template-columns:repeat(5,minmax(0,1fr));}
+.dpp-totales.dpp-totales-documento.con-pago{grid-template-columns:repeat(8,minmax(0,1fr));}
+.dpp-totales-documento .dpp-total-cell dd{text-align:left;}
+.dpp-totales-documento .dpp-total-cero dd{color:var(--ink-400);font-weight:var(--fw-medium);}
+.dpp-totales-documento dt{display:flex;align-items:center;gap:4px;}
+.dpp-total-ayuda{width:12px;height:12px;color:var(--ink-400);cursor:help;}
 
-/* Fila del saldo: anticipos y pagado alineados a la derecha, saldo justo debajo de Total
-   (las 3 celdas cubren la fila entera, así no quedan huecos con el color del borde). */
-.dpp-totales-documento .dpp-saldo-anticipos{grid-column:1 / span 4;align-items:flex-end;}
-.dpp-totales-documento .dpp-saldo-pagado{grid-column:5 / span 3;align-items:flex-end;}
-.dpp-totales-documento .dpp-saldo{grid-column:8;}
-
-/* Tablet: 4 columnas × 2 filas para que las cifras no se corten. */
+/* Tablet: 4 columnas × 2 filas para que las cifras no se corten (el total queda al final
+   de la primera fila al haber pago: Neto, IVA, Retenciones, Descuento / Total, ...). */
 @media (max-width:1024px){
-  .dpp-totales.dpp-totales-documento{grid-template-columns:repeat(4,minmax(0,1fr));}
-  .dpp-totales-documento .dpp-saldo-anticipos{grid-column:1 / span 2;}
-  .dpp-totales-documento .dpp-saldo-pagado{grid-column:3;}
-  .dpp-totales-documento .dpp-saldo{grid-column:4;}
+  .dpp-totales.dpp-totales-documento,
+  .dpp-totales.dpp-totales-documento.con-pago{grid-template-columns:repeat(4,minmax(0,1fr));}
 }

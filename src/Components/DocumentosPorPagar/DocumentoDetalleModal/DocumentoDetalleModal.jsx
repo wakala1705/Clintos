@@ -14,7 +14,10 @@ import { motivoNoAnulable } from '@/hooks/DocumentosPorPagar/estados';
 
 // Modal de "Ver detalle" del modo Lista (en el modo Dividida el mismo contenido
 // ya está en pantalla, debajo de la lista). `documento` null = cerrado.
-export default function DocumentoDetalleModal({ documento, onClose, sucio = false, onAccion }) {
+// `hoy` ('YYYY-MM-DD'): para "Vence" en la banda (vencida / vencimiento relativo).
+export default function DocumentoDetalleModal({
+  documento, onClose, sucio = false, onAccion, hoy,
+}) {
   useEffect(() => {
     if (!documento) return undefined;
     function handleKeyDown(e) {
@@ -32,6 +35,7 @@ export default function DocumentoDetalleModal({ documento, onClose, sucio = fals
   const esBorrador = documento.estado === 'borrador';
   const esContabilizado = documento.estado === 'contabilizado';
   const noAnulable = esContabilizado ? motivoNoAnulable(documento) : undefined;
+  const sinItems = documento.items.length === 0;
 
   return (
     <div className="modal-overlay" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -42,8 +46,6 @@ export default function DocumentoDetalleModal({ documento, onClose, sucio = fals
           title={`Factura ${documento.numero}`}
           titleId="dpp-detalle-modal-title"
           titleAdornment={<Badge tone={ESTADO_TONE[documento.estado]}>{ESTADO_LABEL[documento.estado]}</Badge>}
-          // Los cambios del modal (ítems, encabezado) solo se conservan al pulsar Guardar.
-          trailing={sucio ? <Badge tone="warn" dot>Cambios sin guardar</Badge> : undefined}
           onClose={onClose}
           closeLabel="Cerrar detalle"
           autoFocusClose
@@ -53,36 +55,51 @@ export default function DocumentoDetalleModal({ documento, onClose, sucio = fals
             documento={documento}
             itemsConPanel
             conDatosDocumento
+            hoy={hoy}
+            // Un solo botón principal en pantalla (el del pie): "Agregar ítem" va como secundario
+            // aquí y también debajo de la tabla, donde termina la lista.
             bandaAccion={esBorrador && (
               <>
                 <Button variant="secondary-accent" icon={LuPencil} onClick={() => onAccion?.('editar', documento)}>
-                  Editar
+                  Editar encabezado
                 </Button>
-                <Button variant="primary" icon={LuPlus} onClick={() => onAccion?.('agregarItems', documento)}>
+                <Button variant="secondary-accent" icon={LuPlus} onClick={() => onAccion?.('agregarItems', documento)}>
                   Agregar ítem
                 </Button>
               </>
             )}
             onEditarItem={esBorrador ? (it) => onAccion?.('editarItem', documento, it) : undefined}
             onEliminarItem={esBorrador ? (it) => onAccion?.('eliminarItem', documento, it) : undefined}
+            onAgregarItem={esBorrador ? () => onAccion?.('agregarItems', documento) : undefined}
           />
         </div>
+        {/* Jerarquía del pie de un borrador: con cambios pendientes el principal es Guardar y el
+            aviso "Cambios sin guardar" va junto a él (no en la esquina opuesta, junto a la X);
+            Contabilizar incluye esos cambios, así que lo dice ("Guardar y contabilizar").
+            Sin cambios, el principal es Contabilizar. */}
         {esBorrador && (
           <div className="modal-footer">
             <Button variant="danger-outline" icon={LuTrash2} className="dpp-footer-izq" onClick={() => onAccion?.('eliminar', documento)}>
               Eliminar borrador
             </Button>
-            <Button variant="secondary-accent" icon={LuSave} disabled={!sucio} title={sucio ? undefined : 'No hay cambios por guardar'} onClick={() => onAccion?.('guardar', documento)}>
+            {sucio && <Badge tone="warn" dot className="dpp-footer-aviso">Cambios sin guardar</Badge>}
+            <Button
+              variant={sucio ? 'primary' : 'secondary-accent'}
+              icon={LuSave}
+              disabled={!sucio}
+              title={sucio ? undefined : 'No hay cambios por guardar'}
+              onClick={() => onAccion?.('guardar', documento)}
+            >
               Guardar
             </Button>
             <Button
-              variant="secondary-accent"
+              variant={sucio ? 'secondary-accent' : 'primary'}
               icon={LuBookCheck}
-              disabled={documento.items.length === 0}
-              title={documento.items.length === 0 ? 'Agrega al menos un ítem para contabilizar' : undefined}
+              disabled={sinItems}
+              title={sinItems ? 'Agrega al menos un ítem para contabilizar' : undefined}
               onClick={() => onAccion?.('contabilizar', documento)}
             >
-              Contabilizar
+              {sucio ? 'Guardar y contabilizar' : 'Contabilizar'}
             </Button>
           </div>
         )}

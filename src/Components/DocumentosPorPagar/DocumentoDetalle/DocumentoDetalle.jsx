@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { LuBan, LuFileSearch } from 'react-icons/lu';
+import { LuBan, LuFileSearch, LuTriangleAlert } from 'react-icons/lu';
 import './DocumentoDetalle.css';
 import Badge from '@/Components/Badge/Badge';
 import Tabs from '@/Components/Tabs/Tabs';
@@ -10,7 +10,11 @@ import PagosTable from '../PagosTable/PagosTable';
 import TotalesStrip from '../TotalesStrip/TotalesStrip';
 import { calcularTotales } from '@/hooks/DocumentosPorPagar/calculos';
 import { estadoPago } from '@/hooks/DocumentosPorPagar/estadoPago';
-import { formatFecha } from '@/hooks/DocumentosPorPagar/formato';
+import { estaVencido } from '@/hooks/DocumentosPorPagar/filtros';
+import { formatFecha, venceRelativo } from '@/hooks/DocumentosPorPagar/formato';
+
+// Un borrador todavía no se paga: sus pestañas de pagos van deshabilitadas con el motivo.
+const HINT_PAGOS_BORRADOR = 'Disponible al contabilizar: un borrador todavía no se paga.';
 
 // Detalle del documento seleccionado: banda con tercero y concepto, pestañas
 // (ítems / comprobantes de egreso / egreso de caja menor) y franja de totales.
@@ -21,8 +25,14 @@ import { formatFecha } from '@/hooks/DocumentosPorPagar/formato';
 // `conDatosDocumento`: agrega a la banda el tipo, número y fecha del documento
 // (el modal los muestra ahí en vez de como subtítulo del encabezado).
 // `bandaAccion`: acción opcional al final de la banda, alineada a la derecha
-// (el modal pone ahí "Editar" y "Agregar ítem" si es borrador).
-export default function DocumentoDetalle({ documento, itemsConPanel = false, conDatosDocumento = false, bandaAccion, onEditarItem, onEliminarItem }) {
+// (el modal pone ahí "Editar encabezado" y "Agregar ítem" si es borrador).
+// `hoy` ('YYYY-MM-DD'): agrega a la banda "Vence", con el aviso de vencida y el
+// vencimiento relativo, igual que la lista. `onAgregarItem` (borradores): "Agregar ítem"
+// debajo de la tabla de ítems.
+export default function DocumentoDetalle({
+  documento, itemsConPanel = false, conDatosDocumento = false, bandaAccion, hoy,
+  onEditarItem, onEliminarItem, onAgregarItem,
+}) {
   const [tab, setTab] = useState('items');
 
   if (!documento) {
@@ -34,11 +44,23 @@ export default function DocumentoDetalle({ documento, itemsConPanel = false, con
     );
   }
 
+  const esBorrador = documento.estado === 'borrador';
+  const pago = documento.estado === 'anulado' ? null : estadoPago(documento);
   const tabs = [
     { value: 'items', label: 'Ítems', count: documento.items.length },
-    { value: 'comprobantes', label: 'Comprobantes de egreso', count: documento.comprobantes.length },
-    { value: 'cajaMenor', label: 'Egreso de caja menor', count: documento.cajaMenor.length },
+    {
+      value: 'comprobantes', label: 'Comprobantes de egreso', count: documento.comprobantes.length,
+      disabled: esBorrador, hint: HINT_PAGOS_BORRADOR,
+    },
+    {
+      value: 'cajaMenor', label: 'Egreso de caja menor', count: documento.cajaMenor.length,
+      disabled: esBorrador, hint: HINT_PAGOS_BORRADOR,
+    },
   ];
+  // Vencida: misma regla y mismo aviso que la columna Vence de la lista. Una anulada o pagada
+  // ya no se debe: sin vencimiento relativo.
+  const vencida = hoy ? estaVencido(documento, hoy) : false;
+  const conRelativo = hoy && documento.estado !== 'anulado' && pago?.tipo !== 'pagado';
 
   return (
     <>
@@ -62,13 +84,26 @@ export default function DocumentoDetalle({ documento, itemsConPanel = false, con
           </div>
         )}
         <div className="dpp-detalle-dato">
-          <span className="dpp-detalle-label">Razón social</span>
-          <span className="dpp-detalle-valor">{documento.razonSocial}</span>
+          <span className="dpp-detalle-label">Tercero</span>
+          <span className="dpp-detalle-valor">
+            {documento.razonSocial}
+            <span className="dpp-detalle-sub"> · Id: {documento.idTercero}</span>
+          </span>
         </div>
         <div className="dpp-detalle-dato">
           <span className="dpp-detalle-label">Concepto</span>
           <span className="dpp-detalle-valor">{documento.concepto}</span>
         </div>
+        {hoy && documento.vence && (
+          <div className="dpp-detalle-dato">
+            <span className="dpp-detalle-label">Vence</span>
+            <span className={`dpp-detalle-valor${vencida ? ' dpp-detalle-vencida' : ''}`}>
+              {vencida && <LuTriangleAlert className="icon" aria-label="Factura vencida" role="img" />}
+              {formatFecha(documento.vence)}
+              {conRelativo && <span className="dpp-detalle-sub"> · {venceRelativo(documento.vence, hoy)}</span>}
+            </span>
+          </div>
+        )}
         {documento.conDocEquivalente && (
           <Badge tone="info" dot>Con documento equivalente de factura</Badge>
         )}
@@ -85,12 +120,21 @@ export default function DocumentoDetalle({ documento, itemsConPanel = false, con
       <Tabs tabs={tabs} value={tab} onChange={setTab} ariaLabel="Detalle de la factura" />
 
       <div className="dpp-detalle-panel" role="tabpanel">
-        {tab === 'items' && <ItemsTable items={documento.items} sedeDocumento={documento.sede} conPanel={itemsConPanel} onEditar={onEditarItem} onEliminar={onEliminarItem} />}
+        {tab === 'items' && (
+          <ItemsTable
+            items={documento.items}
+            sedeDocumento={documento.sede}
+            conPanel={itemsConPanel}
+            onEditar={onEditarItem}
+            onEliminar={onEliminarItem}
+            onAgregar={onAgregarItem}
+          />
+        )}
         {tab === 'comprobantes' && <PagosTable variante="comprobantes" filas={documento.comprobantes} />}
         {tab === 'cajaMenor' && <PagosTable variante="cajaMenor" filas={documento.cajaMenor} />}
       </div>
 
-      <TotalesStrip totales={calcularTotales(documento.items)} pago={documento.estado === 'anulado' ? null : estadoPago(documento)} />
+      <TotalesStrip totales={calcularTotales(documento.items)} pago={pago} />
     </>
   );
 }

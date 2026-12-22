@@ -1,43 +1,51 @@
+import { LuInfo } from 'react-icons/lu';
 import './TotalesStrip.css';
+import Tooltip from '@/Components/Tooltip/Tooltip';
+import { retencionesDe } from '@/hooks/DocumentosPorPagar/calculos';
 import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 
-const CAMPOS = [
-  { key: 'neto', label: 'Neto' },
-  { key: 'iva', label: 'IVA' },
-  { key: 'retefuente', label: 'Retefuente' },
-  { key: 'reteica', label: 'Reteica' },
-  { key: 'reteiva', label: 'Reteiva' },
-  { key: 'sobretasa', label: 'Sobretasas' },
-  { key: 'descuento', label: 'Descuento' },
-  { key: 'total', label: 'Total', destacado: true },
-];
-
-// Franja de totales del documento (suma de todos sus ítems, ver calculos.js). Con `pago`
-// (estadoPago.js) agrega una segunda fila con lo que ya cubren los anticipos y los pagos y el
-// saldo por pagar, debajo de Total; una anulada no la lleva (ya no se paga).
-export default function TotalesStrip({ totales, pago }) {
+// Cifra con su signo (+ suma, − resta) cuando no es cero; el cero va atenuado.
+function Celda({ label, valor, signo, destacado = false, ayuda }) {
+  const cifra = valor && signo ? `${signo} ${formatMoneda(valor)}` : formatMoneda(valor);
   return (
-    <dl className="dpp-totales dpp-totales-documento" aria-label="Totales de la factura">
-      {CAMPOS.map((c) => (
-        <div key={c.key} className={`dpp-total-cell${c.destacado ? ' destacado' : ''}`}>
-          <dt>{c.label}</dt>
-          <dd>{formatMoneda(totales[c.key])}</dd>
-        </div>
-      ))}
+    <div className={`dpp-total-cell${destacado ? ' destacado' : ''}${!valor && !destacado ? ' dpp-total-cero' : ''}`}>
+      <dt>
+        {label}
+        {ayuda && (
+          <Tooltip content={ayuda}>
+            <LuInfo className="icon dpp-total-ayuda" aria-label={`Desglose de ${label.toLowerCase()}: ${ayuda}`} role="img" />
+          </Tooltip>
+        )}
+      </dt>
+      <dd>{cifra}</dd>
+    </div>
+  );
+}
+
+// Franja de totales del documento (suma de todos sus ítems, ver calculos.js), leída como una
+// fórmula de izquierda a derecha: Neto + IVA − Retenciones − Descuento = Total; y con `pago`
+// (estadoPago.js), − Anticipos − Pagado = Saldo por pagar. Las retenciones (retefuente,
+// reteica, reteiva, sobretasa) van en una sola cifra con su desglose en un tooltip. Una
+// anulada no lleva la parte del pago (ya no se paga).
+export default function TotalesStrip({ totales, pago }) {
+  const desglose = [
+    `Retefuente ${formatMoneda(totales.retefuente)}`, `Reteica ${formatMoneda(totales.reteica)}`,
+    `Reteiva ${formatMoneda(totales.reteiva)}`, `Sobretasa ${formatMoneda(totales.sobretasa)}`,
+    totales.retecree > 0 && `Retecree ${formatMoneda(totales.retecree)}`,
+  ].filter(Boolean).join(' · ');
+
+  return (
+    <dl className={`dpp-totales dpp-totales-documento${pago ? ' con-pago' : ''}`} aria-label="Totales de la factura">
+      <Celda label="Neto" valor={totales.neto} />
+      <Celda label="IVA" valor={totales.iva} signo="+" />
+      <Celda label="Retenciones" valor={retencionesDe(totales)} signo="−" ayuda={desglose} />
+      <Celda label="Descuento" valor={totales.descuento} signo="−" />
+      <Celda label="Total" valor={totales.total} destacado />
       {pago && (
         <>
-          <div className="dpp-total-cell dpp-saldo-anticipos">
-            <dt>Anticipos aplicados</dt>
-            <dd>{formatMoneda(pago.anticipos)}</dd>
-          </div>
-          <div className="dpp-total-cell dpp-saldo-pagado">
-            <dt>Pagado (egresos y caja menor)</dt>
-            <dd>{formatMoneda(pago.pagado)}</dd>
-          </div>
-          <div className="dpp-total-cell dpp-saldo destacado">
-            <dt>Saldo por pagar</dt>
-            <dd>{formatMoneda(pago.saldo)}</dd>
-          </div>
+          <Celda label="Anticipos aplicados" valor={pago.anticipos} signo="−" />
+          <Celda label="Pagado" valor={pago.pagado} signo="−" ayuda="Comprobantes de egreso y egresos de caja menor" />
+          <Celda label="Saldo por pagar" valor={pago.saldo} destacado />
         </>
       )}
     </dl>

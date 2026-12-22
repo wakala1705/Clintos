@@ -32,3 +32,7 @@
 .ui-tab:last-child::after{display:none;}
 /* Acción a la derecha de la fila, centrada respecto a las pestañas. */
 .ui-tabs-trailing{margin-left:auto;margin-bottom:6px;display:flex;align-items:center;}
+/* Pestaña deshabilitada (ej. pagos de una factura en borrador): atenuada, sin hover. */
+.ui-tab[aria-disabled="true"]{color:var(--ink-400);opacity:.6;cursor:not-allowed;}
+.ui-tab[aria-disabled="true"]:hover{background:transparent;color:var(--ink-400);}
+.ui-tab[aria-disabled="true"] .ui-tab-count{color:var(--ink-400);}
