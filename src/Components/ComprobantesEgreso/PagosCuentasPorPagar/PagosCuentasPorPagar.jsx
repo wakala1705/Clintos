@@ -15,7 +15,6 @@ import DetalleDocPagarModal from '../DetalleDocPagarModal/DetalleDocPagarModal';
 import SeleccionarDocumentoPagarModal from '../SeleccionarDocumentoPagarModal/SeleccionarDocumentoPagarModal';
 import ConfirmarDescartarCambiosModal from '../ConfirmarDescartarCambiosModal/ConfirmarDescartarCambiosModal';
 import ConfirmarEliminarDetalleModal from '../ConfirmarEliminarDetalleModal/ConfirmarEliminarDetalleModal';
-import ImpresionComprobantesModal from '../ImpresionComprobantesModal/ImpresionComprobantesModal';
 import ConfirmarContabilizarModal from '../ConfirmarContabilizarModal/ConfirmarContabilizarModal';
 import HojaComprobantes from '../HojaComprobantes/HojaComprobantes';
 import { COMPROBANTES } from '@/hooks/ComprobantesEgreso/mockComprobantes';
@@ -26,7 +25,7 @@ import {
   ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, filtrarComprobantes,
 } from '@/hooks/ComprobantesEgreso/filtros';
 import { eliminarFilaDetalle } from '@/hooks/ComprobantesEgreso/eliminarDetalle';
-import { contabilizar, soloDigitos } from '@/hooks/ComprobantesEgreso/impresion';
+import { contabilizar } from '@/hooks/ComprobantesEgreso/impresion';
 import { admiteCambios } from '@/hooks/ComprobantesEgreso/estados';
 import {
   FORMULARIO_VACIO, agregarDocumentos, agregarFilaDocPagar, claveDoc, formularioDesdeFila, numeroEnGrilla, reemplazarFilaDocPagar,
@@ -168,9 +167,31 @@ export default function PagosCuentasPorPagar({ seccion }) {
   const [eliminar, setEliminar] = useState(null); // { comprobante, fila } | null
   // Formulario de nuevo / editar documento por pagar del comprobante: { comprobante, item|null, inicial } | null
   const [formDetalle, setFormDetalle] = useState(null);
-  // Comprobante con el que se abrió la ventana "Impresión" (null = cerrada) y el último número impreso en la sesión.
-  const [imprimir, setImprimir] = useState(null);
-  const [ultimoImpreso, setUltimoImpreso] = useState('');
+  // Se cerró el diálogo de impresión del sistema: se avisa.
+  // Imprimir NO contabiliza (antes sí, y el navegador no distingue imprimir de cancelar:
+  // cancelar también contabilizaba). Solo se imprimen comprobantes ya contabilizados.
+  function handleImpreso(c) {
+    setImprimiendo(null);
+    toast(`Comprobante ${c.numero} enviado a impresión.`);
+  }
+
+  // Comprobante que se está imprimiendo (null = nada): hoja imprimible + diálogo del sistema,
+  // directo, sin ventana propia (no hay rango por número; el lote es "Exportar PDF" de lo marcado).
+  const [imprimiendo, setImprimiendo] = useState(null);
+  const finImpresionRef = useRef(null);
+  useEffect(() => {
+    finImpresionRef.current = () => handleImpreso(imprimiendo);
+  });
+  useEffect(() => {
+    if (!imprimiendo) return undefined;
+    const alTerminar = () => finImpresionRef.current?.();
+    window.addEventListener('afterprint', alTerminar, { once: true });
+    const timer = window.setTimeout(() => window.print(), 50);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('afterprint', alTerminar);
+    };
+  }, [imprimiendo]);
   // Guarda el detalle sobre la versión vigente del comprobante (los totales se recalculan solos).
   function guardarDetalle(form) {
     const { comprobante: c, item } = formDetalle;
@@ -193,7 +214,11 @@ export default function PagosCuentasPorPagar({ seccion }) {
   }
   // `detalle` = { tab, fila } en las acciones por fila del detalle.
   function handleAccion(accion, c, detalle) {
-    if (accion === 'imprimir') setImprimir(c);
+    if (accion === 'imprimir') {
+      // Solo se imprimen comprobantes contabilizados (imprimir no contabiliza).
+      if (admiteCambios(c)) toast('Contabiliza el comprobante para imprimirlo.');
+      else setImprimiendo(c);
+    }
     else if (accion === 'contabilizar') setContabilizarNum(c.numero);
     else if (accion === 'editar') setEditando(c);
     else if (accion === 'eliminarDetalle') setEliminar({ comprobante: c, ...detalle });
@@ -224,15 +249,6 @@ export default function PagosCuentasPorPagar({ seccion }) {
     aplicar(c, (v) => eliminarFilaDetalle(v, tab, fila));
     setEliminar(null);
     toast(ACCION_TOAST.eliminarDetalle(c, { fila }));
-  }
-
-  // Se cerró el diálogo de impresión del sistema: se recuerda el último número y se avisa.
-  // Imprimir NO contabiliza (antes sí, y el navegador no distingue imprimir de cancelar:
-  // cancelar también contabilizaba). Solo se imprimen comprobantes ya contabilizados.
-  function handleImpreso(hojas, porEmail) {
-    setUltimoImpreso(soloDigitos(hojas[hojas.length - 1].numero));
-    setImprimir(null);
-    toast(`${hojas.length === 1 ? `Comprobante ${hojas[0].numero} enviado` : `${hojas.length} comprobantes enviados`} a impresión.${porEmail ? ' El envío por email está en desarrollo.' : ''}`);
   }
 
   // Selección múltiple (casillas de la tabla): Set de números, se conserva al paginar y
@@ -408,16 +424,6 @@ export default function PagosCuentasPorPagar({ seccion }) {
         onClose={() => setContabilizarNum(null)}
       />
 
-      {imprimir && (
-        <ImpresionComprobantesModal
-          comprobante={imprimir}
-          comprobantes={todos.filter((c) => !admiteCambios(c))}
-          ultimoImpreso={ultimoImpreso}
-          onImpreso={handleImpreso}
-          onClose={() => setImprimir(null)}
-        />
-      )}
-
       {nuevoAbierto && (
         <NuevoComprobanteModal
           hoy={hoy}
@@ -442,6 +448,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
         />
       )}
 
+      {imprimiendo && <HojaComprobantes comprobantes={[imprimiendo]} />}
       {exportando && <HojaComprobantes comprobantes={exportando} relacion />}
 
       <div className={`ce-toast${aviso ? ' show' : ''}`} role="status" aria-live="polite">

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  LuBookCheck, LuEye, LuFileDown, LuPencil, LuPrinter, LuSearchX,
+  LuBookCheck, LuEye, LuFileDown, LuMail, LuPencil, LuPrinter, LuSearchX,
 } from 'react-icons/lu';
 import './ComprobantesTable.css';
 import Badge from '@/Components/Badge/Badge';
@@ -111,6 +111,8 @@ export default function ComprobantesTable({
               { id: 'contabilizar', label: sinItems ? 'Contabilizar (sin ítems)' : 'Contabilizar', icon: LuBookCheck, disabled: sinItems, onSelect: () => onAccion('contabilizar', c) },
             ] : [
               { id: 'imprimir', label: 'Imprimir', icon: LuPrinter, onSelect: () => onAccion('imprimir', c) },
+              // Al correo del tercero: deshabilitado hasta que haya backend.
+              { id: 'enviarCorreo', label: 'Enviar por correo (próximamente)', icon: LuMail, disabled: true, onSelect: () => {} },
             ];
             const ubicacion = lineaUbicacion(c, columnas);
             return (

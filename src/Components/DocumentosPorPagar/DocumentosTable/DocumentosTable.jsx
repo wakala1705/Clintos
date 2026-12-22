@@ -1,7 +1,7 @@
 import './DocumentosTable.css';
 import { useEffect, useRef } from 'react';
 import {
-  LuArrowDown, LuArrowUp, LuArrowUpDown, LuBan, LuBookCheck, LuEye, LuPencil, LuPlus, LuPrinter, LuSearchX, LuTrash2, LuTriangleAlert,
+  LuArrowDown, LuArrowUp, LuArrowUpDown, LuBan, LuBookCheck, LuEye, LuMail, LuPencil, LuPlus, LuPrinter, LuSearchX, LuTrash2, LuTriangleAlert,
 } from 'react-icons/lu';
 import Badge from '@/Components/Badge/Badge';
 import Button from '@/Components/Button/Button';
@@ -210,6 +210,8 @@ export default function DocumentosTable({
                 editable && { id: 'editar', label: 'Editar', icon: LuPencil, onSelect: () => onAccion('editar', d) },
                 editable && { id: 'agregarItems', label: 'Agregar ítem', icon: LuPlus, onSelect: () => onAccion('agregarItems', d) },
                 contabilizada && { id: 'imprimir', label: 'Imprimir', icon: LuPrinter, onSelect: () => onAccion('imprimir', d) },
+                // Registro contable a alguien interno: deshabilitado hasta que haya backend.
+                contabilizada && { id: 'enviarCorreo', label: 'Enviar por correo (próximamente)', icon: LuMail, disabled: true, onSelect: () => {} },
                 editable && {
                   id: 'contabilizar', label: 'Contabilizar', icon: LuBookCheck, onSelect: () => onAccion('contabilizar', d), disabled: sinItems,
                 },

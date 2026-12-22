@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { LuBookCheck, LuFileText, LuPrinter, LuSave } from 'react-icons/lu';
+import { LuBookCheck, LuFileText, LuMail, LuPrinter, LuSave } from 'react-icons/lu';
 import './ComprobanteDetalleModal.css';
 import Badge from '@/Components/Badge/Badge';
 import Button from '@/Components/Button/Button';
@@ -58,6 +58,8 @@ export default function ComprobanteDetalleModal({ comprobante, onClose, onGuarda
           </div>
         ) : (
           <div className="modal-footer">
+            {/* Enviar por correo al tercero: deshabilitado hasta que haya backend (PDF en servidor + correo). */}
+            <Button variant="secondary-accent" icon={LuMail} disabled title="Enviar el comprobante al correo del tercero: disponible próximamente.">Enviar por correo</Button>
             <Button variant="secondary-accent" icon={LuPrinter} onClick={() => onAccion?.('imprimir', comprobante)}>Imprimir</Button>
           </div>
         )}

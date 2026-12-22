@@ -15,12 +15,11 @@ import ItemDocumentoModal from '../ItemDocumentoModal/ItemDocumentoModal';
 import DescartarDocumentoModal from '../DescartarDocumentoModal/DescartarDocumentoModal';
 import ConfirmarEliminarItemModal from '../ConfirmarEliminarItemModal/ConfirmarEliminarItemModal';
 import ContabilizarDocumentoModal from '../ContabilizarDocumentoModal/ContabilizarDocumentoModal';
-import ImpresionDocumentosModal from '../ImpresionDocumentosModal/ImpresionDocumentosModal';
 import ImportarDocumentosModal from '../ImportarDocumentosModal/ImportarDocumentosModal';
 import EliminarDocumentoModal from '../EliminarDocumentoModal/EliminarDocumentoModal';
 import AnularDocumentoModal from '../AnularDocumentoModal/AnularDocumentoModal';
 import HojaDocumentos from '../HojaDocumentos/HojaDocumentos';
-import { contabilizarDocumento, esImprimible, soloDigitos } from '@/hooks/DocumentosPorPagar/impresion';
+import { contabilizarDocumento, esImprimible } from '@/hooks/DocumentosPorPagar/impresion';
 import { alternar, alternarTodos, fueraDeVista, resumenSeleccion } from '@/hooks/DocumentosPorPagar/seleccion';
 import { anularDocumento } from '@/hooks/DocumentosPorPagar/estados';
 import { quitarItem, reemplazarItem } from '@/hooks/DocumentosPorPagar/itemDocumento';
@@ -65,8 +64,9 @@ export default function CatalogoDocumentos({ seccion }) {
   const [contabilizarOmitidos, setContabilizarOmitidos] = useState(0);
   // Selección múltiple de la lista (Set de números): se conserva al paginar y filtrar.
   const [marcados, setMarcados] = useState(() => new Set());
-  // Documentos marcados que se están imprimiendo (null = nada): hoja imprimible + diálogo del sistema.
-  const [imprimiendoSel, setImprimiendoSel] = useState(null);
+  // Documentos que se están imprimiendo (null = nada): hoja imprimible + diálogo del sistema.
+  // Una factura ("Imprimir" del menú o del detalle) o las marcadas ("Imprimir (n)").
+  const [imprimiendo, setImprimiendo] = useState(null);
   // Lista de ítems de los borradores que se modificaron en esta sesión (agregar, editar o
   // eliminar), por número de documento; sin backend, en memoria. Reemplaza la del mock.
   const [itemsPorDoc, setItemsPorDoc] = useState({});
@@ -93,9 +93,6 @@ export default function CatalogoDocumentos({ seccion }) {
   // Orden de la lista ({ campo, dir } o null = orden del catálogo), ver siguienteOrden.
   const [orden, setOrden] = useState(null);
   const [editarNumero, setEditarNumero] = useState(null);
-  // Documento con el que se abrió la ventana "Impresión" (null = cerrada) y el último número impreso.
-  const [imprimirDoc, setImprimirDoc] = useState(null);
-  const [ultimoImpreso, setUltimoImpreso] = useState('');
   const modo = useVistaModo();
   const splitRatio = useSplitRatio();
   const columnas = useColumnasVisibles();
@@ -209,24 +206,30 @@ export default function CatalogoDocumentos({ seccion }) {
     setContabilizarOmitidos(resumen.cantidad - resumen.contabilizables.length);
     setContabilizarNumeros(resumen.contabilizables.map((d) => d.numero));
   }
-  // Imprimir lo marcado (solo contabilizados con ítems): monta la hoja imprimible y abre el
-  // diálogo del sistema. Como "Imprimir" del menú, no cambia el estado de los documentos.
-  // Último callback sin reiniciar el efecto de impresión en cada render (mismo patrón que
-  // ImpresionDocumentosModal).
-  const finSelRef = useRef(null);
+  // Se cerró el diálogo de impresión del sistema. Imprimir no cambia el estado (eso lo hace
+  // Contabilizar) ni guarda el borrador: el detalle sigue abierto.
+  function handleImpreso(hojas) {
+    setImprimiendo(null);
+    toast(`${hojas.length === 1 ? `Factura ${hojas[0].numero} enviada` : `${hojas.length} facturas enviadas`} a impresión.`);
+  }
+
+  // Imprimir monta la hoja imprimible y abre directo el diálogo del sistema (sin ventana
+  // propia: no hay rango por número; el lote sale de la selección múltiple). No cambia el
+  // estado de los documentos. Último callback sin reiniciar el efecto en cada render.
+  const finImpresionRef = useRef(null);
   useEffect(() => {
-    finSelRef.current = () => handleImpreso(imprimiendoSel, false);
+    finImpresionRef.current = () => handleImpreso(imprimiendo);
   });
   useEffect(() => {
-    if (!imprimiendoSel) return undefined;
-    const alTerminar = () => finSelRef.current?.();
+    if (!imprimiendo) return undefined;
+    const alTerminar = () => finImpresionRef.current?.();
     window.addEventListener('afterprint', alTerminar, { once: true });
     const timer = window.setTimeout(() => window.print(), 50);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('afterprint', alTerminar);
     };
-  }, [imprimiendoSel]);
+  }, [imprimiendo]);
 
   // Conteos de los chips de estado y de "Vencidas": cada uno respeta el resto de filtros activos.
   const counts = useMemo(() => {
@@ -336,15 +339,6 @@ export default function CatalogoDocumentos({ seccion }) {
     toast(`Ítem ${item.item} eliminado de la factura ${documento.numero}.${pendiente(documento.numero)}`);
   }
 
-  // Se cerró el diálogo de impresión del sistema: se recuerda el último número. Imprimir no
-  // cambia el estado (eso lo hace Contabilizar) ni guarda el borrador: el detalle sigue abierto.
-  function handleImpreso(hojas, porEmail) {
-    setUltimoImpreso(soloDigitos(hojas[hojas.length - 1].numero));
-    setImprimirDoc(null);
-    setImprimiendoSel(null);
-    toast(`${hojas.length === 1 ? `Factura ${hojas[0].numero} enviada` : `${hojas.length} facturas enviadas`} a impresión.${porEmail ? ' El envío por email está en desarrollo.' : ''}`);
-  }
-
   // Acciones del modal de detalle que abren otro diálogo; el resto son avisos "en desarrollo".
   function handleAccionDetalle(accion, d, item) {
     if (accion === 'agregarItems') {
@@ -358,9 +352,9 @@ export default function CatalogoDocumentos({ seccion }) {
     } else if (accion === 'eliminarItem') {
       setEliminar({ numero: d.numero, item });
     } else if (accion === 'imprimir') {
-      // Abre la ventana "Impresión" (no cambia el estado del documento).
+      // Directo al diálogo del sistema (no cambia el estado del documento).
       if (!esImprimible(d)) toast('Agrega al menos un ítem para imprimir.');
-      else setImprimirDoc(d);
+      else setImprimiendo([d]);
     } else if (accion === 'guardar') {
       guardarBorrador();
     } else if (accion === 'contabilizar') {
@@ -390,7 +384,7 @@ export default function CatalogoDocumentos({ seccion }) {
         orden={orden}
         onOrdenar={handleOrdenar}
         onContabilizarSeleccion={contabilizarSeleccion}
-        onImprimirSeleccion={() => setImprimiendoSel(resumen.imprimibles)}
+        onImprimirSeleccion={() => setImprimiendo(resumen.imprimibles)}
         onQuitarSeleccion={() => setMarcados(new Set())}
       />
 
@@ -500,16 +494,6 @@ export default function CatalogoDocumentos({ seccion }) {
         />
       )}
 
-      {imprimirDoc && (
-        <ImpresionDocumentosModal
-          documento={imprimirDoc}
-          documentos={todos}
-          ultimoImpreso={ultimoImpreso}
-          onImpreso={handleImpreso}
-          onClose={() => setImprimirDoc(null)}
-        />
-      )}
-
       <ConfirmarEliminarItemModal
         documento={eliminarDoc}
         item={eliminar?.item ?? null}
@@ -539,7 +523,7 @@ export default function CatalogoDocumentos({ seccion }) {
         />
       )}
 
-      {imprimiendoSel && <HojaDocumentos documentos={imprimiendoSel} />}
+      {imprimiendo && <HojaDocumentos documentos={imprimiendo} />}
 
       <div className={`dpp-toast${aviso ? ' show' : ''}`} role="status" aria-live="polite">
         <span className="dpp-toast-dot" aria-hidden="true"></span>

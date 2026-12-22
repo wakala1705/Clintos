@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import {
-  LuBan, LuBookCheck, LuFileText, LuPencil, LuPrinter, LuSave, LuTrash2,
+  LuBan, LuBookCheck, LuFileText, LuMail, LuPencil, LuPrinter, LuSave, LuTrash2,
 } from 'react-icons/lu';
 import './DocumentoDetalleModal.css';
 import Badge from '@/Components/Badge/Badge';
@@ -109,6 +109,10 @@ export default function DocumentoDetalleModal({
               onClick={() => onAccion?.('anular', documento)}
             >
               Anular
+            </Button>
+            {/* Enviar por correo: deshabilitado hasta que haya backend (PDF en servidor + correo). */}
+            <Button variant="secondary-accent" icon={LuMail} disabled title="Enviar el registro contable a alguien interno (tesorería, auditoría): disponible próximamente.">
+              Enviar por correo
             </Button>
             <Button variant="secondary-accent" icon={LuPrinter} onClick={() => onAccion?.('imprimir', documento)}>
               Imprimir

@@ -1241,6 +1241,14 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
   ignora las anuladas). En el pie del modal de detalle, Eliminar/Anular van a la
   izquierda (`.dpp-footer-izq`). Comprobantes de egreso lee `DOCUMENTOS` del mock, no
   el estado de la sesión: una factura anulada aquí ahí sigue pagable hasta que haya backend.
+- **Imprimir va directo** al diálogo del sistema, sin ventana propia: "Imprimir" del menú "⋯" o del detalle
+  imprime esa factura; el lote es "Imprimir (n)" de la selección múltiple. Se quitó la ventana "Impresión" con
+  rango por número inicial/final, "Último impreso" (se perdía al recargar) y "Enviar por email" (no hacía nada):
+  aquí se imprime factura por factura, no por consecutivo (decisión del usuario). No reintroducir el rango.
+- **Enviar por correo** (contabilizadas, menú "⋯" como "Enviar por correo (próximamente)" y pie del detalle):
+  **deshabilitado** hasta que haya backend (PDF en el servidor, servicio de correo, registro de envíos). Aquí no va
+  al tercero (la factura la mandó él): manda el registro contable a alguien interno (tesorería, auditoría). Nunca
+  como casilla dentro de Imprimir (se quitó por no hacer nada).
 - **Exportar**: el botón se quitó del encabezado del Catálogo (a pedido). La
   lógica sigue en `exportar.js` (con tests) por si vuelve: CSV de los documentos
   filtrados, todas las páginas y columnas, UTF-8 con BOM, coma y todo entre comillas.
@@ -1276,9 +1284,14 @@ auditoría heurística (2026-12-21); no revertirlas:
 
 - **Imprimir no contabiliza.** Antes, imprimir pasaba a contabilizados todos los activos
   del rango, también al **cancelar** la impresión (`afterprint` no distingue una cosa de la
-  otra) y aunque no tuvieran ítems. Ahora solo se imprimen comprobantes contabilizados, la
-  ventana dice cuántos salen con el rango, y contabilizar es siempre explícito
-  (`ConfirmarContabilizarModal`).
+  otra) y aunque no tuvieran ítems. Ahora solo se imprimen comprobantes contabilizados y
+  contabilizar es siempre explícito
+  (`ConfirmarContabilizarModal`). "Imprimir" del menú va directo al diálogo del sistema (sin ventana de rango, igual que
+  Documentos por pagar); el lote es "Exportar PDF" de lo marcado. **Enviar por correo** (contabilizados, menú y pie del
+  detalle) va al correo del tercero como soporte del pago: **deshabilitado** hasta que haya backend (PDF en el
+  servidor, correo del tercero en su ficha, registro de envíos con fecha, destinatario y estado). Diseño previsto:
+  modal con Para (correo del tercero, editable), CC, asunto propuesto, mensaje opcional y el PDF adjunto; en lote,
+  "Enviar por correo (n)" desde la selección, cada uno a su tercero, avisando los que no tienen correo.
 - **Menú "⋯" de la fila = pie del modal de detalle**: un borrador muestra Editar y
   Contabilizar ("Contabilizar (sin ítems)", deshabilitado, si está vacío); uno
   contabilizado, solo Imprimir.
