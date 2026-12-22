@@ -1,20 +1,26 @@
 .dpp-detalle-banda{
-  display:flex;align-items:center;gap:8px 32px;flex-wrap:wrap;
+  display:flex;flex-direction:column;gap:8px;
   padding:10px 16px;border-bottom:1px solid var(--border);flex-shrink:0;
 }
+/* Fila: datos (ocupan el resto y envuelven entre sí) + acciones (ancho fijo, arriba a la
+   derecha). Los datos nunca empujan las acciones a otra línea. */
+.dpp-detalle-banda-fila{display:flex;align-items:flex-start;gap:16px 24px;}
+.dpp-detalle-datos{flex:1;min-width:0;display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap;}
 .dpp-detalle-dato{display:flex;flex-direction:column;gap:2px;min-width:0;}
+/* Textos libres (tercero, concepto): tope de ancho y una línea; se corta con "…" solo el
+   texto libre (.dpp-detalle-corte), nunca el Id (.dpp-detalle-fijo). Completo en el title. */
+.dpp-detalle-dato-largo{max-width:400px;}
+.dpp-detalle-dato-largo .dpp-detalle-valor{display:flex;min-width:0;white-space:nowrap;}
+.dpp-detalle-corte{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.dpp-detalle-fijo{flex-shrink:0;}
 .dpp-detalle-label{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--ink-500);}
-.dpp-detalle-banda-accion{margin-left:auto;display:flex;align-items:center;gap:8px;}
+.dpp-detalle-banda-accion{flex-shrink:0;display:flex;align-items:center;gap:8px;}
 .dpp-detalle-valor{font-size:var(--fs-base);font-weight:var(--fw-medium);color:var(--ink-900);}
 
-/* Ocupa una línea propia; texto libre: respeta saltos de línea y se corta a 2 líneas
-   (el texto completo queda en el title) para no comerse el alto del panel de ítems. */
-.dpp-detalle-observaciones{flex-basis:100%;}
-.dpp-detalle-observaciones .dpp-detalle-valor{
-  font-weight:var(--fw-regular);color:var(--ink-700);
-  white-space:pre-line;overflow-wrap:anywhere;
-  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;
-}
+/* Observaciones: un dato más (no una línea propia) que crece hasta llenar su línea, sin tope
+   de 400px; en una línea con "…" y completa en el title, para no sumar alto a la banda. */
+.dpp-detalle-datos .dpp-detalle-observaciones{flex:1 1 200px;max-width:none;}
+.dpp-detalle-observaciones .dpp-detalle-valor{font-weight:var(--fw-regular);color:var(--ink-700);}
 
 .dpp-detalle-panel{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;}
 

@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import {
-  LuBan, LuBookCheck, LuFileText, LuPencil, LuPlus, LuPrinter, LuSave, LuTrash2,
+  LuBan, LuBookCheck, LuFileText, LuPencil, LuPrinter, LuSave, LuTrash2,
 } from 'react-icons/lu';
 import './DocumentoDetalleModal.css';
 import Badge from '@/Components/Badge/Badge';
@@ -56,17 +56,12 @@ export default function DocumentoDetalleModal({
             itemsConPanel
             conDatosDocumento
             hoy={hoy}
-            // Un solo botón principal en pantalla (el del pie): "Agregar ítem" va como secundario
-            // aquí y también debajo de la tabla, donde termina la lista.
+            // La banda solo edita el encabezado. "Agregar ítem" vive con la lista: debajo de la
+            // última fila, o como botón principal del estado vacío (no repetirlo aquí).
             bandaAccion={esBorrador && (
-              <>
-                <Button variant="secondary-accent" icon={LuPencil} onClick={() => onAccion?.('editar', documento)}>
-                  Editar encabezado
-                </Button>
-                <Button variant="secondary-accent" icon={LuPlus} onClick={() => onAccion?.('agregarItems', documento)}>
-                  Agregar ítem
-                </Button>
-              </>
+              <Button variant="secondary-accent" icon={LuPencil} onClick={() => onAccion?.('editar', documento)}>
+                Editar encabezado
+              </Button>
             )}
             onEditarItem={esBorrador ? (it) => onAccion?.('editarItem', documento, it) : undefined}
             onEliminarItem={esBorrador ? (it) => onAccion?.('eliminarItem', documento, it) : undefined}

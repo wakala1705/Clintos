@@ -1,4 +1,13 @@
 /* Base de tabla (.dpp-table…) en ../shared/shared.css; acá el layout tabla + panel. */
+
+/* Estado vacío editable (base .dpp-empty en shared.css): a un tercio desde arriba, cerca de
+   donde aparecerá la tabla, en vez de flotar en el centro de un área alta. */
+.dpp-empty.dpp-items-vacio{justify-content:flex-start;padding-top:12vh;}
+.dpp-items-vacio .icon{width:32px;height:32px;color:var(--primary);}
+.dpp-items-vacio p{max-width:440px;line-height:1.45;}
+.dpp-items-vacio .dpp-items-vacio-titulo{font-size:var(--fs-lg);font-weight:var(--fw-semibold);color:var(--ink-900);}
+.dpp-items-vacio strong{font-weight:var(--fw-semibold);color:var(--ink-700);}
+.dpp-items-vacio p + button{margin-top:8px;}
 .dpp-items-layout{display:flex;flex:1;min-height:0;}
 .dpp-items-layout .dpp-table-wrap{flex:1;min-width:0;}
 
@@ -18,7 +27,8 @@
 }
 .dpp-item-panel-eyebrow{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--primary);text-transform:uppercase;letter-spacing:.02em;}
 .dpp-item-panel-title{font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-900);}
-.dpp-item-panel-sub{font-size:var(--fs-sm);color:var(--ink-700);margin-bottom:10px;}
+.dpp-item-panel-sub{font-size:var(--fs-sm);color:var(--ink-500);margin-bottom:10px;}
+.dpp-items-sin-impuestos{font-size:var(--fs-sm);}
 
 .dpp-item-lista{margin:0;display:flex;flex-direction:column;gap:8px;}
 /* Datos contables: 2 columnas para que quepan sin scroll. */

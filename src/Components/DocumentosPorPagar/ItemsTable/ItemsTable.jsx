@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import {
-  LuChevronDown, LuInbox, LuPencil, LuPlus, LuTrash2,
+  LuChevronDown, LuInbox, LuPencil, LuPlus, LuReceiptText, LuTrash2,
 } from 'react-icons/lu';
 import './ItemsTable.css';
 import Button from '@/Components/Button/Button';
@@ -44,12 +44,29 @@ function AgregarItem({ onAgregar, className = '' }) {
   );
 }
 
-function SinItems({ onAgregar }) {
+// Estado vacío. Editable (`onAgregar`, borrador en el modal): dice qué hacer, nombra al tercero
+// del que salen los % y "Agregar ítem" es el botón principal (el de la banda se oculta mientras
+// no haya ítems). Solo lectura (modo Dividida): solo describe.
+function SinItems({ onAgregar, tercero }) {
+  if (!onAgregar) {
+    return (
+      <div className="dpp-empty" role="status">
+        <LuInbox className="icon" aria-hidden="true" />
+        <p>Esta factura todavía no tiene ítems.</p>
+      </div>
+    );
+  }
   return (
-    <div className="dpp-empty" role="status">
-      <LuInbox className="icon" aria-hidden="true" />
-      <p>Esta factura todavía no tiene ítems.</p>
-      {onAgregar && <AgregarItem onAgregar={onAgregar} />}
+    <div className="dpp-empty dpp-items-vacio" role="status">
+      <LuReceiptText className="icon" aria-hidden="true" />
+      <p className="dpp-items-vacio-titulo">Agrega los ítems de la factura</p>
+      <p>
+        Cada ítem es un gasto o servicio. El IVA y las retenciones se calculan con los porcentajes
+        {tercero ? <> de <strong>{tercero}</strong></> : ' del tercero'}
+        {/* Sin doble punto si la razón social ya termina en uno ("S.A.S."). */}
+        {tercero?.endsWith('.') ? '' : '.'}
+      </p>
+      <Button icon={LuPlus} onClick={onAgregar}>Agregar ítem</Button>
     </div>
   );
 }
@@ -62,9 +79,9 @@ function SinItems({ onAgregar }) {
 // columna "Acciones" con un botón de cada uno por fila. `onAgregar` (solo borradores):
 // "Agregar ítem" debajo de la última fila y en el estado vacío.
 export default function ItemsTable({
-  items, conPanel = false, sedeDocumento, onEditar, onEliminar, onAgregar,
+  items, conPanel = false, sedeDocumento, tercero, onEditar, onEliminar, onAgregar,
 }) {
-  if (items.length === 0) return <SinItems onAgregar={onAgregar} />;
+  if (items.length === 0) return <SinItems onAgregar={onAgregar} tercero={tercero} />;
   return conPanel
     ? <ItemsConPanel items={items} sedeDocumento={sedeDocumento} onEditar={onEditar} onEliminar={onEliminar} onAgregar={onAgregar} />
     : <ItemsTablaAncha items={items} />;
@@ -194,7 +211,8 @@ function ItemsConPanel({
                         {deducciones > 0 && <span>{conSigno(deducciones, '−')}</span>}
                       </div>
                     ) : (
-                      <span className="dpp-muted" aria-label="Sin impuestos ni deducciones">—</span>
+                      // Texto y no "—": un guion parece un dato faltante; esto es un cero real.
+                      <span className="dpp-muted dpp-items-sin-impuestos">Sin impuestos</span>
                     )}
                   </td>
                   <td className="dpp-num dpp-strong">{formatMoneda(calc.total)}</td>
@@ -230,10 +248,10 @@ function ItemsConPanel({
       {/* Mismo orden, signos y desglose que el riel del modal "Agregar ítem". */}
       <aside className="dpp-item-panel" aria-label="Ítem seleccionado">
         <div className="dpp-item-panel-eyebrow">Ítem seleccionado</div>
-        <div className="dpp-item-panel-title">
-          Ítem {seleccionado.item} <span className="dpp-sub">{seleccionado.codGasto}</span>
-        </div>
-        <div className="dpp-item-panel-sub">{seleccionado.gasto}</div>
+        {/* Como en la fila: nombre en el título y "Código" rotulado debajo (antes "Ítem 1 1053502",
+            dos números juntos sin etiqueta). */}
+        <div className="dpp-item-panel-title">Ítem {seleccionado.item} · {seleccionado.gasto}</div>
+        <div className="dpp-item-panel-sub">Código: {seleccionado.codGasto}</div>
 
         <dl className="dpp-item-lista">
           <Fila label="Valor neto" value={formatMoneda(c.neto)} />

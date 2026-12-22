@@ -1190,13 +1190,19 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
 - **Modal de detalle** (`DocumentoDetalleModal`, borrador): con cambios pendientes el botón
   principal es **Guardar** y "Cambios sin guardar" va junto a él en el pie (no junto a la X);
   Contabilizar pasa a decir **"Guardar y contabilizar"** (ya contabilizaba lo que se ve). Sin
-  cambios, el principal es Contabilizar; "Agregar ítem" de la banda es secundario y se repite
-  debajo de la última fila y en el estado vacío. "Editar encabezado" (no "Editar"). La banda
+  cambios, el principal es Contabilizar; "Agregar ítem" no va en la banda (solo "Editar
+  encabezado"): vive con la lista, debajo de la última fila y en el estado vacío. "Editar encabezado" (no "Editar"). La banda
   muestra Tercero con su Id y **Vence** (aviso rojo y vencimiento relativo, como la lista; los
-  dos modos, vía `hoy`). Tabla de ítems: Gasto (con el detalle solo si difiere del gasto),
+  dos modos, vía `hoy`). La banda es una fila de **datos** (`.dpp-detalle-datos`, envuelven entre
+  sí) + **acciones** (`.dpp-detalle-banda-accion`, fijas arriba a la derecha): un texto largo nunca
+  baja las acciones. Tercero y concepto van en una línea con tope de 400px y "…" (`.dpp-detalle-corte`,
+  completo en el `title`); el Id del tercero no se corta. Observaciones es un dato más de la fila
+  (no una línea propia): llena lo que quede de su línea, en una línea con "…". Tabla de ítems: Gasto (con el detalle solo si difiere del gasto; "Sin impuestos" en vez de "—"),
   Centro de costo e "Impuestos y deducciones" (+ IVA / − deducciones). El panel "Ítem
   seleccionado" usa el mismo orden, signos y desglose Subtotal/Deducciones que el modal de ítem.
-  En un borrador, las pestañas Comprobantes de egreso y Egreso de caja menor van
+  **Sin ítems** (borrador, modal): el estado vacío dice qué hacer ("Agrega los ítems de la factura",
+  nombra al tercero del que salen los %) y su "Agregar ítem" es primary, y la franja de totales no se muestra (todo sería 0,00). En modo Dividida
+  el vacío solo describe. En un borrador, las pestañas de pagos van sin conteo y las pestañas Comprobantes de egreso y Egreso de caja menor van
   deshabilitadas ("Disponible al contabilizar").
 - **Sede del ítem**: `construirItem` la guarda (`idSede`) y se ve en "Datos
   contables"; los ítems sin ella usan la sede de la factura.

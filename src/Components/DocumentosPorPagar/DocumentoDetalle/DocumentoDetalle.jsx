@@ -46,14 +46,18 @@ export default function DocumentoDetalle({
 
   const esBorrador = documento.estado === 'borrador';
   const pago = documento.estado === 'anulado' ? null : estadoPago(documento);
+  // Las pestañas de pagos deshabilitadas (borrador) van sin conteo: siempre sería (0) y un
+  // número las hace parecer usables.
   const tabs = [
     { value: 'items', label: 'Ítems', count: documento.items.length },
     {
-      value: 'comprobantes', label: 'Comprobantes de egreso', count: documento.comprobantes.length,
+      value: 'comprobantes', label: 'Comprobantes de egreso',
+      count: esBorrador ? undefined : documento.comprobantes.length,
       disabled: esBorrador, hint: HINT_PAGOS_BORRADOR,
     },
     {
-      value: 'cajaMenor', label: 'Egreso de caja menor', count: documento.cajaMenor.length,
+      value: 'cajaMenor', label: 'Egreso de caja menor',
+      count: esBorrador ? undefined : documento.cajaMenor.length,
       disabled: esBorrador, hint: HINT_PAGOS_BORRADOR,
     },
   ];
@@ -75,46 +79,57 @@ export default function DocumentoDetalle({
       )}
 
       <div className="dpp-detalle-banda">
-        {conDatosDocumento && (
-          <div className="dpp-detalle-dato">
-            <span className="dpp-detalle-label">Documento</span>
-            <span className="dpp-detalle-valor">
-              {`${documento.tipoDoc} N° ${documento.noDocumento} · ${formatFecha(documento.fecha)}`}
-            </span>
+        {/* Datos a la izquierda (envuelven entre sí) y acciones fijas arriba a la derecha:
+            un texto largo nunca empuja las acciones a otra línea. */}
+        <div className="dpp-detalle-banda-fila">
+          <div className="dpp-detalle-datos">
+            {conDatosDocumento && (
+              <div className="dpp-detalle-dato">
+                <span className="dpp-detalle-label">Documento</span>
+                <span className="dpp-detalle-valor">
+                  {`${documento.tipoDoc} N° ${documento.noDocumento} · ${formatFecha(documento.fecha)}`}
+                </span>
+              </div>
+            )}
+            <div className="dpp-detalle-dato dpp-detalle-dato-largo">
+              <span className="dpp-detalle-label">Tercero</span>
+              <span className="dpp-detalle-valor" title={`${documento.razonSocial} · Id: ${documento.idTercero}`}>
+                <span className="dpp-detalle-corte">{documento.razonSocial}</span>
+                <span className="dpp-detalle-sub dpp-detalle-fijo">&nbsp;· Id: {documento.idTercero}</span>
+              </span>
+            </div>
+            <div className="dpp-detalle-dato dpp-detalle-dato-largo">
+              <span className="dpp-detalle-label">Concepto</span>
+              <span className="dpp-detalle-valor" title={documento.concepto}>
+                <span className="dpp-detalle-corte">{documento.concepto}</span>
+              </span>
+            </div>
+            {hoy && documento.vence && (
+              <div className="dpp-detalle-dato">
+                <span className="dpp-detalle-label">Vence</span>
+                <span className={`dpp-detalle-valor${vencida ? ' dpp-detalle-vencida' : ''}`}>
+                  {vencida && <LuTriangleAlert className="icon" aria-label="Factura vencida" role="img" />}
+                  {formatFecha(documento.vence)}
+                  {conRelativo && <span className="dpp-detalle-sub"> · {venceRelativo(documento.vence, hoy)}</span>}
+                </span>
+              </div>
+            )}
+            {/* Observaciones del wizard (opcional, paso 2): un dato más, solo si se escribió algo.
+                Ocupa el espacio que quede en su línea, en una sola línea con "…" (completa en el title). */}
+            {documento.observaciones && (
+              <div className="dpp-detalle-dato dpp-detalle-dato-largo dpp-detalle-observaciones">
+                <span className="dpp-detalle-label">Observaciones</span>
+                <span className="dpp-detalle-valor" title={documento.observaciones}>
+                  <span className="dpp-detalle-corte">{documento.observaciones}</span>
+                </span>
+              </div>
+            )}
+            {documento.conDocEquivalente && (
+              <Badge tone="info" dot>Con documento equivalente de factura</Badge>
+            )}
           </div>
-        )}
-        <div className="dpp-detalle-dato">
-          <span className="dpp-detalle-label">Tercero</span>
-          <span className="dpp-detalle-valor">
-            {documento.razonSocial}
-            <span className="dpp-detalle-sub"> · Id: {documento.idTercero}</span>
-          </span>
+          {bandaAccion && <div className="dpp-detalle-banda-accion">{bandaAccion}</div>}
         </div>
-        <div className="dpp-detalle-dato">
-          <span className="dpp-detalle-label">Concepto</span>
-          <span className="dpp-detalle-valor">{documento.concepto}</span>
-        </div>
-        {hoy && documento.vence && (
-          <div className="dpp-detalle-dato">
-            <span className="dpp-detalle-label">Vence</span>
-            <span className={`dpp-detalle-valor${vencida ? ' dpp-detalle-vencida' : ''}`}>
-              {vencida && <LuTriangleAlert className="icon" aria-label="Factura vencida" role="img" />}
-              {formatFecha(documento.vence)}
-              {conRelativo && <span className="dpp-detalle-sub"> · {venceRelativo(documento.vence, hoy)}</span>}
-            </span>
-          </div>
-        )}
-        {documento.conDocEquivalente && (
-          <Badge tone="info" dot>Con documento equivalente de factura</Badge>
-        )}
-        {bandaAccion && <div className="dpp-detalle-banda-accion">{bandaAccion}</div>}
-        {/* Observaciones del wizard (opcional, paso 2): en su propia línea, solo si se escribió algo. */}
-        {documento.observaciones && (
-          <div className="dpp-detalle-dato dpp-detalle-observaciones">
-            <span className="dpp-detalle-label">Observaciones</span>
-            <span className="dpp-detalle-valor" title={documento.observaciones}>{documento.observaciones}</span>
-          </div>
-        )}
       </div>
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} ariaLabel="Detalle de la factura" />
@@ -124,6 +139,7 @@ export default function DocumentoDetalle({
           <ItemsTable
             items={documento.items}
             sedeDocumento={documento.sede}
+            tercero={documento.razonSocial}
             conPanel={itemsConPanel}
             onEditar={onEditarItem}
             onEliminar={onEliminarItem}
@@ -134,7 +150,8 @@ export default function DocumentoDetalle({
         {tab === 'cajaMenor' && <PagosTable variante="cajaMenor" filas={documento.cajaMenor} />}
       </div>
 
-      <TotalesStrip totales={calcularTotales(documento.items)} pago={pago} />
+      {/* Sin ítems todo sería 0,00: la franja aparece con el primer ítem. */}
+      {documento.items.length > 0 && <TotalesStrip totales={calcularTotales(documento.items)} pago={pago} />}
     </>
   );
 }
