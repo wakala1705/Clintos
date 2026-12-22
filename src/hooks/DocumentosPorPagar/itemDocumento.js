@@ -1,6 +1,6 @@
 // Formulario "Agregar ítem" de un documento por pagar — lógica pura (sin React),
 // probada en __tests__/itemDocumento.test.mjs. Los catálogos son de ejemplo (sin backend).
-import { calcularItem } from './calculos.js';
+import { calcularItem, redondear } from './calculos.js';
 import { buscarTercero } from './nuevoDocumento.js';
 
 export const SEDE_ITEM_OPTIONS = [{ value: '01', label: 'Principal' }];
@@ -218,3 +218,44 @@ export const reemplazarItem = (items, nuevo) => items.map((it) => (it.item === n
 export const quitarItem = (items, numero) => items
   .filter((it) => it.item !== numero)
   .map((it, i) => ({ ...it, item: i + 1 }));
+
+/**
+ * Formulario del ítem siguiente tras "Agregar y crear otro": arranca vacío, pero conserva
+ * lo que casi siempre se repite entre ítems de una misma factura (sede, centro de costo,
+ * importación y tercero, con sus impuestos por defecto).
+ */
+export function itemSiguiente(doc, anterior) {
+  const base = itemInicial(doc);
+  const conTercero = anterior.idTercero && anterior.idTercero !== base.idTercero
+    ? aplicarTerceroItem(base, anterior.idTercero)
+    : base;
+  return {
+    ...conTercero,
+    idSede: anterior.idSede,
+    cCosto: anterior.cCosto,
+    idImportacion: anterior.idImportacion,
+  };
+}
+
+/** Subtotal (neto + IVA) y deducciones (descuento + retenciones + sobretasa): subtotal − deducciones = total. */
+export function resumenValores(v) {
+  const subtotal = redondear(v.neto + v.iva);
+  const deducciones = redondear(v.descuento + v.retefuente + (v.retecree ?? 0) + v.reteica + v.reteiva + v.sobretasa);
+  return { subtotal, deducciones };
+}
+
+// Etiquetas legibles para los códigos de catálogo que se muestran de solo lectura.
+// Un código desconocido se muestra tal cual (mejor el código que nada).
+const NATURALEZAS = { 1: 'Débito', 2: 'Crédito' };
+const CONTRIBUYENTES = { GC: 'Gran contribuyente', NR: 'No responsable de IVA', RC: 'Responsable de IVA' };
+const NO_APLICA = new Set(['', 'NA', '00']);
+
+export const etiquetaNaturaleza = (n) => NATURALEZAS[n] ?? (n == null ? '' : String(n));
+export const etiquetaContribuyente = (c) => CONTRIBUYENTES[c] ?? c ?? '';
+export const etiquetaActividad = (a) => (NO_APLICA.has(a ?? '') ? 'No aplica' : a);
+/** Categoría de reteica/reteiva: su porcentaje ('00' = No aplica). */
+export function etiquetaCategoria(tipos, cod) {
+  const pct = tipos[cod];
+  if (pct == null) return cod ?? '';
+  return pct === 0 ? 'No aplica' : `${String(pct).replace('.', ',')}%`;
+}

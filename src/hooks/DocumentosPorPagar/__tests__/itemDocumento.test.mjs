@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   aNumero, aplicarTerceroItem, calcularForm, construirItem, filtrarGastos, formDesdeItem, itemInicial,
-  quitarItem, reemplazarItem, retencionesDeTercero, validarItem,
+  quitarItem, reemplazarItem, retencionesDeTercero, validarItem, itemSiguiente, resumenValores,
+  etiquetaNaturaleza, etiquetaContribuyente, etiquetaActividad, etiquetaCategoria, CAT_RETEICA,
 } from '../itemDocumento.js';
 
 const valido = () => ({
@@ -156,4 +157,36 @@ test('el ítem guarda la sede elegida y al editarlo vuelve a ella', () => {
   assert.equal(item.idSede, '01');
   assert.equal(formDesdeItem(item, { sede: '99' }).idSede, '01');
   assert.equal(formDesdeItem({ ...item, idSede: undefined }, { sede: '01' }).idSede, '01', 'ítems viejos: la de la factura');
+});
+
+test('el ítem siguiente arranca vacío pero conserva sede, centro de costo, importación y tercero', () => {
+  const doc = { idTercero: '900123456', cCosto: '01' };
+  const anterior = {
+    ...aplicarTerceroItem(itemInicial(doc), '1067947228'),
+    cCosto: '12', idImportacion: 'IMP-001', codGasto: '1053801', valorNeto: '750000', descuento: '100',
+  };
+  const sig = itemSiguiente(doc, anterior);
+  assert.equal(sig.cCosto, '12');
+  assert.equal(sig.idImportacion, 'IMP-001');
+  assert.equal(sig.idTercero, '1067947228');
+  assert.equal(sig.tipoIva, anterior.tipoIva);
+  assert.equal(sig.codGasto, '');
+  assert.equal(sig.valorNeto, '');
+  assert.equal(sig.descuento, '');
+});
+
+test('subtotal − deducciones = total', () => {
+  const { valores } = calcularForm({ ...valido(), descuento: '1000', sobretasaPct: '1' });
+  const { subtotal, deducciones } = resumenValores(valores);
+  assert.equal(subtotal, valores.neto + valores.iva);
+  assert.equal(Math.round((subtotal - deducciones) * 100) / 100, valores.total);
+});
+
+test('los códigos de solo lectura se muestran con su significado', () => {
+  assert.equal(etiquetaNaturaleza(1), 'Débito');
+  assert.equal(etiquetaContribuyente('GC'), 'Gran contribuyente');
+  assert.equal(etiquetaContribuyente('XX'), 'XX');
+  assert.equal(etiquetaActividad('NA'), 'No aplica');
+  assert.equal(etiquetaCategoria(CAT_RETEICA, '00'), 'No aplica');
+  assert.equal(etiquetaCategoria(CAT_RETEICA, '01'), '0,966%');
 });

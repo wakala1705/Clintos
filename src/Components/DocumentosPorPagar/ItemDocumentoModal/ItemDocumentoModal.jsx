@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { LuPackagePlus, LuSearch } from 'react-icons/lu';
+import { LuChevronRight, LuPackagePlus, LuSearch } from 'react-icons/lu';
 import './ItemDocumentoModal.css';
 import Button from '@/Components/Button/Button';
 import CatalogoAseguradorasModal from '@/Components/CatalogoAseguradorasModal/CatalogoAseguradorasModal';
@@ -14,9 +14,10 @@ import DescartarDocumentoModal from '../DescartarDocumentoModal/DescartarDocumen
 import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import { TERCEROS_SELECTOR } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
 import {
-  ACTIVOS, ADICIONES, CODIGOS_DIFERIDO, IMPORTACIONES, IVA_OPTIONS, RETEFUENTE_OPTIONS, RETEICA_OPTIONS, RETEIVA_OPTIONS,
-  SEDE_ITEM_OPTIONS, aNumero, aplicarTerceroItem, calcularForm, construirItem, filtrarGastos, formDesdeItem,
-  gastoPorCodigo, itemInicial, validarItem,
+  ACTIVOS, ADICIONES, CAT_RETEICA, CAT_RETEIVA, CODIGOS_DIFERIDO, IMPORTACIONES, IVA_OPTIONS, RETEFUENTE_OPTIONS,
+  RETEICA_OPTIONS, RETEIVA_OPTIONS, SEDE_ITEM_OPTIONS, aNumero, aplicarTerceroItem, calcularForm, construirItem,
+  etiquetaActividad, etiquetaCategoria, etiquetaContribuyente, etiquetaNaturaleza, filtrarGastos, formDesdeItem,
+  gastoPorCodigo, itemInicial, itemSiguiente, resumenValores, validarItem,
 } from '@/hooks/DocumentosPorPagar/itemDocumento';
 
 // Campo: etiqueta arriba, control y mensaje de error. `span` = columnas de 12.
@@ -60,6 +61,15 @@ function InputMoneda({ id, value, onChange, invalid }) {
   );
 }
 
+// Valor calculado del riel: con su signo (+ suma, − resta) cuando no es cero.
+function Valor({ n, signo, label }) {
+  return (
+    <output className={`ai-valor${n ? '' : ' ai-valor-cero'}`} aria-label={label}>
+      {n ? `${signo} ${formatMoneda(n)}` : formatMoneda(0)}
+    </output>
+  );
+}
+
 // Modal "Agregar ítem" de un documento en borrador. Reproduce los campos de la pestaña
 // General del formulario "Editando detalle" del sistema anterior: a la izquierda qué se
 // gasta y a quién (los datos de catálogo, en franjas de solo lectura); a la derecha, fijo,
@@ -68,9 +78,14 @@ function InputMoneda({ id, value, onChange, invalid }) {
 // `item` (opcional): ítem existente que se edita; sin él, se agrega uno nuevo al final.
 // Cerrar con cambios (X, Cancelar o Escape) pide confirmar antes de descartarlos; el clic
 // fuera del modal no lo cierra (son muchos campos para perderlos por un clic de más).
-export default function ItemDocumentoModal({ documento, item, onClose, onGuardar, onAviso }) {
+export default function ItemDocumentoModal({
+  documento, item, anterior, onClose, onGuardar, onAviso,
+}) {
   const numeroItem = item ? item.item : documento.items.length + 1;
-  const [inicial] = useState(() => (item ? formDesdeItem(item, documento) : itemInicial(documento)));
+  const [inicial] = useState(() => {
+    if (item) return formDesdeItem(item, documento);
+    return anterior ? itemSiguiente(documento, anterior) : itemInicial(documento);
+  });
   const [form, setForm] = useState(inicial);
   const [intentado, setIntentado] = useState(false);
   const [saliendo, setSaliendo] = useState(false);
@@ -83,11 +98,19 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
   // Centro de costo: mismo picker y catálogo que el del nuevo documento (área funcional).
   const [buscandoCCosto, setBuscandoCCosto] = useState(false);
   const bodyRef = useRef(null);
+  const [verTributarios, setVerTributarios] = useState(false);
+
+  // Tras "Agregar y crear otro", el foco va a lo primero que cambia entre ítems: el gasto.
+  useEffect(() => {
+    if (anterior) document.getElementById('ai-gasto')?.focus();
+  }, [anterior]);
 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const errores = validarItem(form);
   const err = (k) => (intentado ? errores[k] : undefined);
   const { valores: v, autRet } = calcularForm(form);
+  const resumen = resumenValores(v);
+  const esTerceroFactura = form.idTercero === documento.idTercero;
   const gasto = gastoPorCodigo(form.codGasto);
   const centroCosto = AREAS_FUNCIONALES_CATALOGO.find((a) => a.id === form.cCosto.trim()) ?? null;
   const gastosOptions = filtrarGastos(form.filtrarConcepto, form.porIdGasto)
@@ -109,6 +132,11 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
 
   function handleSubmit(e) {
     e.preventDefault();
+    guardar(false);
+  }
+
+  // `otro`: "Agregar y crear otro" — el padre guarda el ítem y vuelve a montar el modal vacío.
+  function guardar(otro) {
     setIntentado(true);
     if (Object.keys(errores).length > 0) {
       requestAnimationFrame(() => {
@@ -119,7 +147,7 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
       });
       return;
     }
-    onGuardar(construirItem(form, numeroItem));
+    onGuardar(construirItem(form, numeroItem), otro ? form : null);
   }
 
   const lupa = (label, onClick) => (
@@ -130,7 +158,7 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
 
   return (
     <div className="modal-overlay ai-overlay" role="presentation">
-      <form className="modal-card ai-modal" role="dialog" aria-modal="true" aria-labelledby="ai-title" noValidate onSubmit={handleSubmit}>
+      <form className="modal-card ai-modal ai-modal-item" role="dialog" aria-modal="true" aria-labelledby="ai-title" noValidate onSubmit={handleSubmit}>
         <ModalHeader
           icon={LuPackagePlus}
           tone="primary"
@@ -143,11 +171,85 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
 
         <div className="ai-body" ref={bodyRef}>
           <div className="ai-main">
+            {/* El tercero va primero: de él salen los % de IVA y retenciones del riel derecho.
+                Casi siempre es el de la factura, así que se muestra como dato con "Cambiar". */}
+            <section className="ai-grid" aria-label="Tercero">
+              {form.razonSocial ? (
+                <div className="ai-field ai-span-12">
+                  <span className="ai-label">Tercero<span className="ai-req" aria-hidden="true"> *</span></span>
+                  <div className="ai-tercero">
+                    <div className="ai-tercero-info">
+                      <span className="ai-tercero-nombre">{form.razonSocial}</span>
+                      <span className="ai-tercero-meta">
+                        Id: {form.idTercero}{esTerceroFactura && ' · Tercero de la factura'}
+                      </span>
+                    </div>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      id="ai-tercero"
+                      aria-label={`Cambiar tercero (${form.razonSocial})`}
+                      onClick={() => setBuscandoTercero(true)}
+                    >
+                      Cambiar
+                    </Button>
+                  </div>
+                  <button
+                    type="button"
+                    className="ai-disclosure"
+                    aria-expanded={verTributarios}
+                    aria-controls="ai-tributarios"
+                    onClick={() => setVerTributarios((x) => !x)}
+                  >
+                    <LuChevronRight className={`icon${verTributarios ? ' ai-disclosure-abierto' : ''}`} aria-hidden="true" />
+                    {verTributarios ? 'Ocultar datos tributarios' : 'Ver datos tributarios'}
+                  </button>
+                  {verTributarios && (
+                    <div id="ai-tributarios">
+                      <ResumenDatos
+                        label="Datos tributarios del tercero"
+                        datos={[
+                          ['Contribuyente', etiquetaContribuyente(form.contribuyente)],
+                          ['Autorretenedor', form.autorretenedor],
+                          ['Categoría reteica', etiquetaCategoria(CAT_RETEICA, form.catReteica)],
+                          ['Categoría reteiva', etiquetaCategoria(CAT_RETEIVA, form.catReteiva)],
+                          ['Actividad económica', etiquetaActividad(form.actEcon)],
+                        ]}
+                      />
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <Campo id="ai-tercero" label="Tercero" span={12} requerido error={err('idTercero')}>
+                  {/* Sin tercero: un solo campo, como en Nuevo documento; se elige desde el selector. */}
+                  <div className="ai-input-wrap">
+                    <input
+                      id="ai-tercero"
+                      className="ai-input ai-input-picker"
+                      value={form.idTercero}
+                      placeholder="Selecciona un tercero"
+                      readOnly
+                      aria-haspopup="dialog"
+                      aria-invalid={!!err('idTercero')}
+                      onClick={() => setBuscandoTercero(true)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setBuscandoTercero(true);
+                        }
+                      }}
+                    />
+                    {lupa('Buscar tercero', () => setBuscandoTercero(true))}
+                  </div>
+                </Campo>
+              )}
+            </section>
+
             <section className="ai-grid" aria-label="Imputación del gasto">
-              <Campo id="ai-sede" label="Sede" span={4}>
+              <Campo id="ai-sede" label="Sede" span={3}>
                 <FormSelect id="ai-sede" value={form.idSede} onChange={(x) => set({ idSede: x })} options={SEDE_ITEM_OPTIONS} />
               </Campo>
-              <Campo id="ai-ccosto" label="Centro de costo" span={8} requerido error={err('cCosto')}>
+              <Campo id="ai-ccosto" label="Centro de costo" span={6} requerido error={err('cCosto')}>
                 {/* Igual que en el nuevo documento: se elige solo desde el selector,
                     muestra "ID - Descripción" y guarda el ID. */}
                 <div className="ai-input-wrap">
@@ -170,6 +272,9 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
                   {lupa('Buscar centro de costo', () => setBuscandoCCosto(true))}
                 </div>
               </Campo>
+              <Campo id="ai-importacion" label="Importación" span={3}>
+                <FormSelect id="ai-importacion" value={form.idImportacion} onChange={(x) => set({ idImportacion: x })} options={IMPORTACIONES} />
+              </Campo>
 
               {form.filtrarConcepto && (
                 <Campo id="ai-por-id" label="Código contiene" span={4}>
@@ -190,7 +295,7 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
               <div className="ai-span-12">
                 <ResumenDatos
                   label="Datos del gasto"
-                  datos={[['Egreso contable', gasto?.egrCont], ['Cuenta del gasto', gasto?.cuentaGasto], ['Naturaleza', gasto?.naturaleza]]}
+                  datos={[['Egreso contable', gasto?.egrCont], ['Cuenta del gasto', gasto?.cuentaGasto], ['Naturaleza', etiquetaNaturaleza(gasto?.naturaleza)]]}
                 />
               </div>
 
@@ -239,44 +344,6 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
                 </>
               )}
             </section>
-
-            <section className="ai-grid" aria-label="Tercero">
-              <Campo id="ai-tercero" label="Tercero" span={12} requerido error={err('idTercero')}>
-                {/* Un solo campo, como en Nuevo documento: se elige desde el selector y muestra
-                    "Id - Razón social"; guarda las dos partes por separado. */}
-                <div className="ai-input-wrap">
-                  <input
-                    id="ai-tercero"
-                    className="ai-input ai-input-picker"
-                    value={form.razonSocial ? `${form.idTercero} - ${form.razonSocial}` : form.idTercero}
-                    placeholder="Selecciona un tercero"
-                    readOnly
-                    aria-haspopup="dialog"
-                    aria-invalid={!!err('idTercero')}
-                    onClick={() => setBuscandoTercero(true)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setBuscandoTercero(true);
-                      }
-                    }}
-                  />
-                  {lupa('Buscar tercero', () => setBuscandoTercero(true))}
-                </div>
-              </Campo>
-              <div className="ai-span-12">
-                <ResumenDatos
-                  label="Datos tributarios del tercero"
-                  datos={[
-                    ['Contribuyente', form.contribuyente], ['Autorretenedor', form.autorretenedor],
-                    ['Categoría reteica', form.catReteica], ['Categoría reteiva', form.catReteiva], ['Actividad económica', form.actEcon],
-                  ]}
-                />
-              </div>
-              <Campo id="ai-importacion" label="Importación" span={6}>
-                <FormSelect id="ai-importacion" value={form.idImportacion} onChange={(x) => set({ idImportacion: x })} options={IMPORTACIONES} />
-              </Campo>
-            </section>
           </div>
 
           <aside className="ai-side" aria-label="Valores e impuestos">
@@ -284,65 +351,90 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
               <InputMoneda id="ai-neto" value={form.valorNeto} invalid={!!err('valorNeto')} onChange={(x) => set({ valorNeto: x })} />
             </Campo>
 
+            {/* Encabezado de las dos columnas del riel: tarifa elegida y valor con su signo
+                (+ suma al total, − lo resta). */}
+            <div className="ai-impuesto ai-impuestos-head" aria-hidden="true">
+              <span />
+              <div className="ai-impuesto-fila">
+                <span>Tarifa</span>
+                <span className="ai-valor">Valor</span>
+              </div>
+            </div>
+
             <div className="ai-impuesto">
               <label htmlFor="ai-tipo-iva" className="ai-label">IVA</label>
               <div className="ai-impuesto-fila">
                 <FormSelect id="ai-tipo-iva" value={form.tipoIva} onChange={(x) => set({ tipoIva: x })} options={IVA_OPTIONS} />
-                <output className="ai-valor" aria-label="Valor IVA">{formatMoneda(v.iva)}</output>
+                <Valor n={v.iva} signo="+" label="Valor IVA" />
               </div>
             </div>
+            {/* Autorretenedor: no se le practica retefuente; el aviso va junto al campo que afecta. */}
             <div className="ai-impuesto">
               <label htmlFor="ai-tipo-rtfn" className="ai-label">Retefuente</label>
               <div className="ai-impuesto-fila">
-                <FormSelect id="ai-tipo-rtfn" value={form.tipoRtfn} onChange={(x) => set({ tipoRtfn: x })} options={RETEFUENTE_OPTIONS} />
-                <output className="ai-valor" aria-label="Valor retefuente">{formatMoneda(v.retefuente)}</output>
+                <FormSelect id="ai-tipo-rtfn" value={form.tipoRtfn} onChange={(x) => set({ tipoRtfn: x })} options={RETEFUENTE_OPTIONS} disabled={autRet} />
+                <Valor n={v.retefuente} signo="−" label="Valor retefuente" />
               </div>
+              {autRet && <p className="ai-hint">Autorretenedor: no se le practica retefuente.</p>}
             </div>
             {/* Reteica / reteiva: arrancan en la categoría del tercero y se pueden cambiar. */}
             <div className="ai-impuesto">
               <label htmlFor="ai-tipo-reteica" className="ai-label">Reteica</label>
               <div className="ai-impuesto-fila">
                 <FormSelect id="ai-tipo-reteica" value={form.tipoReteica} onChange={(x) => set({ tipoReteica: x })} options={RETEICA_OPTIONS} />
-                <output className="ai-valor" aria-label="Valor reteica">{formatMoneda(v.reteica)}</output>
+                <Valor n={v.reteica} signo="−" label="Valor reteica" />
               </div>
             </div>
             <div className="ai-impuesto">
               <label htmlFor="ai-tipo-reteiva" className="ai-label">Reteiva</label>
               <div className="ai-impuesto-fila">
                 <FormSelect id="ai-tipo-reteiva" value={form.tipoReteiva} onChange={(x) => set({ tipoReteiva: x })} options={RETEIVA_OPTIONS} />
-                <output className="ai-valor" aria-label="Valor reteiva">{formatMoneda(v.reteiva)}</output>
+                <Valor n={v.reteiva} signo="−" label="Valor reteiva" />
               </div>
             </div>
-            {/* Sobretasa: % digitado sobre el valor neto; al lado, su valor. */}
+            {/* Sobretasa: % digitado sobre el valor neto (no viene de un catálogo); el "%" va dentro del campo. */}
             <div className="ai-impuesto">
-              <label htmlFor="ai-sobretasa" className="ai-label">Sobretasa (%)</label>
+              <label htmlFor="ai-sobretasa" className="ai-label">Sobretasa</label>
               <div className="ai-impuesto-fila">
-                <input
-                  id="ai-sobretasa"
-                  className="ai-input ai-num"
-                  value={form.sobretasaPct}
-                  inputMode="decimal"
-                  placeholder="0"
-                  aria-invalid={!!err('sobretasaPct')}
-                  aria-describedby={err('sobretasaPct') ? 'ai-sobretasa-error' : undefined}
-                  onChange={(e) => set({ sobretasaPct: e.target.value.replace(/[^\d.,]/g, '') })}
-                />
-                <output className="ai-valor" aria-label="Valor sobretasa">{formatMoneda(v.sobretasa)}</output>
+                <div className="ai-input-sufijo">
+                  <input
+                    id="ai-sobretasa"
+                    className="ai-input ai-num"
+                    value={form.sobretasaPct}
+                    inputMode="decimal"
+                    placeholder="0"
+                    aria-invalid={!!err('sobretasaPct')}
+                    aria-describedby={err('sobretasaPct') ? 'ai-sobretasa-error' : undefined}
+                    onChange={(e) => set({ sobretasaPct: e.target.value.replace(/[^\d.,]/g, '') })}
+                  />
+                  <span aria-hidden="true">%</span>
+                </div>
+                <Valor n={v.sobretasa} signo="−" label="Valor sobretasa" />
               </div>
               {err('sobretasaPct') && <p className="ai-error" id="ai-sobretasa-error" role="alert">{err('sobretasaPct')}</p>}
             </div>
             <div className="ai-impuesto">
+              {/* Descuento: en pesos (los demás son %); el "$" va dentro del campo, como el "%" de la sobretasa. */}
               <label htmlFor="ai-descuento" className="ai-label">Descuento</label>
               <div className="ai-impuesto-fila">
-                <InputMoneda id="ai-descuento" value={form.descuento} invalid={!!err('descuento')} onChange={(x) => set({ descuento: x })} />
+                <div className="ai-input-sufijo ai-input-prefijo">
+                  <span aria-hidden="true">$</span>
+                  <InputMoneda id="ai-descuento" value={form.descuento} invalid={!!err('descuento')} onChange={(x) => set({ descuento: x })} />
+                </div>
+                <Valor n={v.descuento} signo="−" label="Valor descuento" />
               </div>
               {err('descuento') && <p className="ai-error" id="ai-descuento-error" role="alert">{err('descuento')}</p>}
             </div>
 
             {/* Sin "Redondeo": era un 1.000 fijo heredado del sistema anterior que no entraba en
-                ningún cálculo (calculos.js redondea a centavos por concepto). */}
-            <dl className="ai-lineas">
-              <div><dt>Autorretención</dt><dd>{autRet ? 'Sí' : 'No'}</dd></div>
+                ningún cálculo (calculos.js redondea a centavos por concepto).
+                Desglose: subtotal − deducciones = total a pagar. */}
+            <dl className="ai-desglose">
+              <div><dt>Subtotal (neto + IVA)</dt><dd>{formatMoneda(resumen.subtotal)}</dd></div>
+              <div>
+                <dt>Deducciones</dt>
+                <dd>{resumen.deducciones ? `− ${formatMoneda(resumen.deducciones)}` : formatMoneda(0)}</dd>
+              </div>
             </dl>
 
             <div className="ai-total" aria-live="polite">
@@ -354,6 +446,9 @@ export default function ItemDocumentoModal({ documento, item, onClose, onGuardar
 
         <div className="modal-footer">
           <Button variant="secondary" onClick={pedirCerrar}>Cancelar</Button>
+          {/* Una factura suele tener varios ítems: guarda este y deja el formulario listo para
+              el siguiente (conserva sede, centro de costo, importación y tercero). */}
+          {!item && <Button variant="outline" onClick={() => guardar(true)}>Agregar y crear otro</Button>}
           <Button type="submit">{item ? 'Guardar ítem' : 'Agregar ítem'}</Button>
         </div>
 

@@ -3,7 +3,6 @@
 import { LuFilterX } from 'react-icons/lu';
 import './DocumentosToolbar.css';
 import Button from '@/Components/Button/Button';
-import ChipFilter from '@/Components/ChipFilter/ChipFilter';
 import SearchField from '@/Components/SearchField/SearchField';
 import SegmentedFilterBar from '@/Components/SegmentedFilterBar/SegmentedFilterBar';
 import VistaModoMenu from '@/Components/VistaModoMenu/VistaModoMenu';
@@ -13,9 +12,9 @@ import {
 } from '@/hooks/DocumentosPorPagar/filtros';
 
 // Una sola fila (ver AGENTS.md "Barra de filtros de listado"): búsqueda, spacer,
-// chips de estado, chip "Vencidas", popover "Filtros" y, solo con filtros activos,
-// "Limpiar filtros". `counts` trae el conteo de cada estado y de vencidas (`counts.vencidos`)
-// respetando el resto de filtros.
+// chips de estado, popover "Filtros" (incluye "Solo vencidas") y, solo con filtros
+// activos, "Limpiar filtros". `counts` trae el conteo de cada estado y de vencidas
+// (`counts.vencidos`) respetando el resto de filtros.
 export default function DocumentosToolbar({
   filtros, filtrosIniciales, onChange, onLimpiar, counts, modo, onChangeModo,
   columnas, onToggleColumna, onRestablecerColumnas,
@@ -44,23 +43,13 @@ export default function DocumentosToolbar({
         ariaLabel="Estado de la factura"
       />
 
-      <div className="filter-cluster">
-        {/* Lo que más se mira en cuentas por pagar: qué ya venció (borradores y contabilizadas). */}
-        <ChipFilter
-          active={filtros.vencidos}
-          count={counts.vencidos}
-          aria-pressed={filtros.vencidos}
-          onClick={() => onChange({ vencidos: !filtros.vencidos })}
-        >
-          Vencidas
-        </ChipFilter>
-        <DocumentosMasFiltros
-          filtros={filtros}
-          filtrosIniciales={filtrosIniciales}
-          onChange={onChange}
-          activeCount={contarFiltrosAvanzados(filtros)}
-        />
-      </div>
+      <DocumentosMasFiltros
+        filtros={filtros}
+        filtrosIniciales={filtrosIniciales}
+        onChange={onChange}
+        activeCount={contarFiltrosAvanzados(filtros)}
+        vencidasCount={counts.vencidos}
+      />
 
       {hayFiltrosActivos(filtros) && (
         <Button variant="secondary" icon={LuFilterX} onClick={onLimpiar}>

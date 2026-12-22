@@ -1,5 +1,9 @@
 /* .modal-overlay / .modal-card / .modal-footer vienen de ../shared/shared.css. */
 .modal-card.ai-modal{display:flex;flex-direction:column;width:980px;max-width:100%;height:760px;max-height:92vh;overflow:hidden;}
+/* Agregar ítem (Documentos por pagar): alto según el contenido, no fijo — con el tercero
+   plegado ya no hace falta un modal de 760px con espacio vacío. Los modales de Comprobantes
+   de egreso que comparten este archivo conservan el alto fijo. */
+.modal-card.ai-modal.ai-modal-item{height:auto;}
 .modal-overlay.ai-overlay{z-index:calc(var(--z-modal) + 1);}
 
 /* Izquierda: formulario con scroll propio. Derecha: valores, siempre a la vista. */
@@ -57,6 +61,26 @@
 .ai-lookup:hover{background:var(--gray-bg);color:var(--ink-900);}
 .ai-lookup:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
 
+/* Tercero ya elegido: dato con "Cambiar" en vez de un campo (casi siempre es el de la factura). */
+.ai-tercero{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);
+}
+.ai-tercero-info{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.ai-tercero-nombre{font-size:var(--fs-base);font-weight:var(--fw-medium);color:var(--ink-900);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ai-tercero-meta{font-size:var(--fs-sm);color:var(--ink-500);font-variant-numeric:tabular-nums;}
+/* "Ver datos tributarios": plegado por defecto (son de consulta). */
+.ai-disclosure{
+  align-self:flex-start;display:inline-flex;align-items:center;gap:4px;padding:2px 4px;margin-left:-4px;
+  border:0;border-radius:6px;background:transparent;cursor:pointer;
+  font-family:inherit;font-size:var(--fs-sm);font-weight:var(--fw-medium);color:var(--primary-dark);
+}
+.ai-disclosure:hover{background:var(--gray-bg);}
+.ai-disclosure:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+.ai-disclosure .icon{width:14px;height:14px;transition:transform .15s;}
+.ai-disclosure .icon.ai-disclosure-abierto{transform:rotate(90deg);}
+@media (prefers-reduced-motion:reduce){.ai-disclosure .icon{transition:none;}}
+
 /* Franja de datos de solo lectura (.dpp-resumen): ../ResumenDatos/ResumenDatos.css. */
 
 /* Casillas que activan campos opcionales. */
@@ -74,6 +98,30 @@
   flex:0 0 96px;text-align:right;font-size:var(--fs-base);font-weight:var(--fw-medium);
   color:var(--ink-900);font-variant-numeric:tabular-nums;
 }
+/* Encabezado de columnas del riel (Tarifa / Valor): encabezado de lista secundario. */
+.ai-impuestos-head{margin-bottom:-6px;}
+.ai-impuestos-head span{
+  font-size:var(--th-secondary-fs);font-weight:var(--th-secondary-fw);color:var(--th-secondary-color);
+  text-transform:var(--th-secondary-tt);letter-spacing:var(--th-secondary-ls);
+}
+.ai-valor.ai-valor-cero{color:var(--ink-400);}
+.ai-impuesto > .ai-hint{grid-column:2 / -1;margin:-2px 0 0;font-size:var(--fs-sm);color:var(--ink-500);}
+/* Sobretasa: el "%" dentro del campo, como unidad. */
+.ai-input-sufijo{position:relative;}
+.ai-input-sufijo .ai-input{padding-right:28px;}
+.ai-input-sufijo > span{
+  position:absolute;top:50%;right:12px;transform:translateY(-50%);
+  font-size:var(--fs-base);color:var(--ink-500);pointer-events:none;
+}
+/* Descuento: la unidad ("$") a la izquierda. */
+.ai-input-prefijo .ai-input{padding-right:12px;padding-left:24px;}
+.ai-input-prefijo > span{right:auto;left:12px;}
+/* Desglose antes del total: subtotal − deducciones = total a pagar. */
+.ai-desglose{margin:0;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;}
+.ai-desglose > div{display:flex;justify-content:space-between;gap:12px;font-size:var(--fs-sm);}
+.ai-desglose dt{color:var(--ink-500);}
+.ai-desglose dd{margin:0;color:var(--ink-900);font-weight:var(--fw-medium);font-variant-numeric:tabular-nums;}
+
 .ai-lineas{margin:0;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;}
 .ai-lineas > div{display:flex;justify-content:space-between;gap:12px;font-size:var(--fs-sm);}
 .ai-lineas dt{color:var(--ink-500);}
@@ -82,6 +130,7 @@
 .ai-total{
   position:sticky;bottom:-20px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;
   padding:12px 14px;border-radius:var(--radius);
+  border:1px solid var(--primary-100); /* lo separa del fondo del riel derecho */
   background:var(--primary-50);color:var(--primary-dark);font-size:var(--fs-base);font-weight:var(--fw-semibold);
 }
 .ai-total strong{font-size:var(--fs-xl);font-weight:var(--fw-bold);font-variant-numeric:tabular-nums;}
@@ -91,4 +140,5 @@
   .ai-side{width:280px;}
   /* Panel angosto: la etiqueta vuelve encima para no aplastar el selector. */
   .ai-impuesto{grid-template-columns:minmax(0,1fr);}
+  .ai-impuesto > .ai-hint{grid-column:1 / -1;}
 }

@@ -8,7 +8,7 @@ export const FILTROS_INICIALES = {
   query: '',
   campoBusqueda: 'numero', // ver CAMPO_BUSQUEDA_OPTIONS
   estado: 'todos',
-  vencidos: false, // chip "Vencidas" de la barra
+  vencidos: false, // "Solo vencidas" del popover "Filtros"
   anio: 'todos',
   cCosto: 'todos',
   sede: 'todos',
@@ -53,9 +53,9 @@ export function textoDelCampo(d, campo) {
   }
 }
 
-// Los que viven en el popover "Filtros" (búsqueda, estado y "Vencidas" están en la barra).
+// Los que viven en el popover "Filtros" (búsqueda y estado están en la barra).
 
-export const KEYS_AVANZADOS = ['anio', 'cCosto', 'sede', 'pagoElectronico', 'delDia'];
+export const KEYS_AVANZADOS = ['vencidos', 'anio', 'cCosto', 'sede', 'pagoElectronico', 'delDia'];
 
 export function contarFiltrosAvanzados(f) {
   return KEYS_AVANZADOS.filter((k) => f[k] !== FILTROS_INICIALES[k]).length;

@@ -73,6 +73,10 @@ export default function CatalogoDocumentos({ seccion }) {
   const [itemDocNumero, setItemDocNumero] = useState(null);
   // Ítem que se edita en ItemDocumentoModal (null = agregar uno nuevo).
   const [itemEditando, setItemEditando] = useState(null);
+  // "Agregar y crear otro": formulario del ítem recién agregado (para arrastrar sede, centro de
+  // costo, importación y tercero al siguiente) y una clave que vuelve a montar el modal vacío.
+  const [itemAnterior, setItemAnterior] = useState(null);
+  const [itemModalKey, setItemModalKey] = useState(0);
   // Ítem pendiente de confirmar su eliminación: { numero, item }.
   const [eliminar, setEliminar] = useState(null);
   // Borradores creados en esta sesión (sin backend: viven solo en memoria).
@@ -309,13 +313,20 @@ export default function CatalogoDocumentos({ seccion }) {
   function cerrarItemModal() {
     setItemDocNumero(null);
     setItemEditando(null);
+    setItemAnterior(null);
   }
 
   // Agrega el ítem nuevo al final, o reemplaza el que se estaba editando.
-  function handleGuardarItem(item) {
+  // `anterior` (solo al agregar): "Agregar y crear otro" — el modal sigue abierto con el ítem siguiente.
+  function handleGuardarItem(item, anterior) {
     const editando = Boolean(itemEditando);
     setItems(itemDocNumero, editando ? reemplazarItem(itemDoc.items, item) : [...itemDoc.items, item]);
-    cerrarItemModal();
+    if (anterior && !editando) {
+      setItemAnterior(anterior);
+      setItemModalKey((k) => k + 1);
+    } else {
+      cerrarItemModal();
+    }
     toast(`Ítem ${item.item} ${editando ? 'actualizado en' : 'agregado a'} la factura ${itemDocNumero}.${pendiente(itemDocNumero)}`);
   }
 
@@ -478,8 +489,10 @@ export default function CatalogoDocumentos({ seccion }) {
 
       {itemDoc && (
         <ItemDocumentoModal
+          key={itemModalKey}
           documento={itemDoc}
           item={itemEditando}
+          anterior={itemAnterior}
           onClose={cerrarItemModal}
           onGuardar={handleGuardarItem}
           onAviso={toast}

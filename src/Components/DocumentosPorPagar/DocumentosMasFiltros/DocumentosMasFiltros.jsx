@@ -12,12 +12,12 @@ import {
 
 const pickAvanzados = (f) => Object.fromEntries(KEYS_AVANZADOS.map((k) => [k, f[k]]));
 
-// Botón "Filtros" + popover con los filtros secundarios (año, centro de costo,
-// sede, pago electrónico y "del día"). Los cambios quedan en un borrador hasta
+// Botón "Filtros" + popover con los filtros secundarios ("Solo vencidas", año,
+// centro de costo, sede, pago electrónico y "del día"). Los cambios quedan en un borrador hasta
 // "Aplicar"; "Limpiar filtros" resetea los del popover y aplica de una vez.
 // Estilos .filters-more-btn / .filter-popover / .fp-* en ../shared/shared.css.
 export default function DocumentosMasFiltros({
-  filtros, filtrosIniciales, onChange, activeCount,
+  filtros, filtrosIniciales, onChange, activeCount, vencidasCount,
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(() => pickAvanzados(filtros));
@@ -80,6 +80,15 @@ export default function DocumentosMasFiltros({
       {open && (
         <div className="filter-popover filter-popover-right dpp-more-popover" role="dialog" aria-label="Filtros de facturas">
           <div className="dpp-more-body">
+            {/* Lo que más se mira en cuentas por pagar: qué ya venció (borradores y contabilizadas). */}
+            <div className="fp-section">
+              <ToggleSwitch
+                label={`Solo vencidas (${vencidasCount ?? 0})`}
+                checked={draft.vencidos}
+                onChange={(v) => set({ vencidos: v })}
+              />
+            </div>
+
             <div className="fp-section">
               <label htmlFor="dpp-mf-anio" className="fp-section-title">Año</label>
               <FormSelect id="dpp-mf-anio" value={draft.anio} onChange={(v) => set({ anio: v })} options={ANIO_OPTIONS} />

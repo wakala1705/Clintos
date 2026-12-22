@@ -1116,8 +1116,7 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
 **Catálogo** (`catalogo`) tiene contenido, las otras 4 son cascarón.
 
 - **Catálogo**: maestro-detalle. Lista de facturas (`DocumentosTable`) con
-  una sola fila de filtros (búsqueda, chips de estado, chip "Vencidas", popover
-  "Filtros"); al
+  una sola fila de filtros (búsqueda, chips de estado, popover "Filtros"); al
   seleccionar una fila, el detalle (`DocumentoDetalle`) muestra pestañas
   Ítems / Comprobantes de egreso / Egreso de caja menor y la franja de totales.
   El detalle de abajo (modo Dividida) es **solo lectura**: los ítems se agregan,
@@ -1134,6 +1133,14 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
 - **Modal de ítem** (`ItemDocumentoModal`): título "Agregar ítem"/"Editar ítem";
   tercero en un solo campo con selector, como en Nuevo documento. Con cambios, X/
   Cancelar/Escape piden confirmar (`DescartarDocumentoModal`); el clic fuera no cierra.
+  El **tercero va primero** (de él salen los % del riel) y, ya elegido, se muestra como
+  dato con "Cambiar" y los datos tributarios plegados; los códigos de solo lectura se
+  muestran con su significado (`etiquetaNaturaleza`/`etiquetaContribuyente`…). El riel
+  muestra Tarifa/Valor con signo (+/−), "%"/"$" dentro de Sobretasa/Descuento, el aviso
+  de autorretenedor junto a Retefuente (deshabilitada) y el desglose Subtotal −
+  Deducciones (`resumenValores`) antes del total. **"Agregar y crear otro"** (solo al
+  agregar) guarda y vuelve a montar el modal con `itemSiguiente`: conserva sede, centro
+  de costo, importación y tercero. Alto según el contenido (`.ai-modal-item`).
 - **Sin duplicados**: Nuevo/Editar documento rechazan tercero + N° documento ya
   existentes (`documentoDuplicado`, con tests). La clave (`claveDocumento`) es la
   misma que usa Importar.
@@ -1155,8 +1162,9 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
   Sede, Concepto) acotan la búsqueda a ese campo (`textoDelCampo`), y **Todos los
   campos** va al final de la lista. (Se probó arrancar en Todos los campos y se volvió a
   Número a pedido.)
-- **Vencidas y orden**: chip "Vencidas (n)" en la barra (`filtros.vencidos`, cuenta
-  como filtro activo). Ni una anulada ni una **pagada** (anticipos + pagos cubren el
+- **Vencidas y orden**: interruptor "Solo vencidas (n)" dentro del popover "Filtros"
+  (`filtros.vencidos`, cuenta en el badge del botón). Fue un chip en la barra; se movió
+  al popover a pedido. Ni una anulada ni una **pagada** (anticipos + pagos cubren el
   total) están vencidas, y la lista no les muestra "Vencida hace…". Los encabezados Vence y Total
   ordenan (`ordenarDocumentos`/`siguienteOrden`): Vence arranca por la más próxima,
   Total por la más grande; 2.º clic invierte, 3.º vuelve al orden del catálogo.
