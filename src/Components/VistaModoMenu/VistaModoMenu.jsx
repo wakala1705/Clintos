@@ -17,12 +17,16 @@ const VISTA_OPCIONES = [
 // (que siguen con su copia propia: migrarlas a esta es un cambio aparte). Uso:
 // `modo` ('lista' | 'dividida') y `onChange(modo)`.
 //
+// Opcional: `opciones` ([{ value, label, icon }]) y `titulo` reemplazan Lista / Dividida y
+// "Modo de vista" para otra elección de vista (ej. cómo se ve el detalle de los ítems).
+//
 // Opcional: sección "Columnas" (columnas que el usuario puede mostrar/ocultar).
 // `columnas`: [{ id, label, visible }], `onToggleColumna(id)` y
 // `onRestablecerColumnas()`. Sin `columnas` el menú queda como antes. Marcar una
 // columna no cierra el menú, para poder cambiar varias seguidas.
 export default function VistaModoMenu({
   modo, onChange, columnas, onToggleColumna, onRestablecerColumnas,
+  opciones = VISTA_OPCIONES, titulo = 'Modo de vista',
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
@@ -64,8 +68,8 @@ export default function VistaModoMenu({
 
       {open && (
         <div className={`vmm-dropdown ${panel.panel}`} role="menu">
-          <div className={panel.groupLabel}>Modo de vista</div>
-          {VISTA_OPCIONES.map(({ value, label, icon: Icon }) => (
+          <div className={panel.groupLabel}>{titulo}</div>
+          {opciones.map(({ value, label, icon: Icon }) => (
             <button
               type="button"
               key={value}

@@ -10,7 +10,7 @@
 .dpp-detalle-modal-body .dpp-items-layout{
   border:1px solid var(--border);border-bottom:none;border-radius:var(--radius) var(--radius) 0 0;
 }
-/* Tabla + panel de ítem comparten un solo borde (el del layout). */
+/* La tabla de ítems usa el borde de su contenedor (.dpp-items-layout). */
 .dpp-detalle-modal-body .dpp-items-layout .dpp-table-wrap{border:none;border-radius:0;}
 .dpp-detalle-modal-body .dpp-items-layout{overflow:hidden;}
 .dpp-detalle-modal-body .dpp-totales{

@@ -93,9 +93,35 @@
 .nd-input.nd-input-picker:focus{outline:2px solid var(--primary);outline-offset:1px;}
 .nd-num{text-align:right;font-variant-numeric:tabular-nums;}
 
-/* Badge de anticipo disponible: abajo de la celda y con el alto del input, para quedar
-   centrado con él (la etiqueta "Anticipos" ocupa la parte de arriba de la fila). */
-.nd-anticipos-disponible{align-self:end;display:flex;align-items:center;min-height:var(--input-md);}
+/* Subtítulos de grupo del paso 1 (Tercero / Documento del proveedor / Pago). Desde el
+   segundo llevan una línea arriba que separa el grupo anterior. */
+.nd-grupo{
+  margin:6px 0 -4px;padding-top:14px;border-top:1px solid var(--border);
+  font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-900);
+}
+.nd-grupo.nd-grupo-primero{margin-top:0;padding-top:0;border-top:0;}
+
+/* Datos tributarios plegados bajo el tercero (mismo disclosure que el modal de ítem). */
+.nd-tributarios{display:flex;flex-direction:column;gap:8px;margin-top:-6px;}
+.nd-disclosure{
+  align-self:flex-start;display:inline-flex;align-items:center;gap:4px;padding:2px 4px;margin-left:-4px;
+  border:0;border-radius:6px;background:transparent;cursor:pointer;
+  font-family:inherit;font-size:var(--fs-sm);font-weight:var(--fw-medium);color:var(--primary-dark);
+}
+.nd-disclosure:hover{background:var(--gray-bg);}
+.nd-disclosure:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+.nd-disclosure .icon{width:14px;height:14px;transition:transform .15s;}
+.nd-disclosure .icon.nd-disclosure-abierto{transform:rotate(90deg);}
+@media (prefers-reduced-motion:reduce){.nd-disclosure .icon{transition:none;}}
+
+/* Anticipos: texto que dice qué hay + la acción, en una franja. */
+.nd-anticipos{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  min-height:var(--input-md);padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);
+}
+.nd-anticipos-texto{margin:0;font-size:var(--fs-base);color:var(--ink-900);}
+.nd-anticipos-texto strong{font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums;}
+.nd-anticipos-muted{color:var(--ink-500);}
 .nd-textarea{height:auto;padding:10px 12px;resize:vertical;line-height:1.45;}
 /* "(opcional)" junto a la etiqueta: más suave que el texto de la etiqueta. */
 .nd-opcional{font-weight:var(--fw-regular);color:var(--ink-500);}
@@ -116,10 +142,6 @@
 .nd-lookup:hover{background:var(--gray-bg);color:var(--ink-900);}
 .nd-lookup:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
 
-/* Casilla "Pago electrónico", alineada con la altura de los demás controles. */
-.nd-check-field{justify-content:flex-end;}
-.nd-check{display:inline-flex;align-items:center;gap:8px;height:var(--input-md);font-size:var(--fs-base);color:var(--ink-900);cursor:pointer;}
-.nd-check input{width:16px;height:16px;accent-color:var(--primary);cursor:pointer;}
 
 
 @media (max-width:1024px){
@@ -127,3 +149,38 @@
   .nd-span-3,.nd-span-4,.nd-span-5{grid-column:span 6;}
   .nd-span-8{grid-column:span 12;}
 }
+
+/* Selectores con lupa (tercero, centro de costo): el mismo ámbar "obligatorio y vacío" que
+   FormSelect y los inputs nativos, gateado por la misma preferencia de Apariencia. */
+html:not([data-required-highlight="off"]) .nd-input.nd-input-picker[data-required-empty="true"]{
+  background-color:var(--amber-bg);border-color:#eccb85;
+}
+html[data-theme="dark"]:not([data-required-highlight="off"]) .nd-input.nd-input-picker[data-required-empty="true"]{
+  background-color:var(--amber-bg);border-color:#6b4a10;
+}
+
+/* Paso 2: resumen del paso 1 arriba (tercero, documento, vence, anticipos) + "Editar". */
+.nd-recap{
+  display:flex;align-items:center;gap:16px;margin-bottom:16px;padding:10px 12px;
+  border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);
+}
+.nd-recap-datos{flex:1;min-width:0;margin:0;display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:6px 32px;}
+/* El tercero, en su propia línea: es el dato más largo y el que más importa comprobar. */
+.nd-recap-datos div:first-child{grid-column:1 / -1;}
+.nd-recap-datos div{min-width:0;}
+.nd-recap-datos dt{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--ink-500);}
+.nd-recap-datos dd{margin:0;font-size:var(--fs-sm);font-weight:var(--fw-medium);color:var(--ink-900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;}
+
+/* Grupo plegable (Información adicional del paso 2): el subtítulo es el botón. */
+.nd-grupo-plegable{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.nd-grupo-toggle{
+  display:inline-flex;align-items:center;gap:6px;padding:2px 6px;margin-left:-6px;
+  border:0;border-radius:6px;background:transparent;cursor:pointer;
+  font-family:inherit;font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-900);
+}
+.nd-grupo-toggle:hover{background:var(--gray-bg);}
+.nd-grupo-toggle:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+.nd-grupo-toggle .icon{width:16px;height:16px;color:var(--ink-500);transition:transform .15s;}
+.nd-grupo-toggle .icon.nd-disclosure-abierto{transform:rotate(90deg);}
+@media (prefers-reduced-motion:reduce){.nd-grupo-toggle .icon{transition:none;}}
+.nd-grupo-hint{font-size:var(--fs-sm);font-weight:var(--fw-regular);color:var(--ink-500);}

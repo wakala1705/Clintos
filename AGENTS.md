@@ -1151,6 +1151,19 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
   centro de costo, fecha, concepto, cuenta, observaciones). Va primero lo que se lee de
   la factura en la mano, y el duplicado se avisa en cuanto se escribe el N° (sin esperar
   a "Continuar"). Antes era al revés y el duplicado salía al final: no reintroducirlo.
+  El paso 1 va en tres grupos con subtítulo (**Tercero**, **Documento del proveedor** a dos columnas,
+  **Pago**). Los datos tributarios del tercero van plegados y con su significado (`etiquetaContribuyente`…).
+  Anticipos es una franja que dice cuánto tiene disponible el tercero con "Aplicar anticipos" (o
+  "Anticipos aplicados: X · Cambiar"), no un campo de dinero con lupa. "Pago electrónico" es un
+  `ToggleSwitch` en Pago (estaba como casilla junto al N° de documento).
+  El paso 2 arranca con un **resumen del paso 1** (tercero en su línea; documento, vence y anticipos;
+  "Editar" vuelve al paso 1) y sigue en tres grupos: **Imputación** (sede, centro de costo), **Registro
+  contable** ("Fecha contable", no "Fecha"; concepto; cuenta) e **Información adicional** (referencia,
+  inicio depreciación, observaciones de 2 líneas, todos "(opcional)" vía `Campo opcional`), **plegada**
+  para que el paso quepa sin scroll; se abre sola si alguno ya tiene valor (al editar) o Inicio depreciación
+  tiene error. "Fecha contable" va sin texto de ayuda (se quitó para ganar alto). Los selectores con lupa
+  (tercero, centro de costo) llevan el mismo ámbar de obligatorio vacío que `FormSelect`
+  (`data-required-empty`).
 - **Selección múltiple** (`seleccion.js`, con tests; mismo patrón que Comprobantes de
   egreso, cuya lógica de casillas reusa): casillas por fila y de página, Set que se
   conserva al paginar/filtrar, barra al pie con cantidad, valor total, "Imprimir (n)"
@@ -1198,8 +1211,13 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
   baja las acciones. Tercero y concepto van en una línea con tope de 400px y "…" (`.dpp-detalle-corte`,
   completo en el `title`); el Id del tercero no se corta. Observaciones es un dato más de la fila
   (no una línea propia): llena lo que quede de su línea, en una línea con "…". Tabla de ítems: Gasto (con el detalle solo si difiere del gasto; "Sin impuestos" en vez de "—"),
-  Centro de costo e "Impuestos y deducciones" (+ IVA / − deducciones). El panel "Ítem
-  seleccionado" usa el mismo orden, signos y desglose Subtotal/Deducciones que el modal de ítem.
+  Centro de costo e "Impuestos y deducciones" (+ IVA / − deducciones). Cada fila se
+  **despliega** (clic, chevron o Enter/Espacio; varias a la vez; con un solo ítem arranca abierta) con
+  lo que la fila no muestra: impuestos y deducciones que no son cero (o "Sin impuestos ni deducciones")
+  y datos contables. **Configuración de vista** (ícono a la derecha de las pestañas, solo en Ítems y
+  con ítems; `VistaModoMenu` con `opciones`/`titulo`): "Filas desplegables" (default) o "Riel derecho"
+  (panel con el ítem elegido, mismo contenido `DesgloseItem`), recordada entre visitas
+  (`useVistaItems` en `vistaPrefs.js`). El riel ya no repite neto, impuestos ni total: están en la fila.
   **Sin ítems** (borrador, modal): el estado vacío dice qué hacer ("Agrega los ítems de la factura",
   nombra al tercero del que salen los %) y su "Agregar ítem" es primary, y la franja de totales no se muestra (todo sería 0,00). En modo Dividida
   el vacío solo describe. En un borrador, las pestañas de pagos van sin conteo y las pestañas Comprobantes de egreso y Egreso de caja menor van

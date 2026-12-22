@@ -53,7 +53,7 @@ export default function DocumentoDetalleModal({
         <div className="dpp-detalle-modal-body">
           <DocumentoDetalle
             documento={documento}
-            itemsConPanel
+            itemsConDesglose
             conDatosDocumento
             hoy={hoy}
             // La banda solo edita el encabezado. "Agregar ítem" vive con la lista: debajo de la

@@ -87,3 +87,23 @@ export function setColumnasVisibles(visibles) {
 export function useColumnasVisibles() {
   return useSyncExternalStore(subscribe, getColumnas, () => COLUMNAS_DEFAULT);
 }
+
+// Cómo se ve el detalle de cada ítem en el modal de detalle: 'filas' (la fila se despliega
+// debajo) o 'riel' (panel a la derecha con el ítem seleccionado). Se elige en el menú de
+// configuración de vista de la fila de pestañas.
+const ITEMS_KEY = 'clintos-documentos-por-pagar-vista-items';
+export const VISTAS_ITEMS = ['filas', 'riel'];
+const VISTA_ITEMS_DEFAULT = 'filas';
+
+function getVistaItems() {
+  const v = read(ITEMS_KEY);
+  return VISTAS_ITEMS.includes(v) ? v : VISTA_ITEMS_DEFAULT;
+}
+
+export function setVistaItems(vista) {
+  write(ITEMS_KEY, vista);
+}
+
+export function useVistaItems() {
+  return useSyncExternalStore(subscribe, getVistaItems, () => VISTA_ITEMS_DEFAULT);
+}

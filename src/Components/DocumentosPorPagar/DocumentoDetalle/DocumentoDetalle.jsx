@@ -1,10 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { LuBan, LuFileSearch, LuTriangleAlert } from 'react-icons/lu';
+import {
+  LuBan, LuFileSearch, LuListCollapse, LuPanelRight, LuTriangleAlert,
+} from 'react-icons/lu';
 import './DocumentoDetalle.css';
 import Badge from '@/Components/Badge/Badge';
 import Tabs from '@/Components/Tabs/Tabs';
+import VistaModoMenu from '@/Components/VistaModoMenu/VistaModoMenu';
 import ItemsTable from '../ItemsTable/ItemsTable';
 import PagosTable from '../PagosTable/PagosTable';
 import TotalesStrip from '../TotalesStrip/TotalesStrip';
@@ -12,6 +15,14 @@ import { calcularTotales } from '@/hooks/DocumentosPorPagar/calculos';
 import { estadoPago } from '@/hooks/DocumentosPorPagar/estadoPago';
 import { estaVencido } from '@/hooks/DocumentosPorPagar/filtros';
 import { formatFecha, venceRelativo } from '@/hooks/DocumentosPorPagar/formato';
+import { setVistaItems, useVistaItems } from '@/hooks/DocumentosPorPagar/vistaPrefs';
+
+// Cómo se ve el detalle de cada ítem (solo con `itemsConDesglose`): menú de configuración de
+// vista a la derecha de las pestañas. La elección se recuerda entre visitas (vistaPrefs).
+const VISTA_ITEMS_OPCIONES = [
+  { value: 'filas', label: 'Filas desplegables', icon: LuListCollapse },
+  { value: 'riel', label: 'Riel derecho', icon: LuPanelRight },
+];
 
 // Un borrador todavía no se paga: sus pestañas de pagos van deshabilitadas con el motivo.
 const HINT_PAGOS_BORRADOR = 'Disponible al contabilizar: un borrador todavía no se paga.';
@@ -20,7 +31,7 @@ const HINT_PAGOS_BORRADOR = 'Disponible al contabilizar: un borrador todavía no
 // (ítems / comprobantes de egreso / egreso de caja menor) y franja de totales.
 // El padre lo monta con `key={documento.numero}` para que la pestaña vuelva a
 // "Ítems" al cambiar de documento.
-// `itemsConPanel`: los ítems se muestran con el panel de desglose a la derecha
+// `itemsConDesglose`: los ítems se muestran con filas desplegables (desglose y datos contables)
 // (modal); sin él, en una tabla ancha de una fila por ítem (modo Dividida).
 // `conDatosDocumento`: agrega a la banda el tipo, número y fecha del documento
 // (el modal los muestra ahí en vez de como subtítulo del encabezado).
@@ -30,10 +41,11 @@ const HINT_PAGOS_BORRADOR = 'Disponible al contabilizar: un borrador todavía no
 // vencimiento relativo, igual que la lista. `onAgregarItem` (borradores): "Agregar ítem"
 // debajo de la tabla de ítems.
 export default function DocumentoDetalle({
-  documento, itemsConPanel = false, conDatosDocumento = false, bandaAccion, hoy,
+  documento, itemsConDesglose = false, conDatosDocumento = false, bandaAccion, hoy,
   onEditarItem, onEliminarItem, onAgregarItem,
 }) {
   const [tab, setTab] = useState('items');
+  const vistaItems = useVistaItems();
 
   if (!documento) {
     return (
@@ -132,7 +144,20 @@ export default function DocumentoDetalle({
         </div>
       </div>
 
-      <Tabs tabs={tabs} value={tab} onChange={setTab} ariaLabel="Detalle de la factura" />
+      <Tabs
+        tabs={tabs}
+        value={tab}
+        onChange={setTab}
+        ariaLabel="Detalle de la factura"
+        trailing={itemsConDesglose && tab === 'items' && documento.items.length > 0 && (
+          <VistaModoMenu
+            modo={vistaItems}
+            onChange={setVistaItems}
+            opciones={VISTA_ITEMS_OPCIONES}
+            titulo="Detalle del ítem"
+          />
+        )}
+      />
 
       <div className="dpp-detalle-panel" role="tabpanel">
         {tab === 'items' && (
@@ -140,7 +165,8 @@ export default function DocumentoDetalle({
             items={documento.items}
             sedeDocumento={documento.sede}
             tercero={documento.razonSocial}
-            conPanel={itemsConPanel}
+            conDesglose={itemsConDesglose}
+            vista={vistaItems}
             onEditar={onEditarItem}
             onEliminar={onEliminarItem}
             onAgregar={onAgregarItem}

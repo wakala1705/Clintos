@@ -2,10 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  LuArrowRight, LuCheck, LuChevronLeft, LuFileText, LuSearch, LuTriangleAlert, LuX,
+  LuArrowRight, LuCheck, LuChevronLeft, LuChevronRight, LuFileText, LuPencil, LuSearch, LuTriangleAlert, LuWallet, LuX,
 } from 'react-icons/lu';
 import './NuevoDocumentoModal.css';
-import Badge from '@/Components/Badge/Badge';
 import Button from '@/Components/Button/Button';
 import CatalogoAseguradorasModal from '@/Components/CatalogoAseguradorasModal/CatalogoAseguradorasModal';
 import AreaFuncionalPickerModal from '@/Components/AreaFuncionalPickerModal/AreaFuncionalPickerModal';
@@ -13,13 +12,17 @@ import { AREAS_FUNCIONALES_CATALOGO } from '@/hooks/AreaFuncional/areaFuncional'
 import DescartarDocumentoModal from '../DescartarDocumentoModal/DescartarDocumentoModal';
 import DatePicker from '@/Components/DatePicker/DatePicker';
 import FormSelect from '@/Components/FormSelect/FormSelect';
+import ToggleSwitch from '@/Components/ToggleSwitch/ToggleSwitch';
+import {
+  CAT_RETEICA, CAT_RETEIVA, etiquetaActividad, etiquetaCategoria, etiquetaContribuyente,
+} from '@/hooks/DocumentosPorPagar/itemDocumento';
 import {
   CONCEPTO_OPTIONS, CUENTA_OPTIONS, SEDE_FORM_OPTIONS, TERCEROS_SELECTOR, TIPO_DOC_OPTIONS,
   aplicarTercero, buscarTercero, datosCuenta, documentoDuplicado, formularioDesdeDocumento, formularioInicial, validarFormulario,
 } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
 import { anticiposDeTercero, registrosSinDocumento, totalAplicado } from '@/hooks/DocumentosPorPagar/anticipos';
 import { useRegistrosAnticipos } from '@/hooks/DocumentosPorPagar/useRegistrosAnticipos';
-import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
+import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import AnticiposProveedorModal from '../AnticiposProveedorModal/AnticiposProveedorModal';
 import ResumenDatos from '../ResumenDatos/ResumenDatos';
 
@@ -35,11 +38,15 @@ const PASOS = [
 ];
 
 // Campo de formulario: etiqueta arriba, control y, si hay, mensaje de error o texto de ayuda.
-function Campo({ id, label, span = 4, requerido = false, error, ayuda, children }) {
+// `opcional`: "(opcional)" junto a la etiqueta (todos los opcionales lo dicen, no solo uno).
+// `ocultarLabel`: la etiqueta queda solo para lectores de pantalla (cuando el subtítulo del
+// grupo ya dice lo mismo, ej. "Tercero").
+function Campo({ id, label, span = 4, requerido = false, opcional = false, ocultarLabel = false, error, ayuda, children }) {
   return (
     <div className={`nd-field nd-span-${span}`}>
-      <label htmlFor={id} className="nd-label">
+      <label htmlFor={id} className={ocultarLabel ? 'sr-only' : 'nd-label'}>
         {label}{requerido && <span className="nd-req" aria-hidden="true"> *</span>}
+        {opcional && <span className="nd-opcional"> (opcional)</span>}
       </label>
       {children}
       {error && <p className="nd-error" id={`${id}-error`} role="alert">{error}</p>}
@@ -79,6 +86,12 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
   // Centro de costo: mismo picker y catálogo que el de área funcional del login.
   const [buscandoCCosto, setBuscandoCCosto] = useState(false);
   const [viendoAnticipos, setViendoAnticipos] = useState(false);
+  // Datos tributarios del tercero (paso 1): plegados; son referencia, no se llenan.
+  const [verTributarios, setVerTributarios] = useState(false);
+  // Información adicional del paso 2 (opcional): plegada salvo que ya tenga algo (al editar).
+  const [verAdicional, setVerAdicional] = useState(
+    () => Boolean(inicial.referencia || inicial.inicioDepreciacion || inicial.observaciones),
+  );
   const formRef = useRef(null);
 
   const duplicado = documentoDuplicado(form, documentos, documento?.numero ?? null);
@@ -124,6 +137,8 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
   const err = (k) => (intentado || (k === 'noDocumento' && duplicado) ? errores[k] : undefined);
 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+  // Abierta también si Inicio depreciación tiene un error visible: que no quede escondido.
+  const adicionalAbierta = verAdicional || Boolean(err('inicioDepreciacion'));
 
   function pedirCerrar() {
     if (guardando) return;
@@ -198,7 +213,22 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
 
   const paso2 = (
       <section className="nd-section" aria-label="Contabilización">
+        {/* Último paso: lo que se cargó en el paso 1, para no guardar con el tercero o el número
+            equivocados. "Editar" vuelve al paso 1. */}
+        <div className="nd-recap">
+          <dl className="nd-recap-datos" aria-label="Datos del paso Proveedor">
+            <div><dt>Tercero</dt><dd title={form.razonSocial}>{form.razonSocial || '—'}</dd></div>
+            <div><dt>Documento</dt><dd>{form.tipoDoc && form.noDocumento ? `${form.tipoDoc} N° ${form.noDocumento}` : '—'}</dd></div>
+            <div><dt>Vence</dt><dd>{form.vence ? formatFecha(form.vence) : '—'}</dd></div>
+            <div><dt>Anticipos</dt><dd>{formatMoneda(anticiposAplicados)}</dd></div>
+          </dl>
+          <Button variant="secondary" size="sm" icon={LuPencil} onClick={() => ir(0)}>Editar</Button>
+        </div>
+
         <div className="nd-grid">
+          {/* Tres grupos, como el paso 1: dónde se imputa, cómo se registra y lo opcional al final. */}
+          <h4 className="nd-grupo nd-grupo-primero nd-span-12">Imputación</h4>
+
           <Campo id="nd-sede" label="Sede" span={6} requerido error={err('idSede')}>
             <FormSelect id="nd-sede" value={form.idSede} onChange={(v) => set({ idSede: v })} options={SEDE_FORM_OPTIONS} required />
           </Campo>
@@ -214,6 +244,7 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
                 readOnly
                 aria-haspopup="dialog"
                 aria-invalid={!!err('cCosto')}
+                data-required-empty={form.cCosto ? undefined : 'true'}
                 onClick={() => setBuscandoCCosto(true)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -226,19 +257,11 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
             </div>
           </Campo>
 
-          <Campo id="nd-fecha" label="Fecha" span={6} requerido error={err('fecha')}>
-            <DatePicker id="nd-fecha" value={form.fecha} onChange={(v) => set({ fecha: v })} required invalid={!!err('fecha')} />
-          </Campo>
+          <h4 className="nd-grupo nd-span-12">Registro contable</h4>
 
-          <Campo id="nd-inicio-dep" label="Inicio depreciación" span={6} error={err('inicioDepreciacion')}>
-            <DatePicker
-              id="nd-inicio-dep"
-              value={form.inicioDepreciacion}
-              onChange={(v) => set({ inicioDepreciacion: v })}
-              min={form.fecha || undefined}
-              clearable
-              invalid={!!err('inicioDepreciacion')}
-            />
+          {/* "Fecha contable" y no "Fecha": en el paso 1 ya hubo fecha del documento y de vencimiento. */}
+          <Campo id="nd-fecha" label="Fecha contable" span={6} requerido error={err('fecha')}>
+            <DatePicker id="nd-fecha" value={form.fecha} onChange={(v) => set({ fecha: v })} required invalid={!!err('fecha')} />
           </Campo>
 
           <Campo id="nd-concepto" label="Concepto" span={6} requerido error={err('concepto')}>
@@ -252,10 +275,6 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
             />
           </Campo>
 
-          <Campo id="nd-referencia" label="Referencia" span={6}>
-            <input id="nd-referencia" className="nd-input" value={form.referencia} onChange={(e) => set({ referencia: e.target.value })} />
-          </Campo>
-
           <Campo id="nd-cuenta" label="Cuenta" span={12} requerido error={err('cuenta')}>
             <FormSelect
               id="nd-cuenta"
@@ -267,8 +286,7 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
             />
           </Campo>
 
-          {/* Vienen de la cuenta y no se editan: franja de resumen (como los datos tributarios
-              del tercero en el paso 1), solo cuando ya hay cuenta elegida. */}
+          {/* Vienen de la cuenta y no se editan: franja de resumen, solo con cuenta elegida. */}
           {form.cuenta && (
             <div className="nd-span-12">
               <ResumenDatos
@@ -278,21 +296,51 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
             </div>
           )}
 
-          <hr className="nd-divider nd-span-12" />
-
-          {/* Opcional: antes era un paso propio; aquí, al final, ahorra un paso. */}
-          <div className="nd-field nd-span-12">
-            <label htmlFor="nd-observaciones" className="nd-label">
-              Observaciones <span className="nd-opcional">(opcional)</span>
-            </label>
-            <textarea
-              id="nd-observaciones"
-              className="nd-input nd-textarea"
-              rows={3}
-              value={form.observaciones}
-              onChange={(e) => set({ observaciones: e.target.value })}
-            />
+          {/* Información adicional: tres campos opcionales que casi nunca se llenan, plegados para
+              que el paso quepa sin scroll. Arranca abierta si alguno ya tiene valor (al editar) o si
+              Inicio depreciación tiene un error. */}
+          <div className="nd-grupo nd-span-12 nd-grupo-plegable">
+            <button
+              type="button"
+              className="nd-grupo-toggle"
+              aria-expanded={adicionalAbierta}
+              aria-controls="nd-adicional"
+              onClick={() => setVerAdicional(!adicionalAbierta)}
+            >
+              <LuChevronRight className={`icon${adicionalAbierta ? ' nd-disclosure-abierto' : ''}`} aria-hidden="true" />
+              Información adicional <span className="nd-opcional">(opcional)</span>
+            </button>
+            {!adicionalAbierta && <span className="nd-grupo-hint">Referencia, inicio de depreciación y observaciones</span>}
           </div>
+
+          {adicionalAbierta && (
+            <div id="nd-adicional" className="nd-span-12 nd-grid">
+              <Campo id="nd-referencia" label="Referencia" span={6} opcional>
+                <input id="nd-referencia" className="nd-input" value={form.referencia} onChange={(e) => set({ referencia: e.target.value })} />
+              </Campo>
+
+              <Campo id="nd-inicio-dep" label="Inicio depreciación" span={6} opcional error={err('inicioDepreciacion')}>
+                <DatePicker
+                  id="nd-inicio-dep"
+                  value={form.inicioDepreciacion}
+                  onChange={(v) => set({ inicioDepreciacion: v })}
+                  min={form.fecha || undefined}
+                  clearable
+                  invalid={!!err('inicioDepreciacion')}
+                />
+              </Campo>
+
+              <Campo id="nd-observaciones" label="Observaciones" span={12} opcional>
+                <textarea
+                  id="nd-observaciones"
+                  className="nd-input nd-textarea"
+                  rows={2}
+                  value={form.observaciones}
+                  onChange={(e) => set({ observaciones: e.target.value })}
+                />
+              </Campo>
+            </div>
+          )}
         </div>
       </section>
   );
@@ -300,7 +348,11 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
   const paso1 = (
       <section className="nd-section" aria-label="Datos del proveedor">
         <div className="nd-grid">
-          <Campo id="nd-tercero" label="Tercero" span={12} requerido error={err('idTercero')}>
+          {/* Tres grupos con subtítulo: quién es el proveedor, qué documento entregó y cómo
+              se paga (anticipos y pago electrónico). */}
+          <h4 className="nd-grupo nd-grupo-primero nd-span-12">Tercero<span className="nd-req" aria-hidden="true"> *</span></h4>
+
+          <Campo id="nd-tercero" label="Tercero" span={12} requerido ocultarLabel error={err('idTercero')}>
             {/* Un solo campo, como en Comprobantes de egreso: se elige desde el selector y
                 muestra "Id - Razón social"; guarda las dos partes por separado. */}
             <div className="nd-input-wrap">
@@ -312,6 +364,7 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
                 readOnly
                 aria-haspopup="dialog"
                 aria-invalid={!!err('idTercero')}
+                data-required-empty={form.idTercero ? undefined : 'true'}
                 onClick={() => setBuscandoTercero('emisor')}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -324,24 +377,41 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
             </div>
           </Campo>
 
-          {/* Vienen del tercero y no se editan aquí: una franja de resumen, no inputs. Sin
-              tercero elegido solo mostraría guiones, así que se oculta. */}
+          {/* Datos tributarios: vienen del tercero, no se editan y aquí solo son referencia
+              (de ellos salen los % de los ítems): plegados y con su significado, no el código
+              ("NR", "00"), igual que en el modal de ítem. Sin tercero no se muestran. */}
           {tercero && (
-          <div className="nd-span-12">
-            <ResumenDatos
-              label="Datos tributarios del tercero"
-              datos={[
-                ['Contribuyente', form.contribuyente],
-                ['Autorretenedor', form.autorretenedor],
-                ['Categoría reteica', form.catReteica],
-                ['Categoría reteiva', form.catReteiva],
-                ['Actividad económica', [form.actEcon, form.actEconCod].filter(Boolean).join(' · ')],
-              ]}
-            />
-          </div>
+            <div className="nd-span-12 nd-tributarios">
+              <button
+                type="button"
+                className="nd-disclosure"
+                aria-expanded={verTributarios}
+                aria-controls="nd-tributarios"
+                onClick={() => setVerTributarios((x) => !x)}
+              >
+                <LuChevronRight className={`icon${verTributarios ? ' nd-disclosure-abierto' : ''}`} aria-hidden="true" />
+                {verTributarios ? 'Ocultar datos tributarios' : 'Ver datos tributarios'}
+              </button>
+              {verTributarios && (
+                <div id="nd-tributarios">
+                  <ResumenDatos
+                    label="Datos tributarios del tercero"
+                    datos={[
+                      ['Contribuyente', etiquetaContribuyente(form.contribuyente)],
+                      ['Autorretenedor', form.autorretenedor],
+                      ['Categoría reteica', etiquetaCategoria(CAT_RETEICA, form.catReteica)],
+                      ['Categoría reteiva', etiquetaCategoria(CAT_RETEIVA, form.catReteiva)],
+                      ['Actividad económica', etiquetaActividad(form.actEcon)],
+                    ]}
+                  />
+                </div>
+              )}
+            </div>
           )}
 
-          <Campo id="nd-tipo-doc" label="Tipo de documento" requerido error={err('tipoDoc')}>
+          <h4 className="nd-grupo nd-span-12">Documento del proveedor</h4>
+
+          <Campo id="nd-tipo-doc" label="Tipo de documento" span={6} requerido error={err('tipoDoc')}>
             <FormSelect
               id="nd-tipo-doc"
               value={form.tipoDoc}
@@ -352,7 +422,7 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
             />
           </Campo>
 
-          <Campo id="nd-numero" label="N° de documento" requerido error={err('noDocumento')}>
+          <Campo id="nd-numero" label="N° de documento" span={6} requerido error={err('noDocumento')}>
             <input
               id="nd-numero"
               className="nd-input"
@@ -362,18 +432,11 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
             />
           </Campo>
 
-          <div className="nd-field nd-span-4 nd-check-field">
-            <label className="nd-check">
-              <input type="checkbox" checked={form.pagoElectronico} onChange={(e) => set({ pagoElectronico: e.target.checked })} />
-              <span>Pago electrónico</span>
-            </label>
-          </div>
-
-          <Campo id="nd-fecha-doc" label="Fecha del documento" requerido error={err('fechaDoc')}>
+          <Campo id="nd-fecha-doc" label="Fecha del documento" span={6} requerido error={err('fechaDoc')}>
             <DatePicker id="nd-fecha-doc" value={form.fechaDoc} onChange={(v) => set({ fechaDoc: v })} required invalid={!!err('fechaDoc')} />
           </Campo>
 
-          <Campo id="nd-vence" label="Fecha de vencimiento" requerido error={err('vence')}>
+          <Campo id="nd-vence" label="Fecha de vencimiento" span={6} requerido error={err('vence')}>
             <DatePicker
               id="nd-vence"
               value={form.vence}
@@ -384,42 +447,46 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
             />
           </Campo>
 
-          {/* Separa el soporte (arriba) de los anticipos del tercero (abajo). */}
-          <hr className="nd-divider nd-span-12" />
+          {/* Pago: anticipos que se descuentan y cómo se paga. "Pago electrónico" estaba junto
+              al N° de documento, pero es del pago, no del soporte del proveedor. */}
+          <h4 className="nd-grupo nd-span-12">Pago</h4>
 
-          <Campo
-            id="nd-anticipos"
-            label="Anticipos"
-          >
-            <div className="nd-input-wrap">
-              {/* Lo aplicado a este documento; clic/Enter/lupa abre los anticipos del tercero. */}
-              <input
-                id="nd-anticipos"
-                className="nd-input nd-num nd-input-picker"
-                value={formatMoneda(anticiposAplicados)}
-                readOnly
-                aria-haspopup="dialog"
-                aria-describedby={hayDisponible ? 'nd-anticipos-disponible' : undefined}
-                onClick={abrirAnticipos}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    abrirAnticipos();
-                  }
-                }}
-              />
-              <BotonBuscar label="Ver anticipos del tercero" onClick={abrirAnticipos} />
-            </div>
-          </Campo>
-
-          {/* Saldo de anticipos del tercero sin aplicar: en la misma fila del campo y como
-              badge, para que no pase desapercibido. Sin saldo, la celda queda vacía. */}
-          <div className="nd-span-8 nd-anticipos-disponible">
-            {hayDisponible && (
-              <Badge id="nd-anticipos-disponible" tone="success" dot>
-                Anticipo disponible: {formatMoneda(disponibleAnticipos)}
-              </Badge>
+          {/* Anticipos: un bloque que dice qué hay y qué hacer, no un campo de dinero con lupa.
+              El botón abre el mismo selector (AnticiposProveedorModal). */}
+          <div className="nd-span-12 nd-anticipos" id="nd-anticipos">
+            {!tercero && (
+              <p className="nd-anticipos-texto nd-anticipos-muted">Elige el tercero para ver sus anticipos.</p>
             )}
+            {tercero && anticiposAplicados > 0 && (
+              <>
+                <p className="nd-anticipos-texto">
+                  Anticipos aplicados: <strong>{formatMoneda(anticiposAplicados)}</strong>
+                  {hayDisponible && (
+                    <span className="nd-anticipos-muted"> · Quedan {formatMoneda(disponibleAnticipos)} disponibles</span>
+                  )}
+                </p>
+                <Button variant="secondary" size="sm" onClick={abrirAnticipos}>Cambiar</Button>
+              </>
+            )}
+            {tercero && anticiposAplicados === 0 && hayDisponible && (
+              <>
+                <p className="nd-anticipos-texto">
+                  {form.razonSocial} tiene <strong>{formatMoneda(disponibleAnticipos)}</strong> en anticipos disponibles.
+                </p>
+                <Button variant="outline" size="sm" icon={LuWallet} onClick={abrirAnticipos}>Aplicar anticipos</Button>
+              </>
+            )}
+            {tercero && anticiposAplicados === 0 && !hayDisponible && (
+              <p className="nd-anticipos-texto nd-anticipos-muted">Sin anticipos disponibles.</p>
+            )}
+          </div>
+
+          <div className="nd-span-12">
+            <ToggleSwitch
+              label="Pago electrónico"
+              checked={form.pagoElectronico}
+              onChange={(v) => set({ pagoElectronico: v })}
+            />
           </div>
 
           {/* Sin "Id. tercero Rtn."/"Razón social" (repetían el emisor: aplicarTercero los

@@ -1,4 +1,4 @@
-/* Base de tabla (.dpp-table…) en ../shared/shared.css; acá el layout tabla + panel. */
+/* Base de tabla (.dpp-table…) en ../shared/shared.css; acá la tabla de ítems con filas desplegables. */
 
 /* Estado vacío editable (base .dpp-empty en shared.css): a un tercio desde arriba, cerca de
    donde aparecerá la tabla, en vez de flotar en el centro de un área alta. */
@@ -11,55 +11,48 @@
 .dpp-items-layout{display:flex;flex:1;min-height:0;}
 .dpp-items-layout .dpp-table-wrap{flex:1;min-width:0;}
 
-.dpp-items-table tbody tr{cursor:pointer;}
-.dpp-items-table tbody tr:hover{background:var(--bg);}
+/* Fila desplegable: la fila de datos se abre o cierra con un clic (también el chevron). */
+.dpp-items-table tbody tr:not(.dpp-item-desplegado){cursor:pointer;}
+.dpp-items-table tbody tr:not(.dpp-item-desplegado):hover{background:var(--bg);}
 .dpp-items-table tbody tr:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
-.dpp-items-table tbody tr.selected{background:var(--primary-50);}
-.dpp-items-table tbody tr.selected td:first-child{box-shadow:inset 3px 0 0 var(--primary);}
-/* Gasto o servicio y Detalle hacen wrap (el resto queda en una línea), así la tabla
-   cabe en el ancho del modal sin scroll horizontal. */
+.dpp-items-table tbody tr.dpp-item-abierto{background:var(--primary-50);}
+.dpp-items-table tbody tr.dpp-item-abierto td:first-child{box-shadow:inset 3px 0 0 var(--primary);}
+/* La fila abierta y su desglose se leen como un bloque: sin línea entre ellas. */
+.dpp-items-table tbody tr.dpp-item-abierto td{border-bottom-color:transparent;}
+/* Gasto o servicio y Centro de costo hacen wrap (el resto queda en una línea). */
 .dpp-items-table tbody td.dpp-items-wrap{white-space:normal;overflow-wrap:anywhere;min-width:140px;}
 
-/* Panel "Ítem seleccionado": scrollea por dentro si el alto no alcanza. */
-.dpp-item-panel{
-  flex:0 0 300px;overflow-y:auto;padding:14px 16px;border-left:1px solid var(--border);
-  display:flex;flex-direction:column;gap:2px;
+/* Chevron: columna angosta al inicio; gira 90° al abrir. */
+.dpp-items-table .dpp-items-toggle-th,
+.dpp-items-table .dpp-items-toggle-td{width:1%;padding-right:0;}
+.dpp-items-toggle .icon{transition:transform .15s;}
+.dpp-items-toggle[aria-expanded="true"] .icon{transform:rotate(90deg);color:var(--primary);}
+
+/* Contenido desplegado: alineado con el texto del gasto (después del chevron), con el mismo
+   tinte que la fila abierta y su línea azul a la izquierda. */
+.dpp-items-table tbody tr.dpp-item-desplegado td{
+  background:var(--primary-50);white-space:normal;
+  box-shadow:inset 3px 0 0 var(--primary);padding:4px 16px 16px 52px;
 }
-.dpp-item-panel-eyebrow{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--primary);text-transform:uppercase;letter-spacing:.02em;}
-.dpp-item-panel-title{font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-900);}
-.dpp-item-panel-sub{font-size:var(--fs-sm);color:var(--ink-500);margin-bottom:10px;}
+.dpp-item-desglose-grid{
+  display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:16px 40px;
+  padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+}
+.dpp-item-desglose-titulo{
+  margin:0 0 8px;font-size:var(--th-secondary-fs);font-weight:var(--th-secondary-fw);
+  color:var(--th-secondary-color);text-transform:var(--th-secondary-tt);letter-spacing:var(--th-secondary-ls);
+}
+.dpp-item-sin{margin:0;font-size:var(--fs-sm);color:var(--ink-500);}
 .dpp-items-sin-impuestos{font-size:var(--fs-sm);}
 
-.dpp-item-lista{margin:0;display:flex;flex-direction:column;gap:8px;}
-/* Datos contables: 2 columnas para que quepan sin scroll. */
-.dpp-item-lista-2col{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;}
-/* Datos contables: etiqueta arriba y valor abajo, así las etiquetas completas ("Centro de
-   costo", "Egreso contable") no se parten en dos líneas en media columna. */
-.dpp-item-lista-2col .dpp-item-fila{flex-direction:column;justify-content:flex-start;gap:1px;}
-.dpp-item-lista-2col .dpp-item-fila dd{text-align:left;}
+.dpp-item-lista{margin:0;display:flex;flex-direction:column;gap:6px;}
+/* Datos contables: 3 columnas, etiqueta arriba y valor abajo. */
+.dpp-item-lista-contable{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 24px;}
+.dpp-item-lista-contable .dpp-item-fila{flex-direction:column;justify-content:flex-start;gap:1px;}
+.dpp-item-lista-contable .dpp-item-fila dd{text-align:left;}
 .dpp-item-fila{display:flex;justify-content:space-between;gap:12px;font-size:var(--fs-sm);}
 .dpp-item-fila dt{color:var(--ink-500);}
 .dpp-item-fila dd{margin:0;color:var(--ink-900);font-variant-numeric:tabular-nums;text-align:right;}
-
-.dpp-item-total{
-  display:flex;justify-content:space-between;align-items:baseline;gap:12px;
-  margin:12px 0;padding:10px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);
-  font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-900);
-}
-.dpp-item-total strong{font-size:var(--fs-lg);font-weight:var(--fw-bold);color:var(--primary);font-variant-numeric:tabular-nums;}
-
-.dpp-item-panel-section{font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-900);margin-bottom:6px;}
-/* "Datos contables" colapsable: el título es el botón, con un chevron que gira al abrir. */
-.dpp-item-panel-toggle{
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  width:calc(100% + 16px);margin:0 -8px 6px;padding:6px 8px;
-  background:transparent;border:0;border-radius:var(--dropdown-item-radius);
-  font-family:inherit;text-align:left;cursor:pointer;transition:background .15s;
-}
-.dpp-item-panel-toggle:hover{background:var(--gray-bg);}
-.dpp-item-panel-toggle:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
-.dpp-item-panel-toggle .icon{width:var(--dropdown-icon-size);height:var(--dropdown-icon-size);color:var(--ink-500);transition:transform .15s;}
-.dpp-item-panel-toggle[aria-expanded="true"] .icon{transform:rotate(180deg);}
 
 /* Columna de acciones (editar / eliminar) fija a la derecha: no se pierde con el
    scroll lateral. Lleva el fondo de su fila (según el estado) para tapar lo que pasa
@@ -69,7 +62,7 @@
 .dpp-acciones-th{text-align:center;z-index:calc(var(--z-sticky) + 1);}
 .dpp-acciones-td{background:var(--surface);}
 .dpp-items-table tbody tr:hover .dpp-acciones-td{background:var(--bg);}
-.dpp-items-table tbody tr.selected .dpp-acciones-td{background:var(--primary-50);}
+.dpp-items-table tbody tr.dpp-item-abierto .dpp-acciones-td{background:var(--primary-50);}
 .dpp-acciones{display:flex;align-items:center;justify-content:center;gap:4px;}
 .dpp-acc-btn{
   display:inline-flex;align-items:center;justify-content:center;
@@ -90,9 +83,18 @@
 /* "Agregar ítem" justo debajo de la última fila (solo borradores). */
 .dpp-items-agregar{padding:12px 16px;border-top:1px solid var(--border);}
 
-/* Panel: los conceptos en cero van atenuados (se leen de un vistazo los que sí aplican). */
-.dpp-item-fila.dpp-item-fila-cero dt,
-.dpp-item-fila.dpp-item-fila-cero dd{color:var(--ink-400);}
-/* Desglose antes del total, como en el modal de ítem: subtotal − deducciones = total. */
-.dpp-item-desglose{margin-top:12px;padding-top:12px;border-top:1px solid var(--border);}
-.dpp-item-desglose + .dpp-item-total{border-top:none;margin-top:4px;}
+/* Vista "Riel derecho": la tabla a la izquierda y el detalle del ítem elegido a la derecha
+   (scrollea por dentro si el alto no alcanza). Mismo contenido que la fila desplegada. */
+.dpp-item-panel{
+  flex:0 0 300px;overflow-y:auto;padding:14px 16px;border-left:1px solid var(--border);
+  display:flex;flex-direction:column;gap:2px;
+}
+.dpp-item-panel-eyebrow{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--primary);text-transform:uppercase;letter-spacing:.02em;}
+.dpp-item-panel-title{font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-900);}
+.dpp-item-panel-sub{font-size:var(--fs-sm);color:var(--ink-500);margin-bottom:12px;}
+/* En el riel las dos secciones van apiladas, sin la caja de la fila desplegada. */
+.dpp-item-desglose-grid.dpp-item-desglose-riel{
+  grid-template-columns:minmax(0,1fr);gap:16px;padding:0;background:none;border:0;border-radius:0;
+}
+.dpp-item-desglose-riel section + section{padding-top:16px;border-top:1px solid var(--border);}
+.dpp-item-desglose-riel .dpp-item-lista-contable{grid-template-columns:1fr 1fr;}
