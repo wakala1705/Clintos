@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DOCUMENTOS } from '../mockCatalogo.js';
 import {
-  aplicarTercero, buscarTercero, construirDocumento, datosCuenta, documentoDuplicado,
-  formularioInicial, siguienteNumero, validarFormulario,
+  PLAZO_DEFECTO, aplicarTercero, buscarTercero, cambiarFechaDoc, cambiarVence, construirDocumento, datosCuenta,
+  documentoDuplicado, formularioDesdeDocumento, formularioInicial, plazoDelTercero, siguienteNumero, usarVenceSugerido,
+  validarFormulario, venceSugerido,
 } from '../nuevoDocumento.js';
 
 const HOY = '2026-12-02';
@@ -156,4 +157,43 @@ test('documentoDuplicado no choca con el documento que se edita ni con campos va
   const docs = [{ numero: '0000000001', idTercero: '1067947228', noDocumento: '1253' }];
   assert.equal(documentoDuplicado({ idTercero: '1067947228', noDocumento: '1253' }, docs, '0000000001'), null);
   assert.equal(documentoDuplicado({ idTercero: '1067947228', noDocumento: '' }, docs), null);
+});
+
+test('vencimiento sugerido: fecha del documento + plazo de crédito del tercero', () => {
+  const f = aplicarTercero(formularioInicial(HOY), '900123456');
+  assert.equal(plazoDelTercero(f), PLAZO_DEFECTO);
+  assert.equal(f.vence, '2027-01-01');
+  assert.equal(venceSugerido(f), '2027-01-01');
+  // De contado: vence el mismo día del documento.
+  const contado = aplicarTercero(formularioInicial(HOY), '1067947228');
+  assert.equal(plazoDelTercero(contado), 0);
+  assert.equal(contado.vence, HOY);
+  // Sin tercero conocido no hay sugerido.
+  assert.equal(venceSugerido(formularioInicial(HOY)), '');
+  assert.equal(plazoDelTercero(aplicarTercero(formularioInicial(HOY), '123')), null);
+});
+
+test('el vencimiento sigue a la fecha del documento y al tercero hasta que el usuario lo elige', () => {
+  let f = aplicarTercero(formularioInicial(HOY), '890204567');
+  assert.equal(f.vence, '2026-12-17');
+  f = cambiarFechaDoc(f, '2026-12-10');
+  assert.equal(f.vence, '2026-12-25');
+  f = cambiarVence(f, '2026-12-31');
+  assert.equal(f.venceManual, true);
+  f = cambiarFechaDoc(f, '2026-12-12');
+  f = aplicarTercero(f, '900123456');
+  assert.equal(f.vence, '2026-12-31', 'una fecha elegida no se pisa');
+  f = usarVenceSugerido(f);
+  assert.equal(f.vence, '2027-01-11');
+  assert.equal(f.venceManual, false);
+  // Elegir justo la sugerida vuelve a seguirla.
+  f = cambiarVence(cambiarVence(f, '2027-01-20'), '2027-01-11');
+  assert.equal(f.venceManual, false);
+});
+
+test('al editar se respeta el vencimiento guardado', () => {
+  const d = DOCUMENTOS.find((x) => x.estado === 'borrador');
+  const f = formularioDesdeDocumento({ ...d, vence: '2030-01-01' }, HOY);
+  assert.equal(f.vence, '2030-01-01');
+  assert.equal(cambiarFechaDoc(f, HOY).vence, '2030-01-01');
 });

@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DOCUMENTOS } from '../mockCatalogo.js';
+import { crearDocumentos } from '../mockCatalogo.js';
 import { calcularTotales } from '../calculos.js';
 import {
   CAMPO_BUSQUEDA_OPTIONS, FILTROS_INICIALES, contarFiltrosAvanzados, estaVencido, filtrarDocumentos, hayFiltrosActivos, ordenarDocumentos, siguienteOrden,
 } from '../filtros.js';
 
 const HOY = '2026-12-01';
+// Facturas de ejemplo armadas con el mismo HOY: el resultado no depende del reloj.
+const DOCUMENTOS = crearDocumentos(HOY);
 const f = (patch) => ({ ...FILTROS_INICIALES, ...patch });
 
 test('sin filtros devuelve todo', () => {

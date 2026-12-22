@@ -2,6 +2,8 @@
 // Cada documento trae sus ítems (los impuestos se calculan por porcentaje, ver
 // calculos.js), los comprobantes de egreso que lo pagaron y los egresos de caja menor.
 
+import { hoyISO, sumarDias } from './formato.js';
+
 // Tres estados (ver estados.js): un borrador se edita o se elimina; con el botón Contabilizar
 // pasa a contabilizado y ya no se modifica; una contabilizada sin pagos se puede anular (con
 // motivo). Imprimir no cambia el estado. Etiquetas en femenino: la UI dice "factura".
@@ -67,74 +69,87 @@ const T = {
 /** Terceros de ejemplo: [id, razón social]. Los usa el formulario de nuevo documento. */
 export const TERCEROS_CATALOGO = Object.values(T);
 
-export const DOCUMENTOS = [
-  doc('0100075929', '2026-12-01', 'contabilizado', T.arroyo, 'Cuenta Cobro', '1111111111', '2026-12-01', 'Servicios Públicos', [
-    item(1, '1053503', 'Servicios de Asistencia Técnica', 'prueba', 10000),
-  ]),
-  doc('0100075930', '2026-12-01', 'borrador', T.distri, 'Factura', 'FE-48812', '2026-12-31', 'Compra de insumos médicos', [
-    item(1, '1010201', 'Material médico quirúrgico', 'Guantes y jeringas', 4200000, { ivaPct: 19, retefuentePct: 2.5, reteicaPct: 0.966 }),
-    item(2, '1010202', 'Material de curación', 'Gasas y apósitos', 1850000, { ivaPct: 19, retefuentePct: 2.5, reteicaPct: 0.966 }),
-  ]),
-  doc('0100075931', '2026-11-30', 'contabilizado', T.aseo, 'Factura', 'FV-2210', '2026-12-10', 'Servicio de aseo hospitalario', [
-    item(1, '1053101', 'Servicio de aseo', 'Aseo noviembre', 8500000, { ivaPct: 19, retefuentePct: 2, reteicaPct: 0.966, reteivaPct: 15 }),
-  ], {
-    pagoElectronico: true,
-    comprobantes: [{ numero: 'CE-004512', noCheque: '—', idCuenta: '1110050201', elec: true, fecha: '2026-12-02', total: 9215000 }],
-  }),
-  doc('0100075932', '2026-11-28', 'contabilizado', T.energia, 'Factura', 'EC-998871', '2026-12-05', 'Servicios Públicos', [
-    item(1, '1053502', 'Energía eléctrica', 'Consumo sede norte noviembre', 12400000, { reteicaPct: 0.966 }),
-  ]),
-  doc('0100075933', '2026-11-27', 'borrador', T.papel, 'Factura', 'PS-3321', '2026-12-12', 'Papelería y útiles', [
-    item(1, '1020301', 'Papelería y útiles de oficina', 'Resmas y carpetas', 640000, { ivaPct: 19 }),
-  ]),
-  doc('0100075934', '2026-11-26', 'contabilizado', T.lab, 'Factura', 'LA-77120', '2026-12-08', 'Reactivos de laboratorio', [
-    item(1, '1010301', 'Reactivos', 'Reactivos hematología', 5300000, { ivaPct: 19, retefuentePct: 2.5, reteicaPct: 0.966 }),
-    item(2, '1010302', 'Reactivos', 'Reactivos química', 3100000, { ivaPct: 19, retefuentePct: 2.5, reteicaPct: 0.966 }),
-    item(3, '1010303', 'Material de laboratorio', 'Tubos y puntas', 720000, { ivaPct: 19, descuento: 20000 }),
-  ], {
-    pagoElectronico: true,
-    comprobantes: [
-      { numero: 'CE-004498', noCheque: '—', idCuenta: '1110050201', elec: true, fecha: '2026-12-01', total: 5000000 },
-      { numero: 'CE-004511', noCheque: '—', idCuenta: '1110050201', elec: true, fecha: '2026-12-02', total: 4143000 },
-    ],
-  }),
-  doc('0100075935', '2026-11-25', 'contabilizado', T.vigi, 'Factura', 'VA-5544', '2026-12-15', 'Servicio de vigilancia', [
-    item(1, '1053102', 'Servicio de vigilancia', 'Vigilancia noviembre', 15600000, { ivaPct: 19, retefuentePct: 2, reteicaPct: 0.966, reteivaPct: 15 }),
-  ], { conDocEquivalente: true }),
-  doc('0100075936', '2026-11-24', 'borrador', T.gas, 'Factura', 'GI-90871', '2026-12-20', 'Gases medicinales', [
-    item(1, '1010401', 'Gases medicinales', 'Oxígeno medicinal', 7800000, { ivaPct: 19, retefuentePct: 2.5, reteicaPct: 0.966 }),
-  ]),
-  doc('0100075937', '2026-11-22', 'contabilizado', T.arroyo, 'Cuenta Cobro', '2222222222', '2026-11-30', 'Honorarios', [
-    item(1, '1053503', 'Servicios de Asistencia Técnica', 'Honorarios noviembre', 3200000, { retefuentePct: 10 }),
-  ], {
-    cajaMenor: [{ numero: 'ECM-000231', valorPago: 2880000 }],
-  }),
-  doc('0100075938', '2026-11-20', 'contabilizado', T.soft, 'Factura', 'SS-1042', '2026-12-18', 'Licenciamiento y soporte', [
-    item(1, '1053601', 'Software y licencias', 'Licencias anuales', 9600000, { ivaPct: 19, retefuentePct: 3.5, reteicaPct: 0.966 }),
-    item(2, '1053602', 'Soporte técnico', 'Soporte mensual', 1800000, { ivaPct: 19, retefuentePct: 4, reteicaPct: 0.966 }),
-  ], { conDocEquivalente: true }),
-  doc('0100075939', '2026-11-18', 'contabilizado', T.mant, 'Factura', 'MB-6610', '2026-12-02', 'Mantenimiento de equipos biomédicos', [
-    item(1, '1053701', 'Mantenimiento de equipos', 'Mantenimiento preventivo monitores', 4400000, { ivaPct: 19, retefuentePct: 4, reteicaPct: 0.966 }),
-  ], {
-    pagoElectronico: true,
-    comprobantes: [{ numero: 'CE-004470', noCheque: '—', idCuenta: '1110050201', elec: true, fecha: '2026-11-28', total: 4980000 }],
-  }),
-  doc('0100075940', '2026-10-30', 'contabilizado', T.aseo, 'Factura', 'FV-2154', '2026-11-14', 'Servicio de aseo hospitalario', [
-    item(1, '1053101', 'Servicio de aseo', 'Aseo octubre', 8500000, { ivaPct: 19, retefuentePct: 2, reteicaPct: 0.966, reteivaPct: 15 }),
-  ]),
-  doc('0100075941', '2026-10-28', 'contabilizado', T.distri, 'Factura', 'FE-47001', '2026-11-27', 'Compra de insumos médicos', [
-    item(1, '1010201', 'Material médico quirúrgico', 'Suturas y bisturís', 2750000, { ivaPct: 19, retefuentePct: 2.5, reteicaPct: 0.966 }),
-  ], {
-    comprobantes: [{ numero: 'CE-004301', noCheque: '88014', idCuenta: '1110050101', elec: false, fecha: '2026-11-20', total: 1970000 }],
-  }),
-  doc('0100075942', '2025-12-15', 'contabilizado', T.energia, 'Factura', 'EC-880123', '2026-01-05', 'Servicios Públicos', [
-    item(1, '1053502', 'Energía eléctrica', 'Consumo diciembre 2025', 11900000, { reteicaPct: 0.966 }),
-  ], {
-    pagoElectronico: true,
-    comprobantes: [{ numero: 'CE-003120', noCheque: '—', idCuenta: '1110050201', elec: true, fecha: '2026-01-03', total: 11785000 }],
-  }),
-];
+/**
+ * Facturas de ejemplo con las fechas relativas a `hoy` ('YYYY-MM-DD'), para que siempre haya
+ * de todo: vencidas (con y sin pagos), que vencen hoy, mañana o en pocos días, al día, una del
+ * día ("Solo del día") y una del año anterior (filtro Año). Sin Date: `hoy` lo pasa quien llama.
+ * @param {string} hoy
+ */
+export function crearDocumentos(hoy) {
+  const d = (n) => sumarDias(hoy, n);
+  return [
+    doc('0100075929', d(0), 'contabilizado', T.arroyo, 'Cuenta Cobro', '1111111111', d(0), 'Servicios Públicos', [
+      item(1, '1053503', 'Servicios de Asistencia Técnica', 'prueba', 10000),
+    ]),
+    doc('0100075930', d(0), 'borrador', T.distri, 'Factura', 'FE-48812', d(30), 'Compra de insumos médicos', [
+      item(1, '1010201', 'Material médico quirúrgico', 'Guantes y jeringas', 4200000, { ivaPct: 19, retefuentePct: 2.5, reteicaPct: 0.966 }),
+      item(2, '1010202', 'Material de curación', 'Gasas y apósitos', 1850000, { ivaPct: 19, retefuentePct: 2.5, reteicaPct: 0.966 }),
+    ]),
+    doc('0100075931', d(-27), 'contabilizado', T.aseo, 'Factura', 'FV-2210', d(-12), 'Servicio de aseo hospitalario', [
+      item(1, '1053101', 'Servicio de aseo', 'Aseo del mes', 8500000, { ivaPct: 19, retefuentePct: 2, reteicaPct: 0.966, reteivaPct: 15 }),
+    ], {
+      pagoElectronico: true,
+      comprobantes: [{ numero: 'CE-004512', noCheque: '—', idCuenta: '1110050201', elec: true, fecha: d(-20), total: 9215000 }],
+    }),
+    doc('0100075932', d(-14), 'contabilizado', T.energia, 'Factura', 'EC-998871', d(1), 'Servicios Públicos', [
+      item(1, '1053502', 'Energía eléctrica', 'Consumo sede norte', 12400000, { reteicaPct: 0.966 }),
+    ]),
+    doc('0100075933', d(-5), 'borrador', T.papel, 'Factura', 'PS-3321', d(25), 'Papelería y útiles', [
+      item(1, '1020301', 'Papelería y útiles de oficina', 'Resmas y carpetas', 640000, { ivaPct: 19 }),
+    ]),
+    doc('0100075934', d(-44), 'contabilizado', T.lab, 'Factura', 'LA-77120', d(-14), 'Reactivos de laboratorio', [
+      item(1, '1010301', 'Reactivos', 'Reactivos hematología', 5300000, { ivaPct: 19, retefuentePct: 2.5, reteicaPct: 0.966 }),
+      item(2, '1010302', 'Reactivos', 'Reactivos química', 3100000, { ivaPct: 19, retefuentePct: 2.5, reteicaPct: 0.966 }),
+      item(3, '1010303', 'Material de laboratorio', 'Tubos y puntas', 720000, { ivaPct: 19, descuento: 20000 }),
+    ], {
+      pagoElectronico: true,
+      comprobantes: [
+        { numero: 'CE-004498', noCheque: '—', idCuenta: '1110050201', elec: true, fecha: d(-21), total: 5000000 },
+        { numero: 'CE-004511', noCheque: '—', idCuenta: '1110050201', elec: true, fecha: d(-20), total: 4143000 },
+      ],
+    }),
+    doc('0100075935', d(-17), 'contabilizado', T.vigi, 'Factura', 'VA-5544', d(3), 'Servicio de vigilancia', [
+      item(1, '1053102', 'Servicio de vigilancia', 'Vigilancia del mes', 15600000, { ivaPct: 19, retefuentePct: 2, reteicaPct: 0.966, reteivaPct: 15 }),
+    ], { conDocEquivalente: true }),
+    doc('0100075936', d(-47), 'borrador', T.gas, 'Factura', 'GI-90871', d(-2), 'Gases medicinales', [
+      item(1, '1010401', 'Gases medicinales', 'Oxígeno medicinal', 7800000, { ivaPct: 19, retefuentePct: 2.5, reteicaPct: 0.966 }),
+    ]),
+    doc('0100075937', d(-22), 'contabilizado', T.arroyo, 'Cuenta Cobro', '2222222222', d(-22), 'Honorarios', [
+      item(1, '1053503', 'Servicios de Asistencia Técnica', 'Honorarios del mes', 3200000, { retefuentePct: 10 }),
+    ], {
+      cajaMenor: [{ numero: 'ECM-000231', valorPago: 2880000 }],
+    }),
+    doc('0100075938', d(-34), 'contabilizado', T.soft, 'Factura', 'SS-1042', d(-4), 'Licenciamiento y soporte', [
+      item(1, '1053601', 'Software y licencias', 'Licencias anuales', 9600000, { ivaPct: 19, retefuentePct: 3.5, reteicaPct: 0.966 }),
+      item(2, '1053602', 'Soporte técnico', 'Soporte mensual', 1800000, { ivaPct: 19, retefuentePct: 4, reteicaPct: 0.966 }),
+    ], { conDocEquivalente: true }),
+    doc('0100075939', d(-50), 'contabilizado', T.mant, 'Factura', 'MB-6610', d(-20), 'Mantenimiento de equipos biomédicos', [
+      item(1, '1053701', 'Mantenimiento de equipos', 'Mantenimiento preventivo monitores', 4400000, { ivaPct: 19, retefuentePct: 4, reteicaPct: 0.966 }),
+    ], {
+      pagoElectronico: true,
+      comprobantes: [{ numero: 'CE-004470', noCheque: '—', idCuenta: '1110050201', elec: true, fecha: d(-24), total: 4980000 }],
+    }),
+    doc('0100075940', d(-53), 'contabilizado', T.aseo, 'Factura', 'FV-2154', d(-38), 'Servicio de aseo hospitalario', [
+      item(1, '1053101', 'Servicio de aseo', 'Aseo del mes anterior', 8500000, { ivaPct: 19, retefuentePct: 2, reteicaPct: 0.966, reteivaPct: 15 }),
+    ]),
+    doc('0100075941', d(-55), 'contabilizado', T.distri, 'Factura', 'FE-47001', d(-25), 'Compra de insumos médicos', [
+      item(1, '1010201', 'Material médico quirúrgico', 'Suturas y bisturís', 2750000, { ivaPct: 19, retefuentePct: 2.5, reteicaPct: 0.966 }),
+    ], {
+      comprobantes: [{ numero: 'CE-004301', noCheque: '88014', idCuenta: '1110050101', elec: false, fecha: d(-32), total: 1970000 }],
+    }),
+    doc('0100075942', d(-366), 'contabilizado', T.energia, 'Factura', 'EC-880123', d(-351), 'Servicios Públicos', [
+      item(1, '1053502', 'Energía eléctrica', 'Consumo del año anterior', 11900000, { reteicaPct: 0.966 }),
+    ], {
+      pagoElectronico: true,
+      comprobantes: [{ numero: 'CE-003120', noCheque: '—', idCuenta: '1110050201', elec: true, fecha: d(-353), total: 11785000 }],
+    }),
+  ];
+}
 
-export const ANIOS = ['2026', '2025'];
+/** Las de hoy en este navegador (Comprobantes de egreso y tests las importan así). */
+export const DOCUMENTOS = crearDocumentos(hoyISO());
+
+/** Años con facturas, del más reciente al más antiguo (filtro Año). */
+export const ANIOS = [...new Set(DOCUMENTOS.map((x) => x.fecha.slice(0, 4)))].sort().reverse();
 export const C_COSTOS = ['01'];
 export const SEDES = ['01'];

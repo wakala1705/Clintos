@@ -18,7 +18,8 @@ import {
 } from '@/hooks/DocumentosPorPagar/itemDocumento';
 import {
   CONCEPTO_OPTIONS, CUENTA_OPTIONS, SEDE_FORM_OPTIONS, TERCEROS_SELECTOR, TIPO_DOC_OPTIONS,
-  aplicarTercero, buscarTercero, datosCuenta, documentoDuplicado, formularioDesdeDocumento, formularioInicial, validarFormulario,
+  aplicarTercero, buscarTercero, cambiarFechaDoc, cambiarVence, datosCuenta, documentoDuplicado, formularioDesdeDocumento,
+  formularioInicial, plazoDelTercero, usarVenceSugerido, validarFormulario, venceSugerido,
 } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
 import { anticiposDeTercero, registrosSinDocumento, totalAplicado } from '@/hooks/DocumentosPorPagar/anticipos';
 import { useRegistrosAnticipos } from '@/hooks/DocumentosPorPagar/useRegistrosAnticipos';
@@ -100,6 +101,21 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
     ...(duplicado && { noDocumento: `Ya existe la factura ${duplicado} con este número para este tercero.` }),
   };
   const sucio = JSON.stringify(form) !== JSON.stringify(inicial);
+  // Vencimiento sugerido = fecha del documento + plazo de crédito del tercero. La ayuda dice de
+  // dónde sale y, si el usuario eligió otra fecha, ofrece volver a la sugerida.
+  const sugerido = venceSugerido(form);
+  const plazo = plazoDelTercero(form);
+  let ayudaVence;
+  if (sugerido && form.vence === sugerido) {
+    ayudaVence = plazo === 0 ? 'Sugerida: el tercero cobra de contado.' : `Sugerida: ${plazo} días de crédito del tercero.`;
+  } else if (sugerido) {
+    ayudaVence = (
+      <>
+        Sugerida: {formatFecha(sugerido)} ({plazo === 0 ? 'de contado' : `${plazo} días de crédito`}).{' '}
+        <button type="button" className="nd-link" onClick={() => setForm((fo) => usarVenceSugerido(fo))}>Usar la sugerida</button>
+      </>
+    );
+  }
   const { tipoCuenta, tipoEntidad } = datosCuenta(form.cuenta);
   const centroCosto = AREAS_FUNCIONALES_CATALOGO.find((a) => a.id === form.cCosto.trim()) ?? null;
   // Anticipos: lo aplicado a este documento y lo que el tercero aún tiene disponible.
@@ -433,14 +449,14 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
           </Campo>
 
           <Campo id="nd-fecha-doc" label="Fecha del documento" span={6} requerido error={err('fechaDoc')}>
-            <DatePicker id="nd-fecha-doc" value={form.fechaDoc} onChange={(v) => set({ fechaDoc: v })} required invalid={!!err('fechaDoc')} />
+            <DatePicker id="nd-fecha-doc" value={form.fechaDoc} onChange={(v) => setForm((fo) => cambiarFechaDoc(fo, v))} required invalid={!!err('fechaDoc')} />
           </Campo>
 
-          <Campo id="nd-vence" label="Fecha de vencimiento" span={6} requerido error={err('vence')}>
+          <Campo id="nd-vence" label="Fecha de vencimiento" span={6} requerido error={err('vence')} ayuda={ayudaVence}>
             <DatePicker
               id="nd-vence"
               value={form.vence}
-              onChange={(v) => set({ vence: v })}
+              onChange={(v) => setForm((fo) => cambiarVence(fo, v))}
               min={form.fechaDoc || undefined}
               required
               invalid={!!err('vence')}

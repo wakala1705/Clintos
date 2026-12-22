@@ -25,7 +25,7 @@ import { contabilizarDocumento, esImprimible } from '@/hooks/DocumentosPorPagar/
 import { alternar, alternarTodos, fueraDeVista, resumenSeleccion } from '@/hooks/DocumentosPorPagar/seleccion';
 import { anularDocumento } from '@/hooks/DocumentosPorPagar/estados';
 import { quitarItem, reemplazarItem } from '@/hooks/DocumentosPorPagar/itemDocumento';
-import { DOCUMENTOS } from '@/hooks/DocumentosPorPagar/mockCatalogo';
+import { crearDocumentos } from '@/hooks/DocumentosPorPagar/mockCatalogo';
 import {
   ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, estaVencido, filtrarDocumentos, ordenarDocumentos, siguienteOrden,
 } from '@/hooks/DocumentosPorPagar/filtros';
@@ -104,13 +104,15 @@ export default function CatalogoDocumentos({ seccion }) {
   const dividida = modo === 'dividida';
   // "Hoy" se fija una vez al montar (para "Del día" y los vencimientos).
   const [hoy] = useState(hoyISO);
+  // Facturas de ejemplo con fechas relativas a ese mismo "hoy" (siempre hay vencidas y por vencer).
+  const ejemplo = useMemo(() => crearDocumentos(hoy), [hoy]);
 
   const todos = useMemo(
-    () => [...creados, ...DOCUMENTOS]
+    () => [...creados, ...ejemplo]
       .filter((d) => !eliminados.has(d.numero))
       .map((d) => editados[d.numero] ?? d)
       .map((d) => (itemsPorDoc[d.numero] ? { ...d, items: itemsPorDoc[d.numero] } : d)),
-    [creados, editados, itemsPorDoc, eliminados],
+    [creados, ejemplo, editados, itemsPorDoc, eliminados],
   );
   // Los anticipos que aplica cada documento guardado pasan al almacén compartido como DP: así
   // Anticipos (aplicado/pendiente) y el saldo del tercero en Comprobantes de egreso los ven.

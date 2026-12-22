@@ -1277,7 +1277,17 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
     La Sede del ítem no está en la plantilla: se importa con la sede de la factura.
 - **Topbar**: `pickers={false}` — Sede/Área funcional son del módulo asistencial.
 - **Datos**: `mockCatalogo.js` (en memoria). "Hoy" se fija una vez al montar
-  (`hoyISO`) para "Solo del día" y vencidos; `filtros.js` no usa `Date`.
+  (`hoyISO`) para "Solo del día" y vencidos; `filtros.js` no usa `Date`. Las facturas de ejemplo
+  tienen las **fechas relativas a hoy** (`crearDocumentos(hoy)`, con tests): siempre hay vencidas, una que vence
+  hoy, mañana o en pocos días, una del día y una del año anterior, y cada una vence con el plazo de su tercero.
+  El catálogo las arma con su `hoy`; `DOCUMENTOS` (= `crearDocumentos(hoyISO())`) queda para Comprobantes de
+  egreso. Los tests que comparan fechas usan `crearDocumentos(HOY)` con un HOY fijo, nunca `DOCUMENTOS`. Antes eran
+  fechas fijas de dic. 2026 y con el tiempo todas salían vencidas: no volver a escribir fechas a mano.
+- **Vencimiento sugerido** (Nueva factura, paso 1): fecha del documento + **plazo de crédito del tercero**
+  (`plazoDias` en `TERCEROS`, mock en `PLAZO_POR_TERCERO`, `PLAZO_DEFECTO` = 30; 0 = de contado). Se llena solo
+  al elegir el tercero y sigue a la fecha del documento hasta que el usuario elige otra fecha (`venceManual`); la
+  ayuda dice de dónde sale y, si difiere, ofrece "Usar la sugerida". Al editar se respeta el vencimiento guardado.
+  Importar no lo sugiere: "Fecha vence" sigue siendo obligatoria en la plantilla.
 
 
 # Contabilidad → Comprobantes de egreso

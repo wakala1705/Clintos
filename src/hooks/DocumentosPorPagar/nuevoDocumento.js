@@ -1,6 +1,7 @@
 // Formulario "Nuevo documento por pagar" — lógica pura (sin React ni Date: la
 // fecha de "hoy" la pasa quien llama), probada en __tests__/nuevoDocumento.test.mjs.
 import { TERCEROS_CATALOGO } from './mockCatalogo.js';
+import { sumarDias } from './formato.js';
 import { ASEGURADORAS_CATALOGO } from '../CatalogoAseguradorasModal/mockAseguradorasData.js';
 
 export const SEDE_FORM_OPTIONS = [{ value: '01', label: 'Principal' }];
@@ -49,8 +50,20 @@ export const TERCEROS_SELECTOR = [
   ...ASEGURADORAS_CATALOGO.filter((a) => !TERCEROS_CATALOGO.some(([id]) => id === a.idTercero)),
 ];
 
+// Plazo de crédito (días) que da cada proveedor; de él sale el vencimiento sugerido. 0 = de
+// contado (vence el mismo día del documento). El que no esté acá usa PLAZO_DEFECTO.
+export const PLAZO_DEFECTO = 30;
+const PLAZO_POR_TERCERO = {
+  1067947228: 0,
+  890204567: 15,
+  800199436: 15,
+  900765432: 20,
+  860005114: 45,
+};
+
 export const TERCEROS = BASE_TERCEROS.map(([id, razonSocial]) => ({
   id, razonSocial, ...DATOS_TRIBUTARIOS_DEFECTO, ...TRIBUTARIOS_POR_TERCERO[id],
+  plazoDias: PLAZO_POR_TERCERO[id] ?? PLAZO_DEFECTO,
 }));
 
 /** @param {string} id */
@@ -81,6 +94,8 @@ export function formularioInicial(hoy) {
     noDocumento: '',
     fechaDoc: hoy,
     vence: '',
+    // true cuando el usuario eligió el vencimiento: deja de seguir al sugerido (ver cambiarVence).
+    venceManual: false,
     pagoElectronico: false,
     idTerceroRtn: '',
     razonSocialRtn: '',
@@ -99,7 +114,7 @@ export const datosCuenta = (cuenta) => CUENTAS[cuenta] ?? { tipoCuenta: '', tipo
  */
 export function aplicarTercero(f, idTercero) {
   const t = buscarTercero(idTercero);
-  return {
+  return conVenceSugerido({
     ...f,
     idTercero,
     razonSocial: t?.razonSocial ?? '',
@@ -113,7 +128,44 @@ export function aplicarTercero(f, idTercero) {
     anticipos: idTercero.trim() === f.idTercero.trim() ? f.anticipos : [],
     idTerceroRtn: idTercero,
     razonSocialRtn: t?.razonSocial ?? '',
-  };
+  });
+}
+
+/**
+ * Vencimiento sugerido: fecha del documento + plazo de crédito del tercero. '' sin tercero
+ * conocido o sin fecha del documento.
+ * @param {{ idTercero: string, fechaDoc: string }} f
+ */
+export function venceSugerido(f) {
+  const t = buscarTercero(f.idTercero ?? '');
+  if (!t || !f.fechaDoc) return '';
+  return sumarDias(f.fechaDoc, t.plazoDias);
+}
+
+/** Plazo de crédito del tercero del formulario (null si no hay tercero conocido). */
+export function plazoDelTercero(f) {
+  return buscarTercero(f.idTercero ?? '')?.plazoDias ?? null;
+}
+
+/** Mientras el usuario no haya elegido el vencimiento, lo mantiene en el sugerido. */
+function conVenceSugerido(f) {
+  return f.venceManual ? f : { ...f, vence: venceSugerido(f) };
+}
+
+/** Cambia la fecha del documento; el vencimiento la sigue si es el sugerido. */
+export function cambiarFechaDoc(f, fechaDoc) {
+  return conVenceSugerido({ ...f, fechaDoc });
+}
+
+/** El usuario elige el vencimiento: si coincide con el sugerido, vuelve a seguirlo. */
+export function cambiarVence(f, vence) {
+  const sugerido = venceSugerido(f);
+  return { ...f, vence, venceManual: !sugerido || vence !== sugerido };
+}
+
+/** "Usar la sugerida": vuelve al vencimiento sugerido y a seguirlo. */
+export function usarVenceSugerido(f) {
+  return conVenceSugerido({ ...f, venceManual: false });
 }
 
 const REQUERIDOS = {
@@ -233,6 +285,8 @@ export function formularioDesdeDocumento(d, hoy) {
     noDocumento: d.noDocumento ?? '',
     fechaDoc: d.fechaDoc ?? d.fecha ?? base.fechaDoc,
     vence: d.vence ?? '',
+    // Al editar se respeta el vencimiento guardado (no se recalcula al abrir).
+    venceManual: true,
     pagoElectronico: Boolean(d.pagoElectronico),
     observaciones: d.observaciones ?? '',
   }, d.idTercero ?? '');

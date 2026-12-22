@@ -75,6 +75,10 @@
 .nd-alert .icon{width:18px;height:18px;flex-shrink:0;}
 .nd-error{margin:0;font-size:var(--fs-sm);color:var(--red);}
 .nd-help{margin:0;font-size:var(--fs-sm);color:var(--ink-500);}
+/* Acción dentro de una ayuda ("Usar la sugerida" del vencimiento): un enlace, no un botón. */
+.nd-link{padding:0;border:0;background:none;font:inherit;font-weight:var(--fw-medium);color:var(--primary-dark);text-decoration:underline;cursor:pointer;}
+.nd-link:hover{color:var(--primary);}
+.nd-link:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:2px;}
 
 .nd-input{
   width:100%;min-width:0;height:var(--input-md);padding:0 12px;

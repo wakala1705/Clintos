@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DOCUMENTOS } from '../mockCatalogo.js';
+import { crearDocumentos } from '../mockCatalogo.js';
 import { CABECERA_CSV, documentosACsv, nombreArchivoCsv } from '../exportar.js';
 
 const HOY = '2026-12-14';
+const DOCUMENTOS = crearDocumentos(HOY);
 const lineas = (csv) => csv.replace(/^﻿/, '').split('\r\n');
 
 test('empieza con BOM y trae una fila por documento más la cabecera', () => {
