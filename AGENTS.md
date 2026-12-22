@@ -1245,10 +1245,14 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
   imprime esa factura; el lote es "Imprimir (n)" de la selección múltiple. Se quitó la ventana "Impresión" con
   rango por número inicial/final, "Último impreso" (se perdía al recargar) y "Enviar por email" (no hacía nada):
   aquí se imprime factura por factura, no por consecutivo (decisión del usuario). No reintroducir el rango.
-- **Enviar por correo** (contabilizadas, menú "⋯" como "Enviar por correo (próximamente)" y pie del detalle):
-  **deshabilitado** hasta que haya backend (PDF en el servidor, servicio de correo, registro de envíos). Aquí no va
-  al tercero (la factura la mandó él): manda el registro contable a alguien interno (tesorería, auditoría). Nunca
-  como casilla dentro de Imprimir (se quitó por no hacer nada).
+- **Enviar por correo** (contabilizadas con ítems: menú "⋯", pie del detalle y "Enviar por correo (n)" de la
+  selección, todas en **un solo correo**): `EnviarCorreoModal` + `envioCorreo.js` (con tests). Aquí no va al tercero
+  (la factura la mandó él): manda el registro contable a alguien interno. Para = contactos internos con un clic
+  (`CONTACTOS_INTERNOS`, Tesorería/Auditoría, mock) + "Otros correos" escritos (chips, Enter/coma, validados);
+  asunto propuesto editable, mensaje opcional y el PDF como dato. Con cambios, X/Cancelar/Escape piden confirmar.
+  El envío es **simulado** (`simularLatencia`) y **no se registra** en la factura (decisión del usuario: solo el
+  aviso). Con backend, `enviarFacturasPorCorreo` pasa a generar el PDF en el servidor y mandar el correo. Nunca como
+  casilla dentro de Imprimir (se quitó por no hacer nada).
 - **Exportar**: el botón se quitó del encabezado del Catálogo (a pedido). La
   lógica sigue en `exportar.js` (con tests) por si vuelve: CSV de los documentos
   filtrados, todas las páginas y columnas, UTF-8 con BOM, coma y todo entre comillas.

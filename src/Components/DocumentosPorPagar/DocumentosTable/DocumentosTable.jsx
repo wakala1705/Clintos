@@ -44,7 +44,7 @@ function CasillaTodos({ estado, onChange }) {
 // `tablaRef`: el valor total se alinea con el borde derecho de la columna Total, así se lee
 // como su suma (la columna de acciones queda a su derecha, y la barra de scroll vertical de la
 // tabla, si aparece, también corre la columna). Se mide en vez de fijar un px.
-function BarraSeleccion({ resumen, fuera, onContabilizar, onImprimir, onQuitar, tablaRef }) {
+function BarraSeleccion({ resumen, fuera, onContabilizar, onImprimir, onEnviarCorreo, onQuitar, tablaRef }) {
   const nCont = resumen.contabilizables.length;
   const nImp = resumen.imprimibles.length;
   const barraRef = useRef(null);
@@ -91,6 +91,16 @@ function BarraSeleccion({ resumen, fuera, onContabilizar, onImprimir, onQuitar, 
         onClick={onImprimir}
       >
         {nImp > 0 ? `Imprimir (${nImp})` : 'Imprimir'}
+      </Button>
+      <Button
+        size="sm"
+        variant="secondary"
+        icon={LuMail}
+        disabled={nImp === 0}
+        title={nImp === 0 ? 'Solo se envían facturas contabilizadas con ítems' : undefined}
+        onClick={onEnviarCorreo}
+      >
+        {nImp > 0 ? `Enviar por correo (${nImp})` : 'Enviar por correo'}
       </Button>
       <Button
         size="sm"
@@ -142,7 +152,7 @@ function ThOrden({ campo, label, orden, onOrdenar, className }) {
 // barra del pie. Marcar no abre el detalle: la celda de la casilla corta el click y el Enter.
 export default function DocumentosTable({
   documentos, seleccionadoId, hoy, onSeleccionar, onVerDetalle, onAccion, columnas = COLUMNAS_DEFAULT,
-  marcados, onMarcar, onMarcarTodos, resumen, fueraDeVista = 0, onContabilizarSeleccion, onImprimirSeleccion, onQuitarSeleccion,
+  marcados, onMarcar, onMarcarTodos, resumen, fueraDeVista = 0, onContabilizarSeleccion, onImprimirSeleccion, onEnviarCorreoSeleccion, onQuitarSeleccion,
   orden = null, onOrdenar,
 }) {
   const tablaRef = useRef(null);
@@ -153,6 +163,7 @@ export default function DocumentosTable({
       fuera={fueraDeVista}
       onContabilizar={onContabilizarSeleccion}
       onImprimir={onImprimirSeleccion}
+      onEnviarCorreo={onEnviarCorreoSeleccion}
       onQuitar={onQuitarSeleccion}
     />
   );
@@ -210,8 +221,8 @@ export default function DocumentosTable({
                 editable && { id: 'editar', label: 'Editar', icon: LuPencil, onSelect: () => onAccion('editar', d) },
                 editable && { id: 'agregarItems', label: 'Agregar ítem', icon: LuPlus, onSelect: () => onAccion('agregarItems', d) },
                 contabilizada && { id: 'imprimir', label: 'Imprimir', icon: LuPrinter, onSelect: () => onAccion('imprimir', d) },
-                // Registro contable a alguien interno: deshabilitado hasta que haya backend.
-                contabilizada && { id: 'enviarCorreo', label: 'Enviar por correo (próximamente)', icon: LuMail, disabled: true, onSelect: () => {} },
+                // Registro contable a alguien interno (tesorería, auditoría), no al proveedor.
+                contabilizada && { id: 'enviarCorreo', label: 'Enviar por correo', icon: LuMail, onSelect: () => onAccion('enviarCorreo', d) },
                 editable && {
                   id: 'contabilizar', label: 'Contabilizar', icon: LuBookCheck, onSelect: () => onAccion('contabilizar', d), disabled: sinItems,
                 },

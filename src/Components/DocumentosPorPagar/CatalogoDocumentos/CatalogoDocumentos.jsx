@@ -18,6 +18,8 @@ import ContabilizarDocumentoModal from '../ContabilizarDocumentoModal/Contabiliz
 import ImportarDocumentosModal from '../ImportarDocumentosModal/ImportarDocumentosModal';
 import EliminarDocumentoModal from '../EliminarDocumentoModal/EliminarDocumentoModal';
 import AnularDocumentoModal from '../AnularDocumentoModal/AnularDocumentoModal';
+import EnviarCorreoModal from '../EnviarCorreoModal/EnviarCorreoModal';
+import { mensajeEnviado } from '@/hooks/DocumentosPorPagar/envioCorreo';
 import HojaDocumentos from '../HojaDocumentos/HojaDocumentos';
 import { contabilizarDocumento, esImprimible } from '@/hooks/DocumentosPorPagar/impresion';
 import { alternar, alternarTodos, fueraDeVista, resumenSeleccion } from '@/hooks/DocumentosPorPagar/seleccion';
@@ -67,6 +69,8 @@ export default function CatalogoDocumentos({ seccion }) {
   // Documentos que se están imprimiendo (null = nada): hoja imprimible + diálogo del sistema.
   // Una factura ("Imprimir" del menú o del detalle) o las marcadas ("Imprimir (n)").
   const [imprimiendo, setImprimiendo] = useState(null);
+  // Facturas del correo en curso (null = cerrado): una (menú o detalle) o las marcadas.
+  const [enviarCorreo, setEnviarCorreo] = useState(null);
   // Lista de ítems de los borradores que se modificaron en esta sesión (agregar, editar o
   // eliminar), por número de documento; sin backend, en memoria. Reemplaza la del mock.
   const [itemsPorDoc, setItemsPorDoc] = useState({});
@@ -355,6 +359,9 @@ export default function CatalogoDocumentos({ seccion }) {
       // Directo al diálogo del sistema (no cambia el estado del documento).
       if (!esImprimible(d)) toast('Agrega al menos un ítem para imprimir.');
       else setImprimiendo([d]);
+    } else if (accion === 'enviarCorreo') {
+      if (!esImprimible(d)) toast('Agrega al menos un ítem para enviarla.');
+      else setEnviarCorreo([d]);
     } else if (accion === 'guardar') {
       guardarBorrador();
     } else if (accion === 'contabilizar') {
@@ -385,6 +392,7 @@ export default function CatalogoDocumentos({ seccion }) {
         onOrdenar={handleOrdenar}
         onContabilizarSeleccion={contabilizarSeleccion}
         onImprimirSeleccion={() => setImprimiendo(resumen.imprimibles)}
+        onEnviarCorreoSeleccion={() => setEnviarCorreo(resumen.imprimibles)}
         onQuitarSeleccion={() => setMarcados(new Set())}
       />
 
@@ -520,6 +528,14 @@ export default function CatalogoDocumentos({ seccion }) {
           documento={anularDoc}
           onConfirm={anularConfirmado}
           onClose={() => setAnularNumero(null)}
+        />
+      )}
+
+      {enviarCorreo && (
+        <EnviarCorreoModal
+          documentos={enviarCorreo}
+          onClose={() => setEnviarCorreo(null)}
+          onEnviado={(docs, destinatarios) => { setEnviarCorreo(null); toast(mensajeEnviado(docs, destinatarios)); }}
         />
       )}
 

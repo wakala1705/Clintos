@@ -110,8 +110,8 @@ export default function DocumentoDetalleModal({
             >
               Anular
             </Button>
-            {/* Enviar por correo: deshabilitado hasta que haya backend (PDF en servidor + correo). */}
-            <Button variant="secondary-accent" icon={LuMail} disabled title="Enviar el registro contable a alguien interno (tesorería, auditoría): disponible próximamente.">
+            {/* Registro contable a alguien interno (tesorería, auditoría). */}
+            <Button variant="secondary-accent" icon={LuMail} onClick={() => onAccion?.('enviarCorreo', documento)}>
               Enviar por correo
             </Button>
             <Button variant="secondary-accent" icon={LuPrinter} onClick={() => onAccion?.('imprimir', documento)}>

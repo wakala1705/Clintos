@@ -1,0 +1,83 @@
+/* .modal-overlay / .modal-card / .modal-body / .modal-footer vienen de ../shared/shared.css. */
+/* Por encima del modal de detalle (z-modal) y debajo de la confirmación de descarte (+2). */
+.modal-overlay.ecm-overlay{z-index:calc(var(--z-modal) + 1);}
+.modal-card.ecm-modal{width:540px;}
+.ecm-body{display:flex;flex-direction:column;gap:18px;padding:20px 24px;}
+
+.ecm-field{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;border:0;min-width:0;}
+.ecm-label{padding:0;font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--ink-700);}
+.ecm-sublabel{margin-top:6px;font-size:var(--fs-sm);font-weight:var(--fw-medium);color:var(--ink-500);}
+.ecm-opcional{font-weight:var(--fw-regular);color:var(--ink-500);}
+
+/* Contactos internos: se marcan con un clic. */
+.ecm-internos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.ecm-contacto{
+  display:flex;align-items:center;gap:10px;min-width:0;padding:10px 12px;text-align:left;
+  border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);
+  font-family:inherit;color:var(--ink-900);cursor:pointer;
+  transition:background .15s, border-color .15s;
+}
+.ecm-contacto:hover{background:var(--bg);}
+.ecm-contacto:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.ecm-contacto.activo{border-color:var(--primary);background:var(--primary-50);}
+.ecm-contacto-check{
+  display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:18px;height:18px;
+  border:1px solid var(--border);border-radius:5px;background:var(--surface);color:var(--surface);
+}
+.ecm-contacto.activo .ecm-contacto-check{border-color:var(--primary);background:var(--primary);}
+.ecm-contacto-check svg{width:13px;height:13px;}
+.ecm-contacto-texto{display:flex;flex-direction:column;min-width:0;}
+.ecm-contacto-nombre{font-size:var(--fs-base);font-weight:var(--fw-medium);}
+.ecm-contacto-correo{font-size:var(--fs-sm);color:var(--ink-500);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* Otros correos: chips + campo, en una caja que se ve como un input. */
+.ecm-otros{
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:var(--input-md);padding:5px 8px;
+  border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);cursor:text;
+}
+.ecm-otros:focus-within{outline:2px solid var(--primary);outline-offset:1px;}
+.ecm-otros[data-invalid="true"]{border-color:var(--red);}
+.ecm-otros-input{
+  flex:1 1 160px;min-width:120px;height:26px;padding:0 4px;border:0;background:transparent;
+  font-family:inherit;font-size:var(--fs-base);color:var(--ink-900);
+}
+.ecm-otros-input:focus{outline:none;}
+.ecm-otros-input::placeholder{color:var(--ink-400);}
+.ecm-chip{
+  display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:3px 4px 3px 10px;
+  border-radius:20px;background:var(--gray-bg);font-size:var(--fs-sm);font-weight:var(--fw-medium);color:var(--ink-900);
+}
+.ecm-chip-quitar{
+  display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;
+  border:0;border-radius:50%;background:transparent;color:var(--ink-500);cursor:pointer;
+}
+.ecm-chip-quitar:hover{background:var(--border);color:var(--ink-900);}
+.ecm-chip-quitar:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+.ecm-chip-quitar svg{width:13px;height:13px;}
+
+.ecm-input{
+  width:100%;min-width:0;height:var(--input-md);padding:0 12px;
+  border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);
+  font-family:inherit;font-size:var(--fs-base);color:var(--ink-900);
+}
+.ecm-input::placeholder{color:var(--ink-400);}
+.ecm-input:focus{outline:2px solid var(--primary);outline-offset:1px;border-color:var(--border);}
+.ecm-input[aria-invalid="true"]{border-color:var(--red);}
+.ecm-textarea{height:auto;padding:10px 12px;resize:vertical;line-height:1.45;}
+
+.ecm-ayuda{margin:0;font-size:var(--fs-sm);color:var(--ink-500);}
+.ecm-error{margin:0;font-size:var(--fs-sm);color:var(--red);}
+.ecm-error-envio{display:flex;align-items:center;gap:6px;}
+.ecm-error-envio .icon{width:16px;height:16px;flex-shrink:0;}
+
+/* Adjunto: dato, no se cambia. */
+.ecm-adjunto{
+  display:flex;align-items:center;gap:10px;min-width:0;padding:10px 12px;
+  border:1px dashed var(--border);border-radius:var(--radius);background:var(--bg);
+}
+.ecm-adjunto .icon{width:18px;height:18px;flex-shrink:0;color:var(--ink-500);}
+.ecm-adjunto-nombre{font-size:var(--fs-base);font-weight:var(--fw-medium);color:var(--ink-900);white-space:nowrap;}
+.ecm-adjunto-meta{
+  margin-left:auto;min-width:0;font-size:var(--fs-sm);color:var(--ink-500);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
