@@ -303,14 +303,16 @@ export default function CatalogoDocumentos({ seccion, vacio = false }) {
     toast(`Factura ${nuevo.numero} guardada como borrador. Agrégale sus ítems.`);
   }
 
-  // Borradores importados desde CSV: quedan primero en la lista, sin filtros.
-  function handleImportar(nuevos) {
+  // Borradores importados (plantilla o reporte DIAN): quedan primero en la lista, sin filtros.
+  function handleImportar(nuevos, { tercerosCreados = 0 } = {}) {
     setCreados((c) => [...nuevos, ...c]);
     setFiltros(FILTROS_INICIALES);
     setPage(1);
     setSeleccionadoId(nuevos[0]?.numero ?? null);
     setImportarAbierto(false);
-    toast(nuevos.length === 1 ? 'Se importó 1 factura como borrador.' : `Se importaron ${nuevos.length} facturas como borrador.`);
+    const facturas = nuevos.length === 1 ? 'Se importó 1 factura como borrador' : `Se importaron ${nuevos.length} facturas como borrador`;
+    const terceros = tercerosCreados === 0 ? '' : (tercerosCreados === 1 ? ' y se creó 1 tercero' : ` y se crearon ${tercerosCreados} terceros`);
+    toast(`${facturas}${terceros}.`);
   }
 
   function handleGuardarEdicion(form) {
@@ -488,6 +490,7 @@ export default function CatalogoDocumentos({ seccion, vacio = false }) {
       {importarAbierto && (
         <ImportarDocumentosModal
           existentes={todos}
+          formatos={vacio ? ['plantilla', 'dian'] : ['plantilla']}
           onClose={() => setImportarAbierto(false)}
           onImportar={handleImportar}
         />

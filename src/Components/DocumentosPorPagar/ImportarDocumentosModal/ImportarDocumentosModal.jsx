@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  Fragment, useCallback, useEffect, useRef, useState,
+  Fragment, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
 import {
   LuChevronRight, LuCircleAlert, LuDownload, LuFileSpreadsheet, LuFileUp, LuRefreshCw, LuUpload, LuX,
@@ -19,12 +19,17 @@ import {
 } from '@/hooks/DocumentosPorPagar/importar';
 import { importarDocumentos } from '@/hooks/DocumentosPorPagar/documentosService';
 import { leerXlsx } from '@/hooks/DocumentosPorPagar/leerXlsx';
+import ValoresLoteDian from '@/Components/DocumentosPorPagar/ValoresLoteDian/ValoresLoteDian';
+import {
+  LOTE_VACIO, analizarDian, esReporteDian, loteCompleto,
+} from '@/hooks/DocumentosPorPagar/importarDian';
 
 // Solo las excepciones llevan badge: las filas que se importan son lo normal (las cuenta su
 // tarjeta del resumen) y un badge verde en cada una tapaba a las que hay que revisar.
 const ESTADO_FILA = {
   duplicado: { tone: 'warn', label: 'Ya existe' },
   error: { tone: 'danger', label: 'Con errores' },
+  'nota-credito': { tone: 'neutral', label: 'Nota crédito: no se importa' },
 };
 
 // La plantilla es un archivo estático (public/plantillas/), generado desde las columnas de importar.js.
@@ -60,12 +65,22 @@ function PctsDelTercero({ items, pcts }) {
   );
 }
 
-/** Hojas del .xlsx analizadas contra el catálogo; un archivo que no se puede leer vuelve como error. */
-async function analizarArchivo(file, existentes) {
+const ERROR_LECTURA = {
+  plantilla: 'No se pudo leer el archivo. Usa la plantilla de Excel (.xlsx), guardada como libro de Excel.',
+  ambos: 'No se pudo leer el archivo. Usa la plantilla de Excel o el reporte de documentos de la DIAN (.xlsx).',
+};
+
+/** Lee el .xlsx y decide su formato. { hojas, formato: 'plantilla' | 'dian' } o { error }. */
+async function leerArchivo(file, aceptaDian) {
   try {
-    return analizarImportacion(await leerXlsx(await file.arrayBuffer()), existentes);
+    const hojas = await leerXlsx(await file.arrayBuffer());
+    if (aceptaDian && esReporteDian(hojas)) return { hojas, formato: 'dian' };
+    if (aceptaDian && !hojas.some((h) => ['encabezado', 'detalle'].includes(h.nombre.trim().toLowerCase()))) {
+      return { error: 'El archivo no es la plantilla ni un reporte de documentos de la DIAN.' };
+    }
+    return { hojas, formato: 'plantilla' };
   } catch {
-    return { error: 'No se pudo leer el archivo. Usa la plantilla de Excel (.xlsx), guardada como libro de Excel.', documentos: [] };
+    return { error: aceptaDian ? ERROR_LECTURA.ambos : ERROR_LECTURA.plantilla };
   }
 }
 
@@ -75,8 +90,10 @@ async function analizarArchivo(file, existentes) {
 // tiene errores, ANTES de tocar el catálogo. Solo entran los documentos sin errores y que no
 // existan: como borradores. `existentes`: documentos actuales del catálogo.
 // .modal-overlay / .modal-card / .modal-footer y .dpp-table* en ../shared/shared.css.
-export default function ImportarDocumentosModal({ existentes, onClose, onImportar }) {
-  const [archivo, setArchivo] = useState(null); // { nombre, resultado }
+export default function ImportarDocumentosModal({ existentes, onClose, onImportar, formatos = ['plantilla'] }) {
+  const aceptaDian = formatos.includes('dian');
+  const [archivo, setArchivo] = useState(null); // { nombre, hojas?, formato?, error? }
+  const [lote, setLote] = useState(LOTE_VACIO);
   const [arrastrando, setArrastrando] = useState(false);
   const [filtro, setFiltro] = useState(null); // null = todas | 'nuevo' | 'duplicado' | 'error'
   const [abiertos, setAbiertos] = useState(() => new Set()); // claves de las filas desplegadas
@@ -106,7 +123,28 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
   // Con una vista previa cargada, cerrar pide confirmar (DescartarDocumentoModal): se pierde el
   // análisis y habría que volver a elegir el archivo. Sin archivo (o ilegible) cierra directo.
   const [saliendo, setSaliendo] = useState(false);
-  const conVistaPrevia = Boolean(archivo?.resultado && !archivo.resultado.error);
+
+  async function leer(file) {
+    if (!file) return;
+    setFiltro(null);
+    setAbiertos(new Set());
+    setLote(LOTE_VACIO);
+    setArchivo({ nombre: file.name, ...(await leerArchivo(file, aceptaDian)) });
+  }
+
+  function elegirOtro() {
+    setErrorImportar(null);
+    setArchivo(null);
+    if (inputRef.current) inputRef.current.value = '';
+  }
+
+  const esDian = archivo?.formato === 'dian';
+  const resultado = useMemo(() => {
+    if (!archivo) return null;
+    if (archivo.error) return { error: archivo.error, documentos: [] };
+    return esDian ? analizarDian(archivo.hojas, existentes, lote) : analizarImportacion(archivo.hojas, existentes);
+  }, [archivo, esDian, existentes, lote]);
+  const conVistaPrevia = Boolean(resultado && !resultado.error);
 
   const pedirCerrar = useCallback(() => {
     if (importando) return;
@@ -122,21 +160,6 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [pedirCerrar, saliendo]);
-
-  async function leer(file) {
-    if (!file) return;
-    setFiltro(null);
-    setAbiertos(new Set());
-    setArchivo({ nombre: file.name, resultado: await analizarArchivo(file, existentes) });
-  }
-
-  function elegirOtro() {
-    setErrorImportar(null);
-    setArchivo(null);
-    if (inputRef.current) inputRef.current.value = '';
-  }
-
-  const resultado = archivo?.resultado;
   const docs = resultado && !resultado.error ? resultado.documentos : null;
   const cuenta = (estado) => docs?.filter((d) => d.estado === estado).length ?? 0;
   const nNuevos = cuenta('nuevo');
@@ -144,13 +167,17 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
   const filas = docs ? ordenarParaRevision(docs) : [];
   const total = docs ? totalAImportar(docs) : 0;
   const filasVisibles = filtro ? filas.filter((d) => d.estado === filtro) : filas;
+  const faltaLote = Boolean(esDian && resultado?.necesitanLote > 0 && !loteCompleto(lote));
+  const notasCredito = docs?.filter((d) => d.estado === 'nota-credito') ?? [];
+  const totalNotas = notasCredito.reduce((s, d) => s + d.total, 0);
+  const hojaPrincipal = resultado?.hojaPrincipal ?? 'Encabezado';
 
   async function handleImportar() {
     if (importando) return;
     setImportando(true);
     setErrorImportar(null);
     try {
-      const { documentos: nuevos, tercerosCreados } = await importarDocumentos(docs, existentes);
+      const { documentos: nuevos, tercerosCreados } = await importarDocumentos(docs, existentes, resultado.tercerosNuevos ?? []);
       // Si sale bien, el padre cierra este modal y avisa con un toast.
       onImportar(nuevos, { tercerosCreados });
     } catch {
@@ -167,7 +194,9 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
           tone="primary"
           title="Importar facturas"
           titleId="imd-title"
-          subtitle="Crea borradores desde la plantilla de Excel: encabezado y detalle."
+          subtitle={aceptaDian
+            ? 'Crea borradores desde la plantilla de Excel o el reporte de documentos de la DIAN.'
+            : 'Crea borradores desde la plantilla de Excel: encabezado y detalle.'}
           onClose={pedirCerrar}
         />
 
@@ -208,7 +237,7 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
                 <span>o selecciónalo desde tu equipo</span>
               </p>
               <Button icon={LuUpload} onClick={() => inputRef.current?.click()}>Seleccionar archivo</Button>
-              <span className="imd-drop-hint">Formato permitido: Excel (.xlsx)</span>
+              <span className="imd-drop-hint">{aceptaDian ? 'Plantilla de Excel o reporte de documentos de la DIAN (.xlsx)' : 'Formato permitido: Excel (.xlsx)'}</span>
             </div>
 
             {resultado?.error && (
@@ -224,13 +253,19 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
               <details className="imd-ayuda-detalle">
                 <summary>
                   <LuChevronRight className="imd-ayuda-chev" aria-hidden="true" />
-                  ¿Cómo se llena la plantilla?
+                  {aceptaDian ? '¿Qué archivos puedo subir?' : '¿Cómo se llena la plantilla?'}
                 </summary>
                 <p>
                   Tiene dos hojas: <strong>Encabezado</strong>, una fila por factura, y <strong>Detalle</strong>, una fila
                   por ítem. Cada ítem se une a su factura por <strong>Id tercero</strong> y <strong>N° documento</strong>.
                   Los impuestos se calculan solos; si dejas vacíos los porcentajes de IVA y retenciones, se usan los del tercero.
                 </p>
+                {aceptaDian && (
+                  <p>
+                    También puedes subir el <strong>reporte de documentos de la DIAN</strong> tal como se descarga del
+                    portal: se importan las facturas electrónicas recibidas, con sus ítems calculados del IVA y el total.
+                  </p>
+                )}
               </details>
             </div>
           </div>
@@ -254,9 +289,26 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
               </p>
             )}
 
+            {esDian && resultado.necesitanLote > 0 && (
+              <ValoresLoteDian lote={lote} onChange={setLote} cantidad={resultado.necesitanLote} disabled={importando} />
+            )}
+
+            {esDian && resultado.ignoradas.total > 0 && (
+              <p className="imd-ignoradas">
+                {resultado.ignoradas.total === 1 ? '1 fila no es una factura recibida' : `${resultado.ignoradas.total} filas no son facturas recibidas`}
+                {' ('}
+                {[
+                  resultado.ignoradas.emitidas && `${resultado.ignoradas.emitidas} emitidas por la empresa`,
+                  resultado.ignoradas.eventos && `${resultado.ignoradas.eventos} eventos`,
+                  resultado.ignoradas.otros && `${resultado.ignoradas.otros} otros`,
+                ].filter(Boolean).join(', ')}
+                ): no se importan.
+              </p>
+            )}
+
             {/* Cada tarjeta filtra la tabla a su grupo; un 2.º clic vuelve a mostrar todas. */}
             <ul className="imd-resumen" aria-label="Resumen de la importación (filtra la tabla)">
-              {['nuevo', 'duplicado', 'error'].map((e) => (
+              {(esDian ? ['nuevo', 'duplicado', 'error', 'nota-credito'] : ['nuevo', 'duplicado', 'error']).map((e) => (
                 <li key={e}>
                   <button
                     type="button"
@@ -266,7 +318,12 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
                     onClick={() => setFiltro((f) => (f === e ? null : e))}
                   >
                     <span className="imd-resumen-n">{cuenta(e)}</span>
-                    <span>{{ nuevo: 'se importan', duplicado: 'ya existen (se omiten)', error: 'con errores (se omiten)' }[e]}</span>
+                    <span>{{ nuevo: 'se importan', duplicado: 'ya existen (se omiten)', error: 'con errores (se omiten)', 'nota-credito': 'notas crédito (no se importan)' }[e]}</span>
+                    {e === 'nota-credito' && notasCredito.length > 0 && (
+                      <span className="imd-resumen-total">
+                        Valor <strong>{formatMoneda(totalNotas)}</strong>
+                      </span>
+                    )}
                     {e === 'nuevo' && nNuevos > 0 && (
                       <span className="imd-resumen-total">
                         Total <strong>{formatMoneda(total)}</strong>
@@ -279,7 +336,7 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
 
             {filtro && (
               <p className="imd-filtro-aviso" role="status">
-                Mostrando {filasVisibles.length} de {filas.length} facturas.
+                Mostrando {filasVisibles.length} de {filas.length} {esDian ? 'documentos' : 'facturas'}.
                 <button type="button" className="imd-filtro-ver-todas" onClick={() => setFiltro(null)}>Ver todas</button>
               </p>
             )}
@@ -290,7 +347,7 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
                   <thead>
                     <tr>
                       <th className="imd-toggle-th"><span className="sr-only">Ver ítems</span></th>
-                      <th className="dpp-num imd-fila-th" title="Fila del Excel (hoja Encabezado)">Fila</th>
+                      <th className="dpp-num imd-fila-th" title={`Fila del Excel (hoja ${hojaPrincipal})`}>Fila</th>
                       <th>N° documento</th>
                       <th>Tercero</th>
                       <th>Fecha</th>
@@ -304,11 +361,12 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
                     {filasVisibles.map((d) => {
                       // Solo las que se importan se despliegan: las de errores no tienen ítems
                       // calculados y las que ya existen no entran al catálogo.
-                      const desplegable = d.estado === 'nuevo';
+                      const desplegable = d.estado === 'nuevo' && d.items.length > 0;
                       const abierto = desplegable && abiertos.has(d.clave);
                       const idItems = `imd-items-${d.clave}`;
                       const clases = [
-                        d.estado !== 'nuevo' && 'imd-row-omitida imd-row-con-detalle',
+                        d.estado !== 'nuevo' && d.estado !== 'nota-credito' && 'imd-row-omitida imd-row-con-detalle',
+                        d.estado === 'nota-credito' && 'imd-row-omitida',
                         desplegable && 'imd-row-desplegable',
                         abierto && 'imd-row-abierta',
                       ].filter(Boolean).join(' ') || undefined;
@@ -340,7 +398,7 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
                         <td className="dpp-num imd-fila-td">
                           <div className="dpp-cell-2">
                             <span>{d.fila.n}</span>
-                            {d.fila.hoja !== 'Encabezado' && <span className="dpp-sub">{d.fila.hoja}</span>}
+                            {d.fila.hoja !== hojaPrincipal && <span className="dpp-sub">{d.fila.hoja}</span>}
                           </div>
                         </td>
                         <td>
@@ -360,22 +418,35 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
                         <td className="dpp-num">{d.nItems}</td>
                         <td className="dpp-num dpp-strong">{d.estado === 'error' ? '—' : formatMoneda(d.total)}</td>
                         <td>
-                          {ESTADO_FILA[d.estado] && (
-                            <Badge tone={ESTADO_FILA[d.estado].tone}>{ESTADO_FILA[d.estado].label}</Badge>
-                          )}
+                          <div className="imd-resultado">
+                            {ESTADO_FILA[d.estado] && (
+                              <Badge tone={ESTADO_FILA[d.estado].tone}>{ESTADO_FILA[d.estado].label}</Badge>
+                            )}
+                            {d.estado === 'nuevo' && d.terceroNuevo && <Badge tone="info">Tercero nuevo</Badge>}
+                          </div>
                         </td>
                       </tr>
                       {abierto && (
                         <tr className="imd-row-items" id={idItems}>
                           <td colSpan={9}>
                             <ItemsTable items={d.items} />
-                            <PctsDelTercero items={d.items} pcts={d.pctsDelTercero} />
+                            <PctsDelTercero items={d.items} pcts={d.pctsDelTercero ?? []} />
+                            {d.notas?.length > 0 && (
+                              <ul className="imd-notas">
+                                {d.notas.map((n) => <li key={n}>{n}</li>)}
+                              </ul>
+                            )}
                           </td>
                         </tr>
                       )}
                       {d.estado === 'duplicado' && (
                         <tr className="imd-row-detalle">
                           <td colSpan={9}>Ya está en el catálogo como la factura {d.numeroExistente}: no se importa.</td>
+                        </tr>
+                      )}
+                      {d.estado === 'nuevo' && d.items.length === 0 && (
+                        <tr className="imd-row-detalle">
+                          <td colSpan={9}>Elige los valores del lote para calcular sus ítems.</td>
                         </tr>
                       )}
                       {d.estado === 'error' && (
@@ -403,7 +474,13 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
               "Importar 0 facturas" deshabilitado no dice nada. Con vista previa y 0 importables
               sí se muestra deshabilitado: ahí el 0 es información. */}
           {docs && (
-            <Button icon={LuUpload} onClick={handleImportar} disabled={nNuevos === 0} loading={importando}>
+            <Button
+              icon={LuUpload}
+              onClick={handleImportar}
+              disabled={nNuevos === 0 || faltaLote}
+              title={faltaLote ? 'Elige los valores para las facturas sin valores predeterminados.' : undefined}
+              loading={importando}
+            >
               {importando
                 ? (nNuevos === 1 ? 'Importando 1 factura…' : `Importando ${nNuevos} facturas…`)
                 : (nNuevos === 1 ? 'Importar 1 factura' : `Importar ${nNuevos} facturas`)}

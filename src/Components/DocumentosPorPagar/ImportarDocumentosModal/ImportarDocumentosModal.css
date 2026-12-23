@@ -128,3 +128,9 @@
 .imd-plantilla-link:hover{text-decoration:underline;}
 .imd-plantilla-link:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 .imd-plantilla-link-icon{width:15px;height:15px;}
+
+.imd-ignoradas{margin:0;font-size:var(--fs-sm);color:var(--ink-500);}
+.imd-res-nota-credito.activo{background:var(--gray-bg);border-color:var(--ink-400);}
+.imd-res-nota-credito .imd-resumen-n{color:var(--ink-700);}
+.imd-resultado{display:flex;flex-wrap:wrap;gap:4px;}
+.imd-notas{margin:8px 0 0;padding-left:18px;font-size:var(--fs-sm);color:var(--ink-500);}
