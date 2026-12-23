@@ -1294,7 +1294,9 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
   `DescartarDocumentoModal` ("¿Cerrar sin importar?", "Seguir revisando" / "Sí, cerrar" con X:
   props `seguirLabel`/`descartarLabel`/`descartarIcon`); sin archivo, o si no se pudo leer,
   cierra directo. En el paso 1, **"Descargar plantilla" va primero** (franja `.imd-plantilla`
-  sobre la zona para soltar el archivo): antes estaba al final de la ayuda.
+  sobre la zona para soltar el archivo): antes estaba al final de la ayuda. El botón "Importar N
+  facturas" solo aparece con vista previa (sin archivo o ilegible, el pie es solo Cancelar); con
+  vista previa y 0 importables se muestra deshabilitado, porque ahí el 0 informa.
   - **`leerXlsx.js`**: lector propio sin dependencias (ZIP con
     `DecompressionStream('deflate-raw')` + XML por regex); solo valores, no estilos.
     No agregar una librería de Excel para esto.

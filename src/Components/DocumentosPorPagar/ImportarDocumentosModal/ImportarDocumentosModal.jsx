@@ -387,11 +387,16 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
 
         <div className="modal-footer">
           <Button variant="secondary" onClick={pedirCerrar} disabled={importando}>Cancelar</Button>
-          <Button icon={LuUpload} onClick={handleImportar} disabled={nNuevos === 0} loading={importando}>
-            {importando
-              ? (nNuevos === 1 ? 'Importando 1 factura…' : `Importando ${nNuevos} facturas…`)
-              : (nNuevos === 1 ? 'Importar 1 factura' : `Importar ${nNuevos} facturas`)}
-          </Button>
+          {/* Solo con vista previa: antes de elegir archivo (o si no se pudo leer) un
+              "Importar 0 facturas" deshabilitado no dice nada. Con vista previa y 0 importables
+              sí se muestra deshabilitado: ahí el 0 es información. */}
+          {docs && (
+            <Button icon={LuUpload} onClick={handleImportar} disabled={nNuevos === 0} loading={importando}>
+              {importando
+                ? (nNuevos === 1 ? 'Importando 1 factura…' : `Importando ${nNuevos} facturas…`)
+                : (nNuevos === 1 ? 'Importar 1 factura' : `Importar ${nNuevos} facturas`)}
+            </Button>
+          )}
         </div>
       </div>
 
