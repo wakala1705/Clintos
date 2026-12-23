@@ -1,0 +1,8 @@
+/* .fp-section-title en ../shared/shared.css. .form-field no está en esa hoja: se define aquí. */
+.vld{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:12px 16px;}
+.vld-title{margin:0;font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-900);}
+.vld-hint{margin:4px 0 12px;font-size:var(--fs-sm);color:var(--ink-500);}
+.vld-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
+.vld-grid > :last-child{grid-column:1 / -1;}
+@media (max-width:1024px){.vld-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+.vld .form-field{display:flex;flex-direction:column;gap:4px;}
