@@ -85,9 +85,9 @@ function partesDe(iva, inc, totalDian) {
   const dentro = Math.abs(residuo) <= TOLERANCIA_BASE;
   if ((residuo < 0 && dentro) || (residuo > 0 && dentro && iva > 0 && inc === 0)) {
     baseGravada = redondear(totalDian - iva);
-    return { baseGravada, noGravado: 0, residuo };
+    return { baseGravada, noGravado: 0, residuo, incOmitido: residuo < 0 && inc > 0 };
   }
-  return { baseGravada, noGravado: residuo, residuo };
+  return { baseGravada, noGravado: residuo, residuo, incOmitido: false };
 }
 
 /** Ítems de la factura a partir de sus totales (ver comentario del módulo). */
@@ -124,6 +124,7 @@ export function analizarDian(hojas, existentes, lote = LOTE_VACIO) {
   const porCufe = new Map(existentes.filter((d) => d.cufe).map((d) => [String(d.cufe).trim().toLowerCase(), d.numero]));
   const porClave = new Map(existentes.map((d) => [claveDocumento(d.idTercero, d.noDocumento), d.numero]));
   const cufesDelArchivo = new Map(); // cufe → fila donde apareció primero
+  const clavesDelArchivo = new Map(); // tercero + N° documento → fila donde apareció primero
   const ignoradas = { emitidas: 0, eventos: 0, otros: 0 };
   const lotePuesto = loteCompleto(lote);
   const documentos = [];
@@ -147,7 +148,8 @@ export function analizarDian(hojas, existentes, lote = LOTE_VACIO) {
     const razonSocial = tercero?.razonSocial ?? texto('nombreEmisor');
     const cufe = texto('cufe');
     const fechaDoc = parsearFecha(celda('fechaEmision')) ?? '';
-    const totalDian = parsearNumero(celda('total'));
+    const totalCrudo = parsearNumero(celda('total'));
+    const totalDian = totalCrudo === null ? null : redondear(totalCrudo); // centavos, como el resto del módulo
     const comun = {
       clave: `${hoja.nombre}:${nFila}`,
       idTercero,
@@ -178,13 +180,18 @@ export function analizarDian(hojas, existentes, lote = LOTE_VACIO) {
     const claveCufe = cufe.toLowerCase();
     if (cufe && cufesDelArchivo.has(claveCufe)) err(`el CUFE ya está en la fila ${cufesDelArchivo.get(claveCufe)}.`);
     else if (cufe) cufesDelArchivo.set(claveCufe, nFila);
+    if (idTercero && folio) {
+      const claveDoc = claveDocumento(idTercero, noDocumento);
+      if (clavesDelArchivo.has(claveDoc)) err(`la factura ${noDocumento} de este tercero ya está en la fila ${clavesDelArchivo.get(claveDoc)}.`);
+      else clavesDelArchivo.set(claveDoc, nFila);
+    }
     if (!fechaDoc) err(`Fecha Emisión "${texto('fechaEmision')}" no es una fecha válida.`);
     if (totalDian === null || totalDian <= 0) err(`Total "${texto('total')}" debe ser un número mayor que cero.`);
     const monto = (k, label) => {
       if (!texto(k)) return 0;
       const n = parsearNumero(celda(k));
       if (n === null || n < 0) { err(`${label} "${texto(k)}" no es un valor válido.`); return 0; }
-      return n;
+      return redondear(n);
     };
     const iva = monto('iva', 'IVA');
     const inc = monto('inc', 'INC'); // el INC va dentro del no gravado
@@ -239,7 +246,11 @@ export function analizarDian(hojas, existentes, lote = LOTE_VACIO) {
     if (terceroNuevo) notas.push('Se crea el tercero con el NIT y el nombre de la DIAN, sin datos tributarios: sus retenciones salen en 0.');
     notas.push(`Sede, centro de costo, concepto, cuenta y gasto: ${pred ? 'predeterminados del tercero' : 'valores del lote'}.`);
 
-    if (ivaCalculado !== redondear(iva)) notas.push(`IVA calculado ${formatMoneda(ivaCalculado)}; la DIAN reporta ${formatMoneda(iva)} (diferencia de redondeo).`);
+    const incOmitido = items.length > 0 && partesDe(iva, inc, totalDian).incOmitido;
+    const notaInc = incOmitido ? `El INC (${formatMoneda(inc)}) no quedó como ítem.` : '';
+    if (ivaCalculado !== redondear(iva)) {
+      notas.push(`IVA calculado ${formatMoneda(ivaCalculado)}; la DIAN reporta ${formatMoneda(iva)} (diferencia de redondeo).${notaInc ? ` ${notaInc}` : ''}`);
+    } else if (notaInc) notas.push(notaInc);
 
     documentos.push({
       ...comun,

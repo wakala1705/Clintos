@@ -255,3 +255,23 @@ test('frontera de la tolerancia: −1,00 se acepta y −1,01 es error', () => {
   assert.equal(analizar([fila({ IVA: 100, Total: 625.32 })]).documentos[0].estado, 'nuevo');
   assert.equal(analizar([fila({ IVA: 100, Total: 625.31 })]).documentos[0].estado, 'error');
 });
+
+test('mismo tercero y N° documento repetido en el archivo (otro CUFE): el 2.º es error', () => {
+  const r = analizar([fila({ 'CUFE/CUDE': 'ca' }), fila({ 'CUFE/CUDE': 'cb' })]);
+  assert.deepEqual(r.documentos.map((d) => d.estado), ['nuevo', 'error']);
+  assert.match(r.documentos[1].errores[0], /ya está en la fila 2/);
+});
+
+test('total, IVA e INC se redondean a centavos al leerlos', () => {
+  const r = analizar([fila({ IVA: 190.005, Total: 1190.005 })]);
+  const d = r.documentos[0];
+  assert.equal(d.totalDian, 1190.01);
+  assert.equal(d.estado, 'nuevo');
+  assert.ok(d.notas.some((n) => /la DIAN reporta 190,01/.test(n)), d.notas.join(' | '));
+});
+
+test('INC que no cupo como ítem (residuo negativo dentro de la tolerancia) lo dice la nota', () => {
+  const d = analizar([fila({ IVA: 100, INC: 5, Total: 625.82 })]).documentos[0];
+  assert.equal(d.estado, 'nuevo');
+  assert.ok(d.notas.some((n) => /IVA calculado.*El INC \(.*5.*\) no quedó como ítem\./.test(n)), d.notas.join(' | '));
+});

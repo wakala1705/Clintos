@@ -1324,12 +1324,12 @@ las otras 4 son cascarón.
   resto, con el INC). La DIAN redondea el IVA (a veces por línea): con IVA y sin INC, un residuo de hasta
   1 peso (`TOLERANCIA_BASE`) se toma como redondeo y la factura queda 100 % gravada (base = Total − IVA);
   un residuo negativo mayor es error, y si el IVA recalculado difiere del de la DIAN la fila lleva una
-  nota (neto + IVA puede diferir del total por esos centavos). Una factura al 5 % queda con
+  nota (neto + IVA puede diferir del total por esos centavos; si había INC y no cupo como ítem, la nota lo dice). Una factura al 5 % queda con
   la base gravada mal repartida (aceptado). Retenciones del tercero. Sede, centro de costo, concepto,
   cuenta y gasto: `predeterminadosTercero.js` (mock por NIT) o el lote (`ValoresLoteDian`, obligatorio si
   alguna factura lo necesita). Fecha contable = fecha de emisión; vence = contado (Forma de Pago 1) o +
   plazo del tercero (2). Duplicado por **CUFE** (se guarda como `cufe`, con `origen: 'dian'`, sin
-  mostrarse) o tercero + N° documento (prefijo + folio). Un NIT que no existe **crea un tercero mínimo**
+  mostrarse) o tercero + N° documento (prefijo + folio), también repetido dentro del mismo archivo. Un NIT que no existe **crea un tercero mínimo**
   al confirmar (`tercerosStore.js`, en memoria; `buscarTercero`/`tercerosSelector()` lo ven) con datos
   tributarios por defecto (retenciones en 0). `leerXlsx.js` acepta XML con prefijo (`<x:row>`), como lo
   exporta la DIAN. Spec: `docs/superpowers/specs/2026-12-23-importar-reporte-dian-design.md`.

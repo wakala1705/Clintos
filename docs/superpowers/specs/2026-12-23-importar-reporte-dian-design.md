@@ -103,7 +103,7 @@ Con `itemInicial` → `aplicarTerceroItem` → `construirItem` (retefuente, rete
 salen del tercero, como al agregar un ítem a mano):
 
 - **Gravado** (solo si IVA > 0): `valorNeto = round2(IVA / 0.19)`, `ivaPct = 19`.
-- **No gravado** (solo si > 0,01): `valorNeto = residuo = round2(Total − IVA − base gravada)`, `ivaPct = 0`.
+- **No gravado** (solo si el residuo > 0): `valorNeto = residuo = round2(Total − IVA − base gravada)`, `ivaPct = 0`.
   Incluye el INC (no es descontable y el modelo de ítem no tiene INC).
 - **Tolerancia** (`TOLERANCIA_BASE = 1` peso): la DIAN redondea el IVA (a veces por línea), así que
   IVA ÷ 0,19 puede desviarse del resto por centavos. Con IVA > 0 e INC = 0, un residuo de hasta ±1 se
@@ -175,7 +175,7 @@ salen del tercero, como al agregar un ítem a mano):
 | Archivo | Cambio |
 |---|---|
 | `src/hooks/DocumentosPorPagar/leerXlsx.js` | Prefijo de namespace opcional |
-| `src/hooks/DocumentosPorPagar/importarDian.js` (nuevo) | `esReporteDian`, `analizarDian(hojas, existentes, lote)`. Devuelve el mismo shape de documento que `analizarImportacion` + `terceroNuevo`, `notas`, `origenValores`, `cufe` y el estado `'nota-credito'`; más `resumenIgnoradas` y `necesitanLote` |
+| `src/hooks/DocumentosPorPagar/importarDian.js` (nuevo) | `esReporteDian`, `analizarDian(hojas, existentes, lote)`. Devuelve el mismo shape de documento que `analizarImportacion` + `terceroNuevo`, `notas`, `origenValores`, `cufe` y el estado `'nota-credito'`; más `ignoradas` (conteos por motivo + `total`), `hojaPrincipal`, `tercerosNuevos` y `necesitanLote` |
 | `src/hooks/DocumentosPorPagar/predeterminadosTercero.js` (nuevo) | Mock por NIT |
 | `src/hooks/DocumentosPorPagar/tercerosStore.js` (nuevo) | Terceros de la sesión |
 | `src/hooks/DocumentosPorPagar/nuevoDocumento.js` | `buscarTercero` consulta el store; `tercerosSelector()` (nuevo; lo usan los selectores de Documentos por pagar); `construirDocumento` conserva `cufe`/`origen` si vienen |

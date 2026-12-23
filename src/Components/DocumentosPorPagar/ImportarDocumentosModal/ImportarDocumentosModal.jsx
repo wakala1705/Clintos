@@ -89,13 +89,15 @@ async function leerArchivo(file, aceptaDian) {
 // Dos pasos: elegir el archivo → vista previa con lo que se importa, lo que ya existe y lo que
 // tiene errores, ANTES de tocar el catálogo. Solo entran los documentos sin errores y que no
 // existan: como borradores. `existentes`: documentos actuales del catálogo.
+// En Implementación (`formatos` con 'dian') también acepta el reporte de documentos de la DIAN
+// (hooks/DocumentosPorPagar/importarDian.js): mismo flujo, con los ítems calculados de los totales.
 // .modal-overlay / .modal-card / .modal-footer y .dpp-table* en ../shared/shared.css.
 export default function ImportarDocumentosModal({ existentes, onClose, onImportar, formatos = ['plantilla'] }) {
   const aceptaDian = formatos.includes('dian');
   const [archivo, setArchivo] = useState(null); // { nombre, hojas?, formato?, error? }
   const [lote, setLote] = useState(LOTE_VACIO);
   const [arrastrando, setArrastrando] = useState(false);
-  const [filtro, setFiltro] = useState(null); // null = todas | 'nuevo' | 'duplicado' | 'error'
+  const [filtro, setFiltro] = useState(null); // null = todas | 'nuevo' | 'duplicado' | 'error' | 'nota-credito'
   const [abiertos, setAbiertos] = useState(() => new Set()); // claves de las filas desplegadas
 
   function alternar(clave) {
@@ -142,8 +144,12 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
   const resultado = useMemo(() => {
     if (!archivo) return null;
     if (archivo.error) return { error: archivo.error, documentos: [] };
-    return esDian ? analizarDian(archivo.hojas, existentes, lote) : analizarImportacion(archivo.hojas, existentes);
-  }, [archivo, esDian, existentes, lote]);
+    try {
+      return esDian ? analizarDian(archivo.hojas, existentes, lote) : analizarImportacion(archivo.hojas, existentes);
+    } catch {
+      return { error: aceptaDian ? ERROR_LECTURA.ambos : ERROR_LECTURA.plantilla, documentos: [] };
+    }
+  }, [archivo, esDian, aceptaDian, existentes, lote]);
   const conVistaPrevia = Boolean(resultado && !resultado.error);
 
   const pedirCerrar = useCallback(() => {

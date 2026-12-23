@@ -410,7 +410,7 @@ const ORDEN_REVISION = { error: 0, duplicado: 1, nuevo: 2, 'nota-credito': 3 };
  * errores, luego los que ya existen, los que se importan y al final las notas crédito (reporte
  * DIAN). Estable (dentro de cada grupo se respeta el orden del archivo) y sin mutar la lista
  * recibida.
- * @template {{ estado: 'nuevo' | 'duplicado' | 'error' }} T
+ * @template {{ estado: 'nuevo' | 'duplicado' | 'error' | 'nota-credito' }} T
  * @param {T[]} documentos
  * @returns {T[]}
  */
