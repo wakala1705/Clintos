@@ -15,8 +15,9 @@ import {
 } from '@/hooks/DocumentosPorPagar/importar';
 import { leerXlsx } from '@/hooks/DocumentosPorPagar/leerXlsx';
 
+// Solo las excepciones llevan badge: las filas que se importan son lo normal (las cuenta su
+// tarjeta del resumen) y un badge verde en cada una tapaba a las que hay que revisar.
 const ESTADO_FILA = {
-  nuevo: { tone: 'success', label: 'Se importa' },
   duplicado: { tone: 'warn', label: 'Ya existe' },
   error: { tone: 'danger', label: 'Con errores' },
 };
@@ -209,7 +210,9 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
                         <td className="dpp-num">{d.nItems}</td>
                         <td className="dpp-num dpp-strong">{d.estado === 'error' ? '—' : formatMoneda(d.total)}</td>
                         <td>
-                          <Badge tone={ESTADO_FILA[d.estado].tone}>{ESTADO_FILA[d.estado].label}</Badge>
+                          {ESTADO_FILA[d.estado] && (
+                            <Badge tone={ESTADO_FILA[d.estado].tone}>{ESTADO_FILA[d.estado].label}</Badge>
+                          )}
                         </td>
                       </tr>
                       {d.estado === 'duplicado' && (
