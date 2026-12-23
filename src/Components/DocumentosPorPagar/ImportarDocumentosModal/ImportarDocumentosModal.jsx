@@ -2,11 +2,12 @@
 
 import { Fragment, useEffect, useRef, useState } from 'react';
 import {
-  LuCircleAlert, LuDownload, LuFileSpreadsheet, LuFileUp, LuRefreshCw, LuUpload,
+  LuChevronRight, LuCircleAlert, LuDownload, LuFileSpreadsheet, LuFileUp, LuRefreshCw, LuUpload,
 } from 'react-icons/lu';
 import './ImportarDocumentosModal.css';
 import Badge from '@/Components/Badge/Badge';
 import Button from '@/Components/Button/Button';
+import ItemsTable from '@/Components/DocumentosPorPagar/ItemsTable/ItemsTable';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import {
@@ -30,6 +31,21 @@ function descargarPlantilla() {
   a.click();
 }
 
+// Bajo los ítems desplegados: qué % venían vacíos en el archivo y se tomaron del tercero.
+// Es lo único de los impuestos que la persona no escribió, así que se nombra ítem por ítem.
+function PctsDelTercero({ items, pcts }) {
+  const conPcts = items.map((it, i) => ({ item: it.item, nombres: pcts[i] ?? [] })).filter((x) => x.nombres.length);
+  if (!conPcts.length) return null;
+  return (
+    <p className="imd-pcts-tercero">
+      <strong>Con los % del tercero</strong> (venían vacíos en el archivo):{' '}
+      {conPcts.map((x) => (conPcts.length === 1 && items.length === 1
+        ? x.nombres.join(', ')
+        : `ítem ${x.item}: ${x.nombres.join(', ')}`)).join(' · ')}.
+    </p>
+  );
+}
+
 /** Hojas del .xlsx analizadas contra el catálogo; un archivo que no se puede leer vuelve como error. */
 async function analizarArchivo(file, existentes) {
   try {
@@ -49,6 +65,24 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
   const [archivo, setArchivo] = useState(null); // { nombre, resultado }
   const [arrastrando, setArrastrando] = useState(false);
   const [filtro, setFiltro] = useState(null); // null = todas | 'nuevo' | 'duplicado' | 'error'
+  const [abiertos, setAbiertos] = useState(() => new Set()); // claves de las filas desplegadas
+
+  function alternar(clave) {
+    setAbiertos((prev) => {
+      const sig = new Set(prev);
+      if (sig.has(clave)) sig.delete(clave); else sig.add(clave);
+      return sig;
+    });
+  }
+
+  function onKeyDownFila(e, clave) {
+    // Enter/Espacio sobre el chevron lo activa a él, no a la fila.
+    if (e.target !== e.currentTarget) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      alternar(clave);
+    }
+  }
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -60,6 +94,7 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
   async function leer(file) {
     if (!file) return;
     setFiltro(null);
+    setAbiertos(new Set());
     setArchivo({ nombre: file.name, resultado: await analizarArchivo(file, existentes) });
   }
 
@@ -180,6 +215,7 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
                 <table className="dpp-table imd-table">
                   <thead>
                     <tr>
+                      <th className="imd-toggle-th"><span className="sr-only">Ver ítems</span></th>
                       <th>N° documento</th>
                       <th>Tercero</th>
                       <th>Fecha</th>
@@ -190,9 +226,40 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
                     </tr>
                   </thead>
                   <tbody>
-                    {filasVisibles.map((d) => (
+                    {filasVisibles.map((d) => {
+                      // Solo las que se importan se despliegan: las de errores no tienen ítems
+                      // calculados y las que ya existen no entran al catálogo.
+                      const desplegable = d.estado === 'nuevo';
+                      const abierto = desplegable && abiertos.has(d.clave);
+                      const idItems = `imd-items-${d.clave}`;
+                      const clases = [
+                        d.estado !== 'nuevo' && 'imd-row-omitida imd-row-con-detalle',
+                        desplegable && 'imd-row-desplegable',
+                        abierto && 'imd-row-abierta',
+                      ].filter(Boolean).join(' ') || undefined;
+                      return (
                       <Fragment key={d.clave}>
-                      <tr className={[d.estado !== 'nuevo' && 'imd-row-omitida', d.estado !== 'nuevo' && 'imd-row-con-detalle'].filter(Boolean).join(' ') || undefined}>
+                      <tr
+                        className={clases}
+                        tabIndex={desplegable ? 0 : undefined}
+                        aria-expanded={desplegable ? abierto : undefined}
+                        onClick={desplegable ? () => alternar(d.clave) : undefined}
+                        onKeyDown={desplegable ? (e) => onKeyDownFila(e, d.clave) : undefined}
+                      >
+                        <td className="imd-toggle-td">
+                          {desplegable && (
+                            <button
+                              type="button"
+                              className="dpp-acc-btn imd-toggle"
+                              aria-expanded={abierto}
+                              aria-controls={idItems}
+                              aria-label={`${abierto ? 'Ocultar' : 'Ver'} ítems de la factura ${d.noDocumento}`}
+                              onClick={(e) => { e.stopPropagation(); alternar(d.clave); }}
+                            >
+                              <LuChevronRight className="icon" aria-hidden="true" />
+                            </button>
+                          )}
+                        </td>
                         <td>
                           <div className="dpp-cell-2">
                             <span className="dpp-strong">{d.noDocumento || '—'}</span>
@@ -215,14 +282,22 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
                           )}
                         </td>
                       </tr>
+                      {abierto && (
+                        <tr className="imd-row-items" id={idItems}>
+                          <td colSpan={8}>
+                            <ItemsTable items={d.items} />
+                            <PctsDelTercero items={d.items} pcts={d.pctsDelTercero} />
+                          </td>
+                        </tr>
+                      )}
                       {d.estado === 'duplicado' && (
                         <tr className="imd-row-detalle">
-                          <td colSpan={7}>Ya está en el catálogo como la factura {d.numeroExistente}: no se importa.</td>
+                          <td colSpan={8}>Ya está en el catálogo como la factura {d.numeroExistente}: no se importa.</td>
                         </tr>
                       )}
                       {d.estado === 'error' && (
                         <tr className="imd-row-detalle">
-                          <td colSpan={7}>
+                          <td colSpan={8}>
                             <ul className="imd-errores">
                               {d.errores.map((err) => <li key={err}>{err}</li>)}
                             </ul>
@@ -230,7 +305,8 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
                         </tr>
                       )}
                       </Fragment>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

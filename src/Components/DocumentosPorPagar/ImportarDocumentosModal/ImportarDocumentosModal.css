@@ -72,3 +72,29 @@
 /* Valor total de lo que se importa, a la derecha de su tarjeta. */
 .imd-resumen-total{margin-left:auto;white-space:nowrap;}
 .imd-resumen-total strong{font-weight:var(--fw-bold);color:var(--ink-900);font-variant-numeric:tabular-nums;}
+
+/* ---------- Filas desplegables: ítems de las facturas que se importan ---------- */
+/* Mismo lenguaje que las filas de ItemsTable (tinte --primary-50 + línea azul a la izquierda). */
+.imd-table .imd-toggle-th,
+.imd-table .imd-toggle-td{width:1%;padding-right:0;}
+.imd-toggle .icon{transition:transform .15s;}
+.imd-toggle[aria-expanded="true"] .icon{transform:rotate(90deg);color:var(--primary);}
+.imd-table tbody tr.imd-row-desplegable{cursor:pointer;}
+.imd-table tbody tr.imd-row-desplegable:hover{background:var(--bg);}
+.imd-table tbody tr.imd-row-desplegable:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
+.imd-table tbody tr.imd-row-abierta,
+.imd-table tbody tr.imd-row-abierta:hover{background:var(--primary-50);}
+.imd-table tbody tr.imd-row-abierta td{border-bottom-color:transparent;}
+.imd-table tbody tr.imd-row-abierta td:first-child{box-shadow:inset 3px 0 0 var(--primary);}
+/* Contenido: alineado con el N° documento (después del chevron), en una tarjeta sobre el tinte. */
+.imd-table tbody tr.imd-row-items > td{
+  background:var(--primary-50);white-space:normal;
+  box-shadow:inset 3px 0 0 var(--primary);padding:0 16px 16px 52px;
+}
+.imd-row-items .dpp-table-wrap{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);}
+.imd-pcts-tercero{margin:8px 0 0;font-size:var(--fs-sm);color:var(--ink-500);line-height:1.5;}
+.imd-pcts-tercero strong{font-weight:var(--fw-semibold);color:var(--ink-700);}
+/* La tabla de ítems va dentro de la tabla con scroll: su encabezado no es sticky (si lo fuera,
+   se quedaría pegado arriba tapando el de la tabla principal). */
+.imd-row-items .dpp-table thead th{position:static;}
+.imd-row-items .dpp-table-wrap{overflow:visible;}

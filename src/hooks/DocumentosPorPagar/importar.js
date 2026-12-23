@@ -250,10 +250,10 @@ function leerEncabezado(f) {
 // ---------- Detalle ----------
 
 const PCTS = [
-  ['ivaPct', '% IVA', TIPOS_IVA, 'tipoIva'],
-  ['retefuentePct', '% Retefuente', TIPOS_RETEFUENTE, 'tipoRtfn'],
-  ['reteicaPct', '% Reteica', CAT_RETEICA, 'tipoReteica'],
-  ['reteivaPct', '% Reteiva', CAT_RETEIVA, 'tipoReteiva'],
+  ['ivaPct', '% IVA', TIPOS_IVA, 'tipoIva', 'IVA'],
+  ['retefuentePct', '% Retefuente', TIPOS_RETEFUENTE, 'tipoRtfn', 'Retefuente'],
+  ['reteicaPct', '% Reteica', CAT_RETEICA, 'tipoReteica', 'Reteica'],
+  ['reteivaPct', '% Reteiva', CAT_RETEIVA, 'tipoReteiva', 'Reteiva'],
 ];
 
 /** Formulario de Agregar ítem a partir de una fila de Detalle. `doc`: formulario de su documento. */
@@ -286,10 +286,12 @@ function leerItem(f, doc) {
   if (descuento === null || descuento < 0) err(`Descuento "${f.texto('descuento')}" no es un valor válido.`);
   else if (neto && descuento > neto) err('el Descuento no puede superar el Valor neto.');
 
-  // Porcentajes: vacíos = los del tercero (ya vienen en el formulario inicial).
+  // Porcentajes: vacíos = los del tercero (ya vienen en el formulario inicial). `delTercero`
+  // los nombra, para que la vista previa avise qué % no venían en el archivo.
   const tipos = {};
-  for (const [key, label, catalogo, campo] of PCTS) {
-    if (!f.texto(key)) continue;
+  const delTercero = [];
+  for (const [key, label, catalogo, campo, nombre] of PCTS) {
+    if (!f.texto(key)) { delTercero.push(nombre); continue; }
     const n = parsearNumero(f.celda(key));
     const codigo = n === null ? null : codigoDePct(catalogo, n);
     if (codigo === null) err(`${label} "${f.texto(key)}" no válido (${listaPct(catalogo)}).`);
@@ -310,7 +312,7 @@ function leerItem(f, doc) {
     descuento: descuento ? String(descuento) : '',
     ...tipos,
   };
-  return { form, errores };
+  return { form, errores, delTercero };
 }
 
 // ---------- Análisis ----------
@@ -321,7 +323,8 @@ function leerItem(f, doc) {
  * @param {Array<{ numero: string, idTercero: string, noDocumento: string }>} existentes
  * @returns {{ error: string | null, documentos: Array<{
  *   clave: string, idTercero: string, razonSocial: string, tipoDoc: string, noDocumento: string,
- *   fecha: string, vence: string, form: object | null, nItems: number, items: object[], total: number,
+ *   fecha: string, vence: string, form: object | null, nItems: number, items: object[],
+ *   pctsDelTercero: string[][], total: number,
  *   estado: 'nuevo' | 'duplicado' | 'error', errores: string[], numeroExistente: string | null }> }}
  */
 export function analizarImportacion(hojas, existentes) {
@@ -341,7 +344,7 @@ export function analizarImportacion(hojas, existentes) {
     if (previo) {
       previo.errores.push(`${HOJA_ENCABEZADO}, fila ${f.nFila}: la factura ${form.noDocumento} de este tercero ya está en la fila ${previo.nFila}.`);
     } else {
-      porClave.set(clave, { clave, nFila: f.nFila, form, errores, items: [] });
+      porClave.set(clave, { clave, nFila: f.nFila, form, errores, items: [], delTercero: [] });
     }
   }
 
@@ -353,15 +356,16 @@ export function analizarImportacion(hojas, existentes) {
     if (!doc?.form) {
       // Ítem sin documento: se muestra como un documento con error para que se vea en la vista previa.
       if (!doc) {
-        doc = { clave, form: null, idTercero, noDocumento, errores: [], items: [] };
+        doc = { clave, form: null, idTercero, noDocumento, errores: [], items: [], delTercero: [] };
         porClave.set(clave, doc);
       }
       doc.errores.push(`${HOJA_DETALLE}, fila ${f.nFila}: no hay una factura con Id tercero ${idTercero || '—'} y N° documento ${noDocumento || '—'} en la hoja ${HOJA_ENCABEZADO}.`);
       continue;
     }
-    const { form, errores } = leerItem(f, doc.form);
+    const { form, errores, delTercero } = leerItem(f, doc.form);
     doc.errores.push(...errores);
     doc.items.push(form);
+    doc.delTercero.push(delTercero);
   }
 
   const existentesPorClave = new Map(existentes.map((d) => [claveDoc(d.idTercero, d.noDocumento), d.numero]));
@@ -384,6 +388,7 @@ export function analizarImportacion(hojas, existentes) {
       form: d.form,
       nItems: d.items.length,
       items,
+      pctsDelTercero: conErrores ? [] : d.delTercero,
       total: calcularTotales(items).total,
       estado,
       errores: d.errores,

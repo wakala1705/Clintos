@@ -245,3 +245,23 @@ test('totalAImportar: suma solo los que se importan, redondeado a centavos', () 
   assert.equal(totalAImportar(docs), 0.3);
   assert.equal(totalAImportar([]), 0);
 });
+
+test('pctsDelTercero: por ítem, los % que vinieron vacíos en el archivo y se tomaron del tercero', () => {
+  const { documentos } = analizar([encabezado()], [
+    detalle(),
+    detalle({ ivaPct: '', reteicaPct: 0.966 }),
+  ]);
+  const [d] = documentos;
+  assert.equal(d.estado, 'nuevo');
+  assert.deepEqual(d.pctsDelTercero, [
+    ['Reteica', 'Reteiva'],
+    ['IVA', 'Reteiva'],
+  ]);
+  assert.equal(d.pctsDelTercero.length, d.items.length);
+});
+
+test('pctsDelTercero: un documento con errores no lista ítems', () => {
+  const { documentos } = analizar([encabezado()], [detalle({ codGasto: '999', ivaPct: '' })]);
+  assert.equal(documentos[0].estado, 'error');
+  assert.deepEqual(documentos[0].pctsDelTercero, []);
+});

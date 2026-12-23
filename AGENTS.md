@@ -1274,7 +1274,11 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
   "Ver todas" vuelve a todas; sin filas, deshabilitadas; elegir otro archivo lo limpia). Filtrar
   solo cambia lo que se ve: el botón sigue importando todas las "nuevo". Solo las excepciones
   llevan badge en la columna Resultado ("Ya existe", "Con errores"): se quitó "Se importa" de
-  cada fila normal, tapaba a las que hay que revisar. No reintroducirlo.
+  cada fila normal, tapaba a las que hay que revisar. No reintroducirlo. Las facturas que se
+  importan se **despliegan** (clic, chevron o Enter/Espacio; varias a la vez) con sus ítems
+  calculados (la tabla ancha de `ItemsTable`, con encabezado no sticky para no tapar el de la
+  tabla principal) y una nota de qué % venían vacíos y se tomaron del tercero
+  (`pctsDelTercero`, con tests): es lo único de los impuestos que la persona no escribió.
   - **`leerXlsx.js`**: lector propio sin dependencias (ZIP con
     `DecompressionStream('deflate-raw')` + XML por regex); solo valores, no estilos.
     No agregar una librería de Excel para esto.
