@@ -376,7 +376,8 @@ feature seguir inventando los suyos.
     `LuLoaderCircle` + clase de giro propia por feature, o de un modal de carga para
     esperas cortas. Primer uso: los formularios de encabezado de Documentos por
     pagar, Comprobantes de egreso y Anticipos (crear es asíncrono vía
-    `@/hooks/SimularLatencia/simularLatencia`, que reemplazará el fetch real).
+    `@/hooks/SimularLatencia/simularLatencia`, que reemplazará el fetch real) y
+    "Importar N facturas" de Documentos por pagar.
 
   - **Por qué CSS Modules y no una clase global `.btn` como el resto del
     proyecto** (excepción deliberada a "Component organization" de
@@ -1283,6 +1284,17 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
   por fila: Hoja, Fila, Id tercero, N° documento, Tercero y Error (`erroresACsv`, con tests;
   mismo formato que exportar.js, ordenado por hoja y fila). Es CSV y no .xlsx porque no hay
   librería para escribir Excel (no agregarla para esto). Los que ya existen no van: no se corrigen.
+  La columna **Fila** (junto al chevron) es la fila del Excel de cada factura (`fila: { hoja, n }`,
+  con tests): la de Encabezado; un ítem sin factura sale de su 1.ª fila de Detalle y lo nombra.
+  Importar es asíncrono (`importarDocumentos` en `documentosService.js`, vía `simularLatencia`;
+  con backend, un POST con el lote): el botón pasa a "Importando N facturas…" (`loading`) y
+  mientras tanto no se cierra (X, Cancelar, Escape, clic fuera) ni se cambia de archivo. Si
+  falla, aviso arriba de las tarjetas y el modal queda igual para reintentar. Con una vista
+  previa cargada, cerrar (X, Cancelar, Escape, clic fuera) pide confirmar con
+  `DescartarDocumentoModal` ("¿Cerrar sin importar?", "Seguir revisando" / "Sí, cerrar" con X:
+  props `seguirLabel`/`descartarLabel`/`descartarIcon`); sin archivo, o si no se pudo leer,
+  cierra directo. En el paso 1, **"Descargar plantilla" va primero** (franja `.imd-plantilla`
+  sobre la zona para soltar el archivo): antes estaba al final de la ayuda.
   - **`leerXlsx.js`**: lector propio sin dependencias (ZIP con
     `DecompressionStream('deflate-raw')` + XML por regex); solo valores, no estilos.
     No agregar una librería de Excel para esto.

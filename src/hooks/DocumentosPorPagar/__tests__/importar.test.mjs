@@ -298,3 +298,15 @@ test('nombreArchivoErrores: errores-<archivo>.csv', () => {
   assert.equal(nombreArchivoErrores('facturas diciembre.xlsx'), 'errores-facturas diciembre.csv');
   assert.equal(nombreArchivoErrores('sin-extension'), 'errores-sin-extension.csv');
 });
+
+test('fila: cada documento dice de qué hoja y fila del Excel sale', () => {
+  const { documentos } = analizar(
+    [encabezado(), encabezado({ noDocumento: 'FE-90002' })],
+    [detalle(), detalle({ noDocumento: 'FE-90002' }), detalle({ noDocumento: 'NO-EXISTE' }), detalle({ noDocumento: 'NO-EXISTE' })],
+  );
+  const fila = (no) => documentos.find((d) => d.noDocumento === no).fila;
+  assert.deepEqual(fila('FE-90001'), { hoja: 'Encabezado', n: 2 });
+  assert.deepEqual(fila('FE-90002'), { hoja: 'Encabezado', n: 3 });
+  // Ítems sin factura: la primera fila de Detalle donde aparece.
+  assert.deepEqual(fila('NO-EXISTE'), { hoja: 'Detalle', n: 4 });
+});

@@ -324,7 +324,7 @@ function leerItem(f, doc) {
  * @returns {{ error: string | null, documentos: Array<{
  *   clave: string, idTercero: string, razonSocial: string, tipoDoc: string, noDocumento: string,
  *   fecha: string, vence: string, form: object | null, nItems: number, items: object[],
- *   pctsDelTercero: string[][], total: number,
+ *   pctsDelTercero: string[][], fila: { hoja: string, n: number }, total: number,
  *   estado: 'nuevo' | 'duplicado' | 'error', errores: string[], numeroExistente: string | null }> }}
  */
 export function analizarImportacion(hojas, existentes) {
@@ -356,7 +356,10 @@ export function analizarImportacion(hojas, existentes) {
     if (!doc?.form) {
       // Ítem sin documento: se muestra como un documento con error para que se vea en la vista previa.
       if (!doc) {
-        doc = { clave, form: null, idTercero, noDocumento, errores: [], items: [], delTercero: [] };
+        doc = {
+          clave, form: null, idTercero, noDocumento, errores: [], items: [], delTercero: [],
+          hoja: HOJA_DETALLE, nFila: f.nFila,
+        };
         porClave.set(clave, doc);
       }
       doc.errores.push(`${HOJA_DETALLE}, fila ${f.nFila}: no hay una factura con Id tercero ${idTercero || '—'} y N° documento ${noDocumento || '—'} en la hoja ${HOJA_ENCABEZADO}.`);
@@ -389,6 +392,8 @@ export function analizarImportacion(hojas, existentes) {
       nItems: d.items.length,
       items,
       pctsDelTercero: conErrores ? [] : d.delTercero,
+      // Fila del Excel de donde sale: la de Encabezado; un ítem sin factura, su 1.ª fila de Detalle.
+      fila: { hoja: d.hoja ?? HOJA_ENCABEZADO, n: d.nFila },
       total: calcularTotales(items).total,
       estado,
       errores: d.errores,

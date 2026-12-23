@@ -1,19 +1,23 @@
 'use client';
 
-import { Fragment, useEffect, useRef, useState } from 'react';
 import {
-  LuChevronRight, LuCircleAlert, LuDownload, LuFileSpreadsheet, LuFileUp, LuRefreshCw, LuUpload,
+  Fragment, useCallback, useEffect, useRef, useState,
+} from 'react';
+import {
+  LuChevronRight, LuCircleAlert, LuDownload, LuFileSpreadsheet, LuFileUp, LuRefreshCw, LuUpload, LuX,
 } from 'react-icons/lu';
 import './ImportarDocumentosModal.css';
 import Badge from '@/Components/Badge/Badge';
 import Button from '@/Components/Button/Button';
+import DescartarDocumentoModal from '@/Components/DocumentosPorPagar/DescartarDocumentoModal/DescartarDocumentoModal';
 import ItemsTable from '@/Components/DocumentosPorPagar/ItemsTable/ItemsTable';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import {
-  NOMBRE_PLANTILLA, RUTA_PLANTILLA, analizarImportacion, construirImportados, ordenarParaRevision,
+  NOMBRE_PLANTILLA, RUTA_PLANTILLA, analizarImportacion, ordenarParaRevision,
   erroresACsv, nombreArchivoErrores, totalAImportar,
 } from '@/hooks/DocumentosPorPagar/importar';
+import { importarDocumentos } from '@/hooks/DocumentosPorPagar/documentosService';
 import { leerXlsx } from '@/hooks/DocumentosPorPagar/leerXlsx';
 
 // Solo las excepciones llevan badge: las filas que se importan son lo normal (las cuenta su
@@ -95,11 +99,29 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
   }
   const inputRef = useRef(null);
 
+  // Mientras importa no se cierra (X, Cancelar, Escape, clic fuera) ni se cambia de archivo:
+  // la "llamada al servidor" está en curso. Si falla, el modal queda igual para reintentar.
+  const [importando, setImportando] = useState(false);
+  const [errorImportar, setErrorImportar] = useState(null);
+  // Con una vista previa cargada, cerrar pide confirmar (DescartarDocumentoModal): se pierde el
+  // análisis y habría que volver a elegir el archivo. Sin archivo (o ilegible) cierra directo.
+  const [saliendo, setSaliendo] = useState(false);
+  const conVistaPrevia = Boolean(archivo?.resultado && !archivo.resultado.error);
+
+  const pedirCerrar = useCallback(() => {
+    if (importando) return;
+    if (conVistaPrevia) setSaliendo(true);
+    else onClose();
+  }, [importando, conVistaPrevia, onClose]);
+
   useEffect(() => {
-    function handleKeyDown(e) { if (e.key === 'Escape') onClose(); }
+    function handleKeyDown(e) {
+      // Con la confirmación abierta, Escape es suyo (= seguir revisando).
+      if (e.key === 'Escape' && !saliendo) pedirCerrar();
+    }
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  }, [pedirCerrar, saliendo]);
 
   async function leer(file) {
     if (!file) return;
@@ -109,6 +131,7 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
   }
 
   function elegirOtro() {
+    setErrorImportar(null);
     setArchivo(null);
     if (inputRef.current) inputRef.current.value = '';
   }
@@ -122,12 +145,21 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
   const total = docs ? totalAImportar(docs) : 0;
   const filasVisibles = filtro ? filas.filter((d) => d.estado === filtro) : filas;
 
-  function handleImportar() {
-    onImportar(construirImportados(docs, existentes));
+  async function handleImportar() {
+    if (importando) return;
+    setImportando(true);
+    setErrorImportar(null);
+    try {
+      // Si sale bien, el padre cierra este modal y avisa con un toast.
+      onImportar(await importarDocumentos(docs, existentes));
+    } catch {
+      setErrorImportar('No se pudieron importar las facturas. Revisa tu conexión e intenta de nuevo.');
+      setImportando(false);
+    }
   }
 
   return (
-    <div className="modal-overlay" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="modal-overlay" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) pedirCerrar(); }}>
       <div className={`modal-card imd-modal${docs ? ' imd-modal-preview' : ''}`} role="dialog" aria-modal="true" aria-labelledby="imd-title">
         <ModalHeader
           icon={LuUpload}
@@ -135,7 +167,7 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
           title="Importar facturas"
           titleId="imd-title"
           subtitle="Crea borradores desde la plantilla de Excel: encabezado y detalle."
-          onClose={onClose}
+          onClose={pedirCerrar}
         />
 
         <input
@@ -150,6 +182,17 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
 
         {!docs ? (
           <div className="imd-body">
+            {/* La plantilla va primero: quien importa por primera vez la necesita antes que nada. */}
+            <div className="imd-plantilla">
+              <LuFileSpreadsheet className="imd-plantilla-icon" aria-hidden="true" />
+              <p className="imd-plantilla-text">
+                <strong>Usa la plantilla de Excel.</strong> Llénala con tus facturas y súbela aquí.
+              </p>
+              <Button variant="outline" size="sm" icon={LuDownload} onClick={descargarPlantilla}>
+                Descargar plantilla
+              </Button>
+            </div>
+
             <div
               className={`imd-drop${arrastrando ? ' activo' : ''}`}
               onDragOver={(e) => { e.preventDefault(); setArrastrando(true); }}
@@ -177,9 +220,6 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
                 retenciones, se usan los del tercero.
               </p>
               <p>No se importan las facturas que ya existen en el catálogo ni las que tengan errores; antes de confirmar verás cuáles son.</p>
-              <Button variant="outline" size="sm" icon={LuDownload} onClick={descargarPlantilla}>
-                Descargar plantilla
-              </Button>
             </div>
           </div>
         ) : (
@@ -192,8 +232,15 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
                   Descargar errores
                 </Button>
               )}
-              <Button variant="secondary" size="sm" icon={LuRefreshCw} onClick={elegirOtro}>Elegir otro archivo</Button>
+              <Button variant="secondary" size="sm" icon={LuRefreshCw} onClick={elegirOtro} disabled={importando}>Elegir otro archivo</Button>
             </div>
+
+            {errorImportar && (
+              <p className="imd-error" role="alert">
+                <LuCircleAlert className="icon" aria-hidden="true" />
+                <span>{errorImportar}</span>
+              </p>
+            )}
 
             {/* Cada tarjeta filtra la tabla a su grupo; un 2.º clic vuelve a mostrar todas. */}
             <ul className="imd-resumen" aria-label="Resumen de la importación (filtra la tabla)">
@@ -231,6 +278,7 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
                   <thead>
                     <tr>
                       <th className="imd-toggle-th"><span className="sr-only">Ver ítems</span></th>
+                      <th className="dpp-num imd-fila-th" title="Fila del Excel (hoja Encabezado)">Fila</th>
                       <th>N° documento</th>
                       <th>Tercero</th>
                       <th>Fecha</th>
@@ -275,6 +323,14 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
                             </button>
                           )}
                         </td>
+                        {/* Fila del Excel: casi siempre de Encabezado (lo dice el encabezado de la
+                            columna); solo un ítem sin factura sale de Detalle, y lo nombra. */}
+                        <td className="dpp-num imd-fila-td">
+                          <div className="dpp-cell-2">
+                            <span>{d.fila.n}</span>
+                            {d.fila.hoja !== 'Encabezado' && <span className="dpp-sub">{d.fila.hoja}</span>}
+                          </div>
+                        </td>
                         <td>
                           <div className="dpp-cell-2">
                             <span className="dpp-strong">{d.noDocumento || '—'}</span>
@@ -299,7 +355,7 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
                       </tr>
                       {abierto && (
                         <tr className="imd-row-items" id={idItems}>
-                          <td colSpan={8}>
+                          <td colSpan={9}>
                             <ItemsTable items={d.items} />
                             <PctsDelTercero items={d.items} pcts={d.pctsDelTercero} />
                           </td>
@@ -307,12 +363,12 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
                       )}
                       {d.estado === 'duplicado' && (
                         <tr className="imd-row-detalle">
-                          <td colSpan={8}>Ya está en el catálogo como la factura {d.numeroExistente}: no se importa.</td>
+                          <td colSpan={9}>Ya está en el catálogo como la factura {d.numeroExistente}: no se importa.</td>
                         </tr>
                       )}
                       {d.estado === 'error' && (
                         <tr className="imd-row-detalle">
-                          <td colSpan={8}>
+                          <td colSpan={9}>
                             <ul className="imd-errores">
                               {d.errores.map((err) => <li key={err}>{err}</li>)}
                             </ul>
@@ -330,12 +386,26 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
         )}
 
         <div className="modal-footer">
-          <Button variant="secondary" onClick={onClose}>Cancelar</Button>
-          <Button icon={LuUpload} onClick={handleImportar} disabled={nNuevos === 0}>
-            {nNuevos === 1 ? 'Importar 1 factura' : `Importar ${nNuevos} facturas`}
+          <Button variant="secondary" onClick={pedirCerrar} disabled={importando}>Cancelar</Button>
+          <Button icon={LuUpload} onClick={handleImportar} disabled={nNuevos === 0} loading={importando}>
+            {importando
+              ? (nNuevos === 1 ? 'Importando 1 factura…' : `Importando ${nNuevos} facturas…`)
+              : (nNuevos === 1 ? 'Importar 1 factura' : `Importar ${nNuevos} facturas`)}
           </Button>
         </div>
       </div>
+
+      {saliendo && (
+        <DescartarDocumentoModal
+          titulo="¿Cerrar sin importar?"
+          descripcion="No se importará ninguna factura de este archivo. Para hacerlo después, tendrás que volver a elegirlo."
+          seguirLabel="Seguir revisando"
+          descartarLabel="Sí, cerrar"
+          descartarIcon={LuX}
+          onSeguir={() => setSaliendo(false)}
+          onDescartar={onClose}
+        />
+      )}
     </div>
   );
 }
