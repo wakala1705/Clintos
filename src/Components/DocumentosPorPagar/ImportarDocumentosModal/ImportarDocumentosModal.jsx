@@ -150,8 +150,9 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
     setImportando(true);
     setErrorImportar(null);
     try {
+      const { documentos: nuevos, tercerosCreados } = await importarDocumentos(docs, existentes);
       // Si sale bien, el padre cierra este modal y avisa con un toast.
-      onImportar(await importarDocumentos(docs, existentes));
+      onImportar(nuevos, { tercerosCreados });
     } catch {
       setErrorImportar('No se pudieron importar las facturas. Revisa tu conexión e intenta de nuevo.');
       setImportando(false);

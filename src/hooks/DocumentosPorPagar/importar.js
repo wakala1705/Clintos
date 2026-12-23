@@ -68,12 +68,12 @@ export const COLUMNAS_DETALLE = [
   { key: 'reteivaPct', label: '% Reteiva', req: false },
 ];
 
-const normalizar = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+export const normalizar = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 // ---------- Valores ----------
 
 /** Celda → texto: números tal cual (ids, códigos), booleanos como Sí/No. */
-const aTexto = (v) => {
+export const aTexto = (v) => {
   if (typeof v === 'boolean') return v ? 'Sí' : 'No';
   return String(v ?? '').trim();
 };
@@ -403,12 +403,13 @@ export function analizarImportacion(hojas, existentes) {
   return { error: null, documentos };
 }
 
-const ORDEN_REVISION = { error: 0, duplicado: 1, nuevo: 2 };
+const ORDEN_REVISION = { error: 0, duplicado: 1, nuevo: 2, 'nota-credito': 3 };
 
 /**
  * Documentos de la vista previa en el orden en que hay que revisarlos: primero los que tienen
- * errores, luego los que ya existen y al final los que se importan. Estable (dentro de cada
- * grupo se respeta el orden del archivo) y sin mutar la lista recibida.
+ * errores, luego los que ya existen, los que se importan y al final las notas crédito (reporte
+ * DIAN). Estable (dentro de cada grupo se respeta el orden del archivo) y sin mutar la lista
+ * recibida.
  * @template {{ estado: 'nuevo' | 'duplicado' | 'error' }} T
  * @param {T[]} documentos
  * @returns {T[]}
@@ -474,6 +475,12 @@ export function construirImportados(documentos, existentes) {
   return documentos.filter((d) => d.estado === 'nuevo').map((d) => {
     const numero = String(siguiente).padStart(10, '0');
     siguiente += 1;
-    return { ...construirDocumento(d.form, numero), items: d.items.map((it) => ({ ...it })) };
+    return {
+      ...construirDocumento(d.form, numero),
+      // Del reporte DIAN: el CUFE identifica la factura electrónica (duplicados) y el origen
+      // dice de dónde salió. La plantilla propia no los trae.
+      ...(d.cufe ? { cufe: d.cufe, origen: 'dian' } : {}),
+      items: d.items.map((it) => ({ ...it })),
+    };
   });
 }

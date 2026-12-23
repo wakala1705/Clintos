@@ -310,3 +310,22 @@ test('fila: cada documento dice de qué hoja y fila del Excel sale', () => {
   // Ítems sin factura: la primera fila de Detalle donde aparece.
   assert.deepEqual(fila('NO-EXISTE'), { hoja: 'Detalle', n: 4 });
 });
+
+test('ordenarParaRevision deja las notas crédito al final', () => {
+  const docs = [
+    { clave: 'a', estado: 'nota-credito' }, { clave: 'b', estado: 'nuevo' },
+    { clave: 'c', estado: 'error' }, { clave: 'd', estado: 'duplicado' },
+  ];
+  assert.deepEqual(ordenarParaRevision(docs).map((d) => d.clave), ['c', 'd', 'b', 'a']);
+});
+
+test('construirImportados conserva el CUFE y marca el origen DIAN', () => {
+  const { documentos } = analizar([encabezado()], [detalle()]);
+  const conCufe = { ...documentos[0], cufe: 'abc123' };
+  const [sinMarca] = construirImportados(documentos, DOCUMENTOS);
+  const [conMarca] = construirImportados([conCufe], DOCUMENTOS);
+  assert.equal(sinMarca.cufe, undefined);
+  assert.equal(sinMarca.origen, undefined);
+  assert.equal(conMarca.cufe, 'abc123');
+  assert.equal(conMarca.origen, 'dian');
+});
