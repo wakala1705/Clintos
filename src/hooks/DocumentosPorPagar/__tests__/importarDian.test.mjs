@@ -205,3 +205,30 @@ test('los "nuevo" se construyen como borradores con CUFE', () => {
   assert.equal(b.items.length, 1);
   assert.equal(b.razonSocial, 'PROVEEDOR UNO S.A.S.');
 });
+
+test('redondeo del IVA de la DIAN: factura 100 % gravada con IVA a centavos', () => {
+  // 519000 − 82865.55 = 436134.45 de base; 436134.45 × 19 % = 82865.5455 → 82865.55 (cuadra).
+  const [d] = analizar([fila({ IVA: 82865.55, Total: 519000 })]).documentos;
+  assert.equal(d.estado, 'nuevo');
+  assert.deepEqual(d.items.map((i) => [i.valorNeto, i.ivaPct]), [[436134.45, 19]]);
+  const t = calcularTotales(d.items);
+  assert.equal(t.iva, 82865.55);
+  assert.equal(Math.round((t.neto + t.iva) * 100) / 100, 519000);
+  assert.ok(!d.notas.some((n) => /diferencia de redondeo/.test(n)));
+});
+
+test('residuo entre −1 y 0: base = Total − IVA y se avisa la diferencia de redondeo', () => {
+  // IVA 100 → 100 ÷ 0,19 = 526,32; residuo = 625,82 − 100 − 526,32 = −0,50 (dentro de la tolerancia).
+  // Base topada = 625,82 − 100 = 525,82 → IVA calculado 525,82 × 19 % = 99,91 ≠ 100.
+  const [d] = analizar([fila({ IVA: 100, Total: 625.82 })]).documentos;
+  assert.equal(d.estado, 'nuevo');
+  assert.equal(d.items.length, 1);
+  assert.equal(d.items[0].valorNeto, 525.82);
+  assert.equal(calcularTotales(d.items).iva, 99.91);
+  assert.ok(d.notas.some((n) => /diferencia de redondeo/.test(n)));
+});
+
+test('residuo por debajo de −1 sigue siendo error', () => {
+  const [d] = analizar([fila({ IVA: 100, Total: 624 })]).documentos; // residuo −2,32
+  assert.equal(d.estado, 'error');
+});
