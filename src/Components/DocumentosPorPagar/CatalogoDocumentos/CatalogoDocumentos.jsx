@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LuPlus, LuUpload } from 'react-icons/lu';
+import { LuFileText, LuPlus, LuUpload } from 'react-icons/lu';
 import './CatalogoDocumentos.css';
 import Button from '@/Components/Button/Button';
 import SplitPane from '@/Components/SplitPane/SplitPane';
@@ -46,7 +46,8 @@ import { COLUMNAS_DEFAULT, COLUMNAS_OPCIONALES, toggleColumna } from '@/hooks/Do
 // abre un modal) y "dividida" (lista arriba y detalle del seleccionado abajo, con
 // divisor arrastrable, 50/50 por defecto). En ambos la página no scrollea: cada
 // panel maneja su propio scroll. Solo lectura; el modal Nuevo/Editar llega después.
-export default function CatalogoDocumentos({ seccion }) {
+// `vacio`: arranca sin las facturas de ejemplo (ruta Implementación, misma tabla en estado vacío).
+export default function CatalogoDocumentos({ seccion, vacio = false }) {
   const [filtros, setFiltros] = useState(FILTROS_INICIALES);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -105,7 +106,7 @@ export default function CatalogoDocumentos({ seccion }) {
   // "Hoy" se fija una vez al montar (para "Del día" y los vencimientos).
   const [hoy] = useState(hoyISO);
   // Facturas de ejemplo con fechas relativas a ese mismo "hoy" (siempre hay vencidas y por vencer).
-  const ejemplo = useMemo(() => crearDocumentos(hoy), [hoy]);
+  const ejemplo = useMemo(() => (vacio ? [] : crearDocumentos(hoy)), [hoy, vacio]);
 
   const todos = useMemo(
     () => [...creados, ...ejemplo]
@@ -396,6 +397,17 @@ export default function CatalogoDocumentos({ seccion }) {
         onImprimirSeleccion={() => setImprimiendo(resumen.imprimibles)}
         onEnviarCorreoSeleccion={() => setEnviarCorreo(resumen.imprimibles)}
         onQuitarSeleccion={() => setMarcados(new Set())}
+        estadoVacio={todos.length === 0 ? (
+          <div className="dpp-empty" role="status">
+            <LuFileText className="icon" aria-hidden="true" />
+            <p className="dpp-empty-titulo">Aún no hay facturas por pagar</p>
+            <p>Crea la primera factura o impórtalas desde la plantilla de Excel.</p>
+            <div className="dpp-empty-acciones">
+              <Button variant="secondary" icon={LuUpload} onClick={() => setImportarAbierto(true)}>Importar</Button>
+              <Button icon={LuPlus} onClick={() => setNuevoAbierto(true)}>Nueva factura</Button>
+            </div>
+          </div>
+        ) : null}
       />
 
       <TablePagination

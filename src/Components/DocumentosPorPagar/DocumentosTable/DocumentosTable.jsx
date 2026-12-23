@@ -153,7 +153,7 @@ function ThOrden({ campo, label, orden, onOrdenar, className }) {
 export default function DocumentosTable({
   documentos, seleccionadoId, hoy, onSeleccionar, onVerDetalle, onAccion, columnas = COLUMNAS_DEFAULT,
   marcados, onMarcar, onMarcarTodos, resumen, fueraDeVista = 0, onContabilizarSeleccion, onImprimirSeleccion, onEnviarCorreoSeleccion, onQuitarSeleccion,
-  orden = null, onOrdenar,
+  orden = null, onOrdenar, estadoVacio = null,
 }) {
   const tablaRef = useRef(null);
   const barra = resumen.cantidad > 0 && (
@@ -167,6 +167,9 @@ export default function DocumentosTable({
       onQuitar={onQuitarSeleccion}
     />
   );
+
+  // Catálogo sin ninguna factura (no solo filtrada): el estado vacío lo pone quien monta la tabla.
+  if (documentos.length === 0 && estadoVacio) return estadoVacio;
 
   if (documentos.length === 0) {
     return (

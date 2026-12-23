@@ -1,6 +1,6 @@
 /* .modal-overlay / .modal-card / .modal-footer, .dpp-table*, .dpp-cell-2 / .dpp-sub en ../shared/shared.css. */
 .modal-card.imd-modal{width:620px;}
-.modal-card.imd-modal.imd-modal-preview{width:min(1180px,calc(100vw - 48px));height:min(680px,calc(100vh - 48px));}
+.modal-card.imd-modal.imd-modal-preview{width:min(1280px,calc(100vw - 48px));height:min(860px,calc(100vh - 48px));}
 
 .imd-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:16px;padding:16px 24px;overflow-y:auto;}
 .imd-body-preview{overflow:hidden;gap:12px;}
@@ -12,8 +12,10 @@
   transition:border-color .15s, background .15s;
 }
 .imd-drop.activo{border-color:var(--primary);background:var(--primary-50);}
-.imd-drop-icon{width:28px;height:28px;color:var(--ink-500);}
-.imd-drop-text{margin:0;font-size:var(--fs-base);color:var(--ink-700);}
+.imd-drop-icon-wrap{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--primary-50);}
+.imd-drop-icon{width:24px;height:24px;color:var(--primary);}
+.imd-drop-text{display:flex;flex-direction:column;gap:2px;margin:0;font-size:var(--fs-base);color:var(--ink-500);}
+.imd-drop-text strong{font-size:var(--fs-lg);font-weight:var(--fw-semibold);color:var(--ink-900);}
 .imd-drop-hint{font-size:var(--fs-sm);color:var(--ink-500);}
 
 .imd-error{
@@ -26,6 +28,18 @@
 .imd-ayuda{display:flex;flex-direction:column;align-items:flex-start;gap:8px;font-size:var(--fs-sm);color:var(--ink-500);line-height:1.5;}
 .imd-ayuda p{margin:0;}
 .imd-ayuda strong{font-weight:var(--fw-semibold);color:var(--ink-700);}
+.imd-ayuda-detalle{width:100%;}
+.imd-ayuda-detalle summary{
+  display:inline-flex;align-items:center;gap:4px;cursor:pointer;list-style:none;
+  font-weight:var(--fw-medium);color:var(--ink-700);border-radius:4px;
+}
+.imd-ayuda-detalle summary::-webkit-details-marker{display:none;}
+.imd-ayuda-detalle summary:hover{color:var(--ink-900);}
+.imd-ayuda-detalle summary:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.imd-ayuda-chev{width:14px;height:14px;transition:transform .15s;}
+.imd-ayuda-detalle[open] .imd-ayuda-chev{transform:rotate(90deg);}
+.imd-ayuda-detalle p{margin:6px 0 0 18px;}
+@media (prefers-reduced-motion:reduce){.imd-ayuda-chev{transition:none;}}
 
 /* ---------- Paso 2: vista previa ---------- */
 .imd-archivo{display:flex;align-items:center;gap:8px;font-size:var(--fs-base);color:var(--ink-900);}
@@ -104,11 +118,13 @@
 .imd-table .imd-fila-td{width:1%;padding-left:8px;}
 .imd-table .imd-fila-td{color:var(--ink-500);font-variant-numeric:tabular-nums;}
 
-/* Paso 1: la plantilla, primero (antes de la zona para soltar el archivo). */
-.imd-plantilla{
-  display:flex;align-items:center;gap:12px;padding:12px 14px;
-  border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);
+/* Paso 1: la plantilla se lee primero pero como enlace, sin caja: la acción principal es subir el archivo. */
+.imd-plantilla{display:flex;align-items:center;gap:6px;margin:0;font-size:var(--fs-base);color:var(--ink-500);}
+.imd-plantilla-icon{width:18px;height:18px;flex-shrink:0;color:var(--ink-500);}
+.imd-plantilla-link{
+  display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:none;cursor:pointer;
+  font:inherit;font-weight:var(--fw-medium);color:var(--primary-dark);border-radius:4px;
 }
-.imd-plantilla-icon{width:20px;height:20px;flex-shrink:0;color:var(--primary);}
-.imd-plantilla-text{flex:1;min-width:0;margin:0;font-size:var(--fs-sm);color:var(--ink-500);line-height:1.45;}
-.imd-plantilla-text strong{font-weight:var(--fw-semibold);color:var(--ink-900);}
+.imd-plantilla-link:hover{text-decoration:underline;}
+.imd-plantilla-link:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.imd-plantilla-link-icon{width:15px;height:15px;}

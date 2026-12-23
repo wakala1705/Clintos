@@ -17,3 +17,7 @@
 .dpp-toast.show{opacity:1;transform:translate(-50%,0);}
 .dpp-toast-dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0;}
 html[data-theme="dark"] .dpp-toast{background:var(--surface-modal);border:1px solid var(--border);}
+
+/* Estado vacío del catálogo sin facturas (ruta Implementación). .dpp-empty viene de ../shared/shared.css. */
+.dpp-empty .dpp-empty-titulo{font-size:var(--fs-lg);font-weight:var(--fw-semibold);color:var(--ink-900);}
+.dpp-empty-acciones{display:flex;gap:8px;margin-top:12px;}

@@ -10,6 +10,9 @@ import { getSeccion } from '@/hooks/DocumentosPorPagar/secciones';
 
 // Rutas /contabilidad/documentos-por-pagar/<slug> — por ahora solo el cascarón
 // (sidebar + topbar + encabezado) de cada sección; ver hooks/DocumentosPorPagar/secciones.js.
+// Secciones que muestran la tabla de facturas (Implementación arranca vacía).
+const CON_CATALOGO = ['catalogo', 'implementacion'];
+
 export default function DocumentosPorPagar({ slug }) {
   const seccion = getSeccion(slug);
 
@@ -25,9 +28,9 @@ export default function DocumentosPorPagar({ slug }) {
       <div className="main">
         <Topbar section={['Contabilidad', 'Documentos por pagar']} page={seccion.title} pickers={false} user={{ name: 'Camilo Grondona', role: 'Administrador', initials: 'CG' }} />
 
-        <div className={`content dpp-content${slug === 'catalogo' ? ' dpp-content-fit' : ''}`}>
-          {slug === 'catalogo' ? (
-            <CatalogoDocumentos seccion={seccion} />
+        <div className={`content dpp-content${CON_CATALOGO.includes(slug) ? ' dpp-content-fit' : ''}`}>
+          {CON_CATALOGO.includes(slug) ? (
+            <CatalogoDocumentos seccion={seccion} vacio={slug === 'implementacion'} />
           ) : (
             <>
               <div className="dpp-page-head">

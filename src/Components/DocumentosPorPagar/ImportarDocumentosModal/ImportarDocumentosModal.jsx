@@ -182,16 +182,16 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
 
         {!docs ? (
           <div className="imd-body">
-            {/* La plantilla va primero: quien importa por primera vez la necesita antes que nada. */}
-            <div className="imd-plantilla">
+            {/* La plantilla se lee primero (se necesita antes), pero como enlace: la acción
+                principal es subir el archivo, que se repite cada vez; la plantilla se baja una. */}
+            <p className="imd-plantilla">
               <LuFileSpreadsheet className="imd-plantilla-icon" aria-hidden="true" />
-              <p className="imd-plantilla-text">
-                <strong>Usa la plantilla de Excel.</strong> Llénala con tus facturas y súbela aquí.
-              </p>
-              <Button variant="outline" size="sm" icon={LuDownload} onClick={descargarPlantilla}>
-                Descargar plantilla
-              </Button>
-            </div>
+              <span>¿Primera vez?</span>
+              <button type="button" className="imd-plantilla-link" onClick={descargarPlantilla}>
+                Descarga la plantilla de Excel
+                <LuDownload className="imd-plantilla-link-icon" aria-hidden="true" />
+              </button>
+            </p>
 
             <div
               className={`imd-drop${arrastrando ? ' activo' : ''}`}
@@ -199,9 +199,14 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
               onDragLeave={() => setArrastrando(false)}
               onDrop={(e) => { e.preventDefault(); setArrastrando(false); leer(e.dataTransfer.files?.[0]); }}
             >
-              <LuFileUp className="imd-drop-icon" aria-hidden="true" />
-              <p className="imd-drop-text">Arrastra el archivo aquí o selecciónalo desde tu equipo.</p>
-              <Button variant="secondary" size="sm" onClick={() => inputRef.current?.click()}>Seleccionar archivo</Button>
+              <span className="imd-drop-icon-wrap" aria-hidden="true">
+                <LuFileUp className="imd-drop-icon" />
+              </span>
+              <p className="imd-drop-text">
+                <strong>Arrastra tu archivo aquí</strong>
+                <span>o selecciónalo desde tu equipo</span>
+              </p>
+              <Button icon={LuUpload} onClick={() => inputRef.current?.click()}>Seleccionar archivo</Button>
               <span className="imd-drop-hint">Formato permitido: Excel (.xlsx)</span>
             </div>
 
@@ -213,13 +218,19 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
             )}
 
             <div className="imd-ayuda">
-              <p>
-                La plantilla tiene dos hojas: <strong>Encabezado</strong>, una fila por factura, y <strong>Detalle</strong>,
-                una fila por ítem. Cada ítem se une a su factura por <strong>Id tercero</strong> y <strong>N° documento</strong>.
-                Las facturas se crean como borrador con sus impuestos calculados; si dejas vacíos los porcentajes de IVA y
-                retenciones, se usan los del tercero.
-              </p>
-              <p>No se importan las facturas que ya existen en el catálogo ni las que tengan errores; antes de confirmar verás cuáles son.</p>
+              <p>Entran como borrador. Antes de importar verás cuáles ya existen o tienen errores.</p>
+              {/* El detalle solo lo necesita quien llena la plantilla: plegado. */}
+              <details className="imd-ayuda-detalle">
+                <summary>
+                  <LuChevronRight className="imd-ayuda-chev" aria-hidden="true" />
+                  ¿Cómo se llena la plantilla?
+                </summary>
+                <p>
+                  Tiene dos hojas: <strong>Encabezado</strong>, una fila por factura, y <strong>Detalle</strong>, una fila
+                  por ítem. Cada ítem se une a su factura por <strong>Id tercero</strong> y <strong>N° documento</strong>.
+                  Los impuestos se calculan solos; si dejas vacíos los porcentajes de IVA y retenciones, se usan los del tercero.
+                </p>
+              </details>
             </div>
           </div>
         ) : (

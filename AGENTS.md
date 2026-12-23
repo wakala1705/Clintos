@@ -1116,7 +1116,13 @@ Grupo "Contabilidad" (bajo Contable, en Sidebar y Home) con el subgrupo
 La lista de secciones vive en `@/hooks/DocumentosPorPagar/secciones.js` (una
 sola fuente para Sidebar, Home y rutas). Todas las rutas montan
 `@/Components/DocumentosPorPagar/DocumentosPorPagar` con `slug`; solo
-**Catálogo** (`catalogo`) tiene contenido, las otras 4 son cascarón.
+**Catálogo** (`catalogo`) e **Implementación** (`implementacion`) tienen contenido,
+las otras 4 son cascarón.
+
+- **Implementación**: el mismo `CatalogoDocumentos` con `vacio` (sin las facturas de
+  ejemplo). Con el catálogo sin ninguna factura, `DocumentosTable` muestra el
+  `estadoVacio` que le pasa la página ("Aún no hay facturas por pagar" + Importar /
+  Nueva factura) en vez de "No hay facturas que coincidan con los filtros".
 
 - **Catálogo**: maestro-detalle. Lista de facturas (`DocumentosTable`) con
   una sola fila de filtros (búsqueda, chips de estado, popover "Filtros"); al
@@ -1293,8 +1299,12 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
   previa cargada, cerrar (X, Cancelar, Escape, clic fuera) pide confirmar con
   `DescartarDocumentoModal` ("¿Cerrar sin importar?", "Seguir revisando" / "Sí, cerrar" con X:
   props `seguirLabel`/`descartarLabel`/`descartarIcon`); sin archivo, o si no se pudo leer,
-  cierra directo. En el paso 1, **"Descargar plantilla" va primero** (franja `.imd-plantilla`
-  sobre la zona para soltar el archivo): antes estaba al final de la ayuda. El botón "Importar N
+  cierra directo. En el paso 1, **la plantilla va primero pero como enlace** ("¿Primera vez?
+  Descarga la plantilla de Excel", `.imd-plantilla`, sin caja ni botón) y **"Seleccionar archivo"
+  es el único primary**, dentro de la zona para soltar: con la plantilla como botón outline (el
+  único azul de la ventana) parecía la acción principal, y se baja una vez mientras que importar
+  se repite. No volver a darle botón. La ayuda es una línea; cómo se llena la plantilla va
+  plegado (`<details>` "¿Cómo se llena la plantilla?"). El botón "Importar N
   facturas" solo aparece con vista previa (sin archivo o ilegible, el pie es solo Cancelar); con
   vista previa y 0 importables se muestra deshabilitado, porque ahí el 0 informa.
   - **`leerXlsx.js`**: lector propio sin dependencias (ZIP con
