@@ -8,8 +8,10 @@
 // totales: los ítems se calculan (gravado al 19 % = IVA ÷ 0,19; no gravado = el resto, con el
 // INC) y lo que falta (sede, centro de costo, concepto, cuenta, gasto) sale de los
 // predeterminados del tercero o, si no tiene, del lote elegido en el modal.
-// La base gravada redondeada × 19 % vuelve siempre al IVA exacto (error < medio centavo), así
-// que el IVA y el total antes de retenciones cuadran con la DIAN.
+// La DIAN redondea el IVA (a veces por línea), así que IVA ÷ 0,19 puede desviarse del resto por
+// centavos. Con IVA y sin INC, un residuo de hasta TOLERANCIA_BASE (+ o −) se toma como redondeo: la
+// factura es 100 % gravada con base = Total − IVA, y si el IVA recalculado difiere del de la DIAN se
+// deja una nota. Un residuo negativo mayor es error; con INC, el residuo positivo es no gravado.
 
 import { calcularTotales, redondear } from './calculos.js';
 import { formatMoneda, sumarDias } from './formato.js';
@@ -70,23 +72,30 @@ const hojaDian = (hojas) => hojas.find((h) => {
 /** ¿Es el reporte de documentos de la DIAN? (por las columnas de su 1.ª fila) */
 export const esReporteDian = (hojas) => hojaDian(hojas) !== null;
 
-/** Reparte el total de la DIAN en base gravada al 19 % y resto no gravado (con el INC). */
-function partesDe(iva, totalDian) {
+/**
+ * Reparte el total de la DIAN en base gravada al 19 % y resto no gravado. Como la DIAN redondea el
+ * IVA, IVA ÷ 0,19 puede quedar a centavos del resto en cualquier sentido: con IVA y sin INC, un
+ * residuo de hasta TOLERANCIA_BASE (+ o −) es redondeo y la factura es 100 % gravada (base = Total −
+ * IVA). Con INC, un residuo positivo es no gravado de verdad; uno negativo dentro de la tolerancia
+ * también topa la base.
+ */
+function partesDe(iva, inc, totalDian) {
   let baseGravada = iva > 0 ? redondear(iva / (TARIFA_GRAVADA / 100)) : 0;
   const residuo = redondear(totalDian - iva - baseGravada);
-  if (residuo < 0 && residuo >= -TOLERANCIA_BASE) {
-    baseGravada = redondear(totalDian - iva); // 100 % gravado: el redondeo del IVA no crea un resto negativo
+  const dentro = Math.abs(residuo) <= TOLERANCIA_BASE;
+  if ((residuo < 0 && dentro) || (residuo > 0 && dentro && iva > 0 && inc === 0)) {
+    baseGravada = redondear(totalDian - iva);
     return { baseGravada, noGravado: 0, residuo };
   }
   return { baseGravada, noGravado: residuo, residuo };
 }
 
 /** Ítems de la factura a partir de sus totales (ver comentario del módulo). */
-function itemsDe({ idTercero, noDocumento, iva, totalDian, valores }) {
-  const { baseGravada, noGravado } = partesDe(iva, totalDian);
+function itemsDe({ idTercero, noDocumento, iva, inc, totalDian, valores }) {
+  const { baseGravada, noGravado } = partesDe(iva, inc, totalDian);
   const partes = [];
   if (baseGravada > 0) partes.push({ neto: baseGravada, tipoIva: '02', etiqueta: `gravado ${TARIFA_GRAVADA} %` });
-  if (noGravado > 0.01) partes.push({ neto: noGravado, tipoIva: '00', etiqueta: 'no gravado' });
+  if (noGravado > 0) partes.push({ neto: noGravado, tipoIva: '00', etiqueta: 'no gravado' });
   return partes.map((p, i) => {
     // itemInicial trae del tercero los tipos de retefuente/reteica/reteiva; el IVA lo fija la parte.
     const form = {
@@ -178,12 +187,12 @@ export function analizarDian(hojas, existentes, lote = LOTE_VACIO) {
       return n;
     };
     const iva = monto('iva', 'IVA');
-    monto('inc', 'INC'); // el INC va dentro del no gravado: solo se valida
+    const inc = monto('inc', 'INC'); // el INC va dentro del no gravado
     if (!ESTADOS_ACEPTADOS.includes(normalizar(texto('estado')))) err(`Estado "${texto('estado')}" no aceptado (Aprobado, Aprobado con notificación).`);
     if (texto('divisa') && normalizar(texto('divisa')) !== 'cop') err(`Divisa "${texto('divisa')}" no soportada: solo COP.`);
     const formaPago = texto('formaPago');
     if (formaPago !== '1' && formaPago !== '2') err(`Forma de Pago "${formaPago}" no válida (1 = contado, 2 = crédito).`);
-    if (totalDian !== null && totalDian > 0 && partesDe(iva, totalDian).residuo < -TOLERANCIA_BASE) {
+    if (totalDian !== null && totalDian > 0 && partesDe(iva, inc, totalDian).residuo < -TOLERANCIA_BASE) {
       err(`el IVA no corresponde a una tarifa del ${TARIFA_GRAVADA} % o menor.`);
     }
 
@@ -216,7 +225,7 @@ export function analizarDian(hojas, existentes, lote = LOTE_VACIO) {
         vence,
         venceManual: true,
       };
-      if (pred || lotePuesto) items = itemsDe({ idTercero, noDocumento, iva, totalDian, valores });
+      if (pred || lotePuesto) items = itemsDe({ idTercero, noDocumento, iva, inc, totalDian, valores });
       if (items.length) ivaCalculado = calcularTotales(items).iva;
     }
 
@@ -230,7 +239,7 @@ export function analizarDian(hojas, existentes, lote = LOTE_VACIO) {
     if (terceroNuevo) notas.push('Se crea el tercero con el NIT y el nombre de la DIAN, sin datos tributarios: sus retenciones salen en 0.');
     notas.push(`Sede, centro de costo, concepto, cuenta y gasto: ${pred ? 'predeterminados del tercero' : 'valores del lote'}.`);
 
-    if (ivaCalculado !== iva) notas.push(`IVA calculado ${formatMoneda(ivaCalculado)}; la DIAN reporta ${formatMoneda(iva)} (diferencia de redondeo).`);
+    if (ivaCalculado !== redondear(iva)) notas.push(`IVA calculado ${formatMoneda(ivaCalculado)}; la DIAN reporta ${formatMoneda(iva)} (diferencia de redondeo).`);
 
     documentos.push({
       ...comun,

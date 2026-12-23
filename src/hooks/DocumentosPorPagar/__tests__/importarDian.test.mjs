@@ -232,3 +232,26 @@ test('residuo por debajo de −1 sigue siendo error', () => {
   const [d] = analizar([fila({ IVA: 100, Total: 624 })]).documentos; // residuo −2,32
   assert.equal(d.estado, 'error');
 });
+
+test('residuo positivo pequeño sin INC es redondeo: un solo ítem gravado', () => {
+  // IVA 100 → base 526,32; Total 626,35 → residuo +0,03. Base = 626,35 − 100 = 526,35 (neto + IVA = Total).
+  const [d] = analizar([fila({ IVA: 100, Total: 626.35 })]).documentos;
+  assert.equal(d.estado, 'nuevo');
+  assert.deepEqual(d.items.map((i) => [i.valorNeto, i.ivaPct]), [[526.35, 19]]);
+  assert.equal(Math.round((d.items[0].valorNeto + 100) * 100) / 100, 626.35);
+  // residuo de exactamente +0,01 tampoco se descarta en silencio
+  const [u] = analizar([fila({ IVA: 100, Total: 626.33 })]).documentos;
+  assert.deepEqual(u.items.map((i) => i.valorNeto), [526.33]);
+});
+
+test('residuo positivo con INC es no gravado de verdad', () => {
+  // IVA 100 → base 526,32; INC 0,03; Total 626,35 → residuo +0,03 queda como ítem no gravado.
+  const [d] = analizar([fila({ IVA: 100, INC: 0.03, Total: 626.35 })]).documentos;
+  assert.deepEqual(d.items.map((i) => [i.valorNeto, i.ivaPct]), [[526.32, 19], [0.03, 0]]);
+});
+
+test('frontera de la tolerancia: −1,00 se acepta y −1,01 es error', () => {
+  // IVA 100 → base 526,32. Total 625,32 → residuo −1,00; Total 625,31 → −1,01.
+  assert.equal(analizar([fila({ IVA: 100, Total: 625.32 })]).documentos[0].estado, 'nuevo');
+  assert.equal(analizar([fila({ IVA: 100, Total: 625.31 })]).documentos[0].estado, 'error');
+});
