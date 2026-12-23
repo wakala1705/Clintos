@@ -103,13 +103,17 @@ Con `itemInicial` → `aplicarTerceroItem` → `construirItem` (retefuente, rete
 salen del tercero, como al agregar un ítem a mano):
 
 - **Gravado** (solo si IVA > 0): `valorNeto = round2(IVA / 0.19)`, `ivaPct = 19`.
-- **No gravado** (solo si > 0,01): `valorNeto = round2(Total − IVA − base gravada)`, `ivaPct = 0`.
+- **No gravado** (solo si > 0,01): `valorNeto = residuo = round2(Total − IVA − base gravada)`, `ivaPct = 0`.
   Incluye el INC (no es descontable y el modelo de ítem no tiene INC).
-- Si el no gravado da < −0,01 → error "El IVA no corresponde a una tarifa del 19 % o menor".
+- **Tolerancia** (`TOLERANCIA_BASE = 1` peso): la DIAN redondea el IVA (a veces por línea), así que
+  IVA ÷ 0,19 puede desviarse del resto por centavos. Con IVA > 0 e INC = 0, un residuo de hasta ±1 se
+  toma como redondeo: la factura es 100 % gravada, base = Total − IVA y no gravado 0.
+- Si el residuo es < −1 → error "el IVA no corresponde a una tarifa del 19 % o menor".
 - Ambos: `codGasto` y `cCosto` de los predeterminados o del lote; `detalle` =
   `Según factura DIAN <noDocumento> (gravado 19 %)` / `(no gravado)`.
-- **Cuadre**: si el IVA calculado por `calcularTotales` difiere del IVA de la DIAN, nota
-  "Diferencia de redondeo con la DIAN: $X" (no bloquea).
+- **Cuadre**: si el IVA recalculado desde los ítems difiere de `round2(IVA DIAN)`, la fila lleva la
+  nota "IVA calculado X; la DIAN reporta Y (diferencia de redondeo)." (no bloquea). En ese caso
+  neto + IVA puede diferir del total de la DIAN por esos mismos centavos.
 - Limitación aceptada: una factura al 5 % queda como base 19 % + no gravado; IVA y total son
   correctos, la base gravada no.
 - El "Total a pagar" resultante = Total DIAN − retenciones del tercero.
@@ -133,7 +137,7 @@ salen del tercero, como al agregar un ítem a mano):
 - **`tercerosStore.js`**: terceros creados en la sesión, en memoria, inmutable (mismo patrón
   que `anticiposStore`). `registrarTerceros([{ id, razonSocial }])` los agrega con
   `DATOS_TRIBUTARIOS_DEFECTO` y `plazoDias: PLAZO_DEFECTO`; ignora ids ya existentes.
-- `buscarTercero` y `TERCEROS_SELECTOR` consultan el catálogo y luego el store, así el
+- `buscarTercero` y `tercerosSelector()` consultan el catálogo y luego el store, así el
   borrador importado se abre y edita después.
 - En la vista previa el tercero no se crea: la factura lleva `terceroNuevo: true`. Se registra
   al **confirmar**, antes de las facturas.
@@ -159,7 +163,7 @@ salen del tercero, como al agregar un ítem a mano):
 - Columna Fila: fila de la hoja del reporte (`fila: { hoja: <nombre de la hoja>, n }`).
 - Fila desplegada: ítems calculados (`ItemsTable`), origen de los valores ("Predeterminados del
   tercero" / "Valores del lote"), nota de tercero nuevo ("Se crea con NIT y nombre de la DIAN,
-  sin datos tributarios: sus retenciones salen en 0") y nota de redondeo si la hay.
+  sin datos tributarios: sus retenciones salen en 0") y la nota de diferencia de redondeo del IVA si la hay.
 - "Descargar errores": `erroresACsv` sin cambios.
 - Confirmar: `importarDocumentos` (asíncrono, `simularLatencia`) registra terceros nuevos y
   luego las facturas como borrador. Toast: "Se importaron N facturas como borrador" + " y se
@@ -171,12 +175,12 @@ salen del tercero, como al agregar un ítem a mano):
 | Archivo | Cambio |
 |---|---|
 | `src/hooks/DocumentosPorPagar/leerXlsx.js` | Prefijo de namespace opcional |
-| `src/hooks/DocumentosPorPagar/importarDian.js` (nuevo) | `esReporteDian`, `analizarDian(hojas, existentes, { lote, hoy })`, `construirImportadosDian`. Devuelve el mismo shape de documento que `analizarImportacion` + `terceroNuevo`, `notas`, `origenValores`, `cufe` y el estado `'nota-credito'`; más `resumenIgnoradas` y `necesitanLote` |
+| `src/hooks/DocumentosPorPagar/importarDian.js` (nuevo) | `esReporteDian`, `analizarDian(hojas, existentes, lote)`. Devuelve el mismo shape de documento que `analizarImportacion` + `terceroNuevo`, `notas`, `origenValores`, `cufe` y el estado `'nota-credito'`; más `resumenIgnoradas` y `necesitanLote` |
 | `src/hooks/DocumentosPorPagar/predeterminadosTercero.js` (nuevo) | Mock por NIT |
 | `src/hooks/DocumentosPorPagar/tercerosStore.js` (nuevo) | Terceros de la sesión |
-| `src/hooks/DocumentosPorPagar/nuevoDocumento.js` | `buscarTercero`/`TERCEROS_SELECTOR` consultan el store; `construirDocumento` conserva `cufe`/`origen` si vienen |
-| `src/hooks/DocumentosPorPagar/importar.js` | `ordenarParaRevision` conoce `nota-credito`; `totalAImportar` la excluye |
-| `src/hooks/DocumentosPorPagar/documentosService.js` | `importarDocumentos` acepta terceros a registrar |
+| `src/hooks/DocumentosPorPagar/nuevoDocumento.js` | `buscarTercero` consulta el store; `tercerosSelector()` (nuevo; lo usan los selectores de Documentos por pagar); `construirDocumento` conserva `cufe`/`origen` si vienen |
+| `src/hooks/DocumentosPorPagar/importar.js` | `ordenarParaRevision` conoce `nota-credito`; `totalAImportar` la excluye; `construirImportados` (existente) conserva `cufe`/`origen` |
+| `src/hooks/DocumentosPorPagar/documentosService.js` | `importarDocumentos` acepta terceros a registrar y devuelve `{ documentos, tercerosCreados }` |
 | `src/Components/DocumentosPorPagar/ImportarDocumentosModal/` | Prop `formatos` (`['plantilla']` por defecto); detección; 4.ª tarjeta; badges; lote; resumen |
 | `src/Components/DocumentosPorPagar/ValoresLoteDian/` (nuevo) | Los 5 `FormSelect` del lote |
 | `src/Components/DocumentosPorPagar/CatalogoDocumentos/CatalogoDocumentos.jsx` | `formatos={['plantilla','dian']}` cuando `vacio`; toast con terceros creados |
@@ -190,7 +194,7 @@ salen del tercero, como al agregar un ítem a mano):
   estado desconocido y divisa no COP → error.
 - Encabezado: N° documento con/sin prefijo; vence contado, crédito con plazo del tercero y con
   `PLAZO_DEFECTO`; forma de pago inválida → error; nombre recortado.
-- Ítems: solo gravado, solo no gravado, mixto, con INC, redondeo, no gravado negativo → error.
+- Ítems: solo gravado, solo no gravado, mixto, con INC, redondeo del IVA (tolerancia y nota), no gravado negativo → error.
 - Duplicados: por CUFE, por NIT + N° documento, CUFE repetido en el archivo.
 - Valores: predeterminados del tercero vs lote; lote incompleto → `necesitanLote` y sin ítems.
 - `tercerosStore` + `buscarTercero` con un tercero creado; registrar uno ya existente no lo duplica.

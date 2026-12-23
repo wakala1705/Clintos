@@ -1315,6 +1315,24 @@ las otras 4 son cascarón.
     `COLUMNAS_ENCABEZADO`/`COLUMNAS_DETALLE` (`npm i --no-save exceljs` y correrlo).
     Si cambian las columnas, regenerarla: `leerXlsx.test.mjs` falla si no coinciden.
     La Sede del ítem no está en la plantilla: se importa con la sede de la factura.
+- **Importar reporte DIAN** (solo en **Implementación**; `importarDian.js`, con tests): el modal Importar
+  de esa ruta (`formatos={['plantilla','dian']}`) reconoce el reporte de documentos que se descarga del
+  portal de la DIAN por sus columnas (`esReporteDian`) y lo traduce al mismo shape de documento que la
+  plantilla. Solo entran las **facturas electrónicas recibidas**; las notas crédito se muestran (4.ª
+  tarjeta) y nunca se importan (el reporte no dice a qué factura afectan); lo emitido y los eventos solo
+  se cuentan. Ítems calculados de los totales: **gravado 19 %** (base = IVA ÷ 0,19) + **no gravado** (el
+  resto, con el INC). La DIAN redondea el IVA (a veces por línea): con IVA y sin INC, un residuo de hasta
+  1 peso (`TOLERANCIA_BASE`) se toma como redondeo y la factura queda 100 % gravada (base = Total − IVA);
+  un residuo negativo mayor es error, y si el IVA recalculado difiere del de la DIAN la fila lleva una
+  nota (neto + IVA puede diferir del total por esos centavos). Una factura al 5 % queda con
+  la base gravada mal repartida (aceptado). Retenciones del tercero. Sede, centro de costo, concepto,
+  cuenta y gasto: `predeterminadosTercero.js` (mock por NIT) o el lote (`ValoresLoteDian`, obligatorio si
+  alguna factura lo necesita). Fecha contable = fecha de emisión; vence = contado (Forma de Pago 1) o +
+  plazo del tercero (2). Duplicado por **CUFE** (se guarda como `cufe`, con `origen: 'dian'`, sin
+  mostrarse) o tercero + N° documento (prefijo + folio). Un NIT que no existe **crea un tercero mínimo**
+  al confirmar (`tercerosStore.js`, en memoria; `buscarTercero`/`tercerosSelector()` lo ven) con datos
+  tributarios por defecto (retenciones en 0). `leerXlsx.js` acepta XML con prefijo (`<x:row>`), como lo
+  exporta la DIAN. Spec: `docs/superpowers/specs/2026-12-23-importar-reporte-dian-design.md`.
 - **Topbar**: `pickers={false}` — Sede/Área funcional son del módulo asistencial.
 - **Datos**: `mockCatalogo.js` (en memoria). "Hoy" se fija una vez al montar
   (`hoyISO`) para "Solo del día" y vencidos; `filtros.js` no usa `Date`. Las facturas de ejemplo
