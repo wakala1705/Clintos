@@ -10,7 +10,8 @@ import Button from '@/Components/Button/Button';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import {
-  NOMBRE_PLANTILLA, RUTA_PLANTILLA, analizarImportacion, construirImportados,
+  NOMBRE_PLANTILLA, RUTA_PLANTILLA, analizarImportacion, construirImportados, ordenarParaRevision,
+  totalAImportar,
 } from '@/hooks/DocumentosPorPagar/importar';
 import { leerXlsx } from '@/hooks/DocumentosPorPagar/leerXlsx';
 
@@ -68,6 +69,9 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
   const docs = resultado && !resultado.error ? resultado.documentos : null;
   const cuenta = (estado) => docs?.filter((d) => d.estado === estado).length ?? 0;
   const nNuevos = cuenta('nuevo');
+  // Tabla en orden de revisión: errores, ya existen y al final los que se importan.
+  const filas = docs ? ordenarParaRevision(docs) : [];
+  const total = docs ? totalAImportar(docs) : 0;
 
   function handleImportar() {
     onImportar(construirImportados(docs, existentes));
@@ -142,6 +146,11 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
                 <li key={e} className={`imd-resumen-item imd-res-${e}`}>
                   <span className="imd-resumen-n">{cuenta(e)}</span>
                   <span>{{ nuevo: 'se importan', duplicado: 'ya existen (se omiten)', error: 'con errores (se omiten)' }[e]}</span>
+                  {e === 'nuevo' && nNuevos > 0 && (
+                    <span className="imd-resumen-total">
+                      Total <strong>{formatMoneda(total)}</strong>
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -161,7 +170,7 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
                     </tr>
                   </thead>
                   <tbody>
-                    {docs.map((d) => (
+                    {filas.map((d) => (
                       <Fragment key={d.clave}>
                       <tr className={[d.estado !== 'nuevo' && 'imd-row-omitida', d.estado !== 'nuevo' && 'imd-row-con-detalle'].filter(Boolean).join(' ') || undefined}>
                         <td>

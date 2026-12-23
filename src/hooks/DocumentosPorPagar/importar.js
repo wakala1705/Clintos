@@ -393,6 +393,32 @@ export function analizarImportacion(hojas, existentes) {
   return { error: null, documentos };
 }
 
+const ORDEN_REVISION = { error: 0, duplicado: 1, nuevo: 2 };
+
+/**
+ * Documentos de la vista previa en el orden en que hay que revisarlos: primero los que tienen
+ * errores, luego los que ya existen y al final los que se importan. Estable (dentro de cada
+ * grupo se respeta el orden del archivo) y sin mutar la lista recibida.
+ * @template {{ estado: 'nuevo' | 'duplicado' | 'error' }} T
+ * @param {T[]} documentos
+ * @returns {T[]}
+ */
+export function ordenarParaRevision(documentos) {
+  return documentos
+    .map((d, i) => ({ d, i }))
+    .sort((a, b) => (ORDEN_REVISION[a.d.estado] - ORDEN_REVISION[b.d.estado]) || (a.i - b.i))
+    .map(({ d }) => d);
+}
+
+/**
+ * Valor total de lo que entra al catálogo (solo los 'nuevo'), redondeado a centavos.
+ * @param {Array<{ estado: string, total: number }>} documentos
+ */
+export function totalAImportar(documentos) {
+  const suma = documentos.filter((d) => d.estado === 'nuevo').reduce((s, d) => s + d.total, 0);
+  return Math.round(suma * 100) / 100;
+}
+
 /** Borradores a agregar al catálogo (solo los 'nuevo'), con números consecutivos. */
 export function construirImportados(documentos, existentes) {
   let siguiente = Number(siguienteNumero(existentes));

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { DOCUMENTOS } from '../mockCatalogo.js';
 import { calcularTotales } from '../calculos.js';
 import {
-  COLUMNAS_DETALLE, COLUMNAS_ENCABEZADO, analizarImportacion, construirImportados, parsearFecha,
-  parsearNumero, parsearSiNo,
+  COLUMNAS_DETALLE, COLUMNAS_ENCABEZADO, analizarImportacion, construirImportados, ordenarParaRevision, parsearFecha,
+  parsearNumero, parsearSiNo, totalAImportar,
 } from '../importar.js';
 
 // Libro como el que entrega leerXlsx: [{ nombre, filas }]. Las fechas van como número de
@@ -219,4 +219,29 @@ test('construirImportados: solo los nuevos, como borradores con el encabezado co
   assert.equal(a.retecree, '1.5');
   assert.equal(a.idTerceroRtn, '900123456');
   assert.equal(a.razonSocialRtn, 'DISTRIBUIDORA MEDICA DEL CARIBE S.A.S.');
+});
+
+test('ordenarParaRevision: errores, luego los que ya existen, luego los que se importan; estable y sin mutar', () => {
+  const docs = [
+    { clave: 'a', estado: 'nuevo' },
+    { clave: 'b', estado: 'duplicado' },
+    { clave: 'c', estado: 'nuevo' },
+    { clave: 'd', estado: 'error' },
+    { clave: 'e', estado: 'duplicado' },
+    { clave: 'f', estado: 'error' },
+  ];
+  const copia = docs.map((d) => d.clave);
+  assert.deepEqual(ordenarParaRevision(docs).map((d) => d.clave), ['d', 'f', 'b', 'e', 'a', 'c']);
+  assert.deepEqual(docs.map((d) => d.clave), copia);
+});
+
+test('totalAImportar: suma solo los que se importan, redondeado a centavos', () => {
+  const docs = [
+    { estado: 'nuevo', total: 0.1 },
+    { estado: 'nuevo', total: 0.2 },
+    { estado: 'duplicado', total: 1000 },
+    { estado: 'error', total: 500 },
+  ];
+  assert.equal(totalAImportar(docs), 0.3);
+  assert.equal(totalAImportar([]), 0);
 });

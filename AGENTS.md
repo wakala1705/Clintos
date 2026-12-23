@@ -1266,7 +1266,10 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
   IVA/retenciones vacíos = los del tercero del ítem; si vienen, deben ser del
   catálogo. Errores con hoja y fila ("Detalle, fila 6: …"). Vista previa antes de
   confirmar: un documento que ya existe (mismo tercero y N° documento) o con algún
-  error **se omite**; nunca se pisa el catálogo.
+  error **se omite**; nunca se pisa el catálogo. La tabla va en orden de revisión
+  (`ordenarParaRevision`: con errores, ya existen, se importan; estable dentro de cada grupo;
+  los borradores se numeran igual en el orden del archivo) y la tarjeta "se importan" muestra
+  el valor total que entra (`totalAImportar`). Antes los problemas quedaban al fondo del scroll.
   - **`leerXlsx.js`**: lector propio sin dependencias (ZIP con
     `DecompressionStream('deflate-raw')` + XML por regex); solo valores, no estilos.
     No agregar una librería de Excel para esto.
