@@ -1279,6 +1279,10 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
   calculados (la tabla ancha de `ItemsTable`, con encabezado no sticky para no tapar el de la
   tabla principal) y una nota de qué % venían vacíos y se tomaron del tercero
   (`pctsDelTercero`, con tests): es lo único de los impuestos que la persona no escribió.
+  Con errores, **"Descargar errores"** (junto a "Elegir otro archivo") baja un CSV con un error
+  por fila: Hoja, Fila, Id tercero, N° documento, Tercero y Error (`erroresACsv`, con tests;
+  mismo formato que exportar.js, ordenado por hoja y fila). Es CSV y no .xlsx porque no hay
+  librería para escribir Excel (no agregarla para esto). Los que ya existen no van: no se corrigen.
   - **`leerXlsx.js`**: lector propio sin dependencias (ZIP con
     `DecompressionStream('deflate-raw')` + XML por regex); solo valores, no estilos.
     No agregar una librería de Excel para esto.

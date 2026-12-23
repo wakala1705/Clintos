@@ -12,7 +12,7 @@ import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 import {
   NOMBRE_PLANTILLA, RUTA_PLANTILLA, analizarImportacion, construirImportados, ordenarParaRevision,
-  totalAImportar,
+  erroresACsv, nombreArchivoErrores, totalAImportar,
 } from '@/hooks/DocumentosPorPagar/importar';
 import { leerXlsx } from '@/hooks/DocumentosPorPagar/leerXlsx';
 
@@ -24,6 +24,16 @@ const ESTADO_FILA = {
 };
 
 // La plantilla es un archivo estático (public/plantillas/), generado desde las columnas de importar.js.
+// CSV con un error por fila (hoja, fila, factura, motivo) para corregir el archivo en Excel.
+function descargarErrores(documentos, nombreArchivo) {
+  const url = URL.createObjectURL(new Blob([erroresACsv(documentos)], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nombreArchivoErrores(nombreArchivo);
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 function descargarPlantilla() {
   const a = document.createElement('a');
   a.href = RUTA_PLANTILLA;
@@ -177,6 +187,11 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
             <div className="imd-archivo">
               <LuFileSpreadsheet className="icon" aria-hidden="true" />
               <span className="imd-archivo-nombre">{archivo.nombre}</span>
+              {cuenta('error') > 0 && (
+                <Button variant="outline" size="sm" icon={LuDownload} onClick={() => descargarErrores(docs, archivo.nombre)}>
+                  Descargar errores
+                </Button>
+              )}
               <Button variant="secondary" size="sm" icon={LuRefreshCw} onClick={elegirOtro}>Elegir otro archivo</Button>
             </div>
 

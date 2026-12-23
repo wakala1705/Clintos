@@ -4,7 +4,7 @@ import { DOCUMENTOS } from '../mockCatalogo.js';
 import { calcularTotales } from '../calculos.js';
 import {
   COLUMNAS_DETALLE, COLUMNAS_ENCABEZADO, analizarImportacion, construirImportados, ordenarParaRevision, parsearFecha,
-  parsearNumero, parsearSiNo, totalAImportar,
+  erroresACsv, nombreArchivoErrores, parsearNumero, parsearSiNo, totalAImportar,
 } from '../importar.js';
 
 // Libro como el que entrega leerXlsx: [{ nombre, filas }]. Las fechas van como número de
@@ -264,4 +264,37 @@ test('pctsDelTercero: un documento con errores no lista ítems', () => {
   const { documentos } = analizar([encabezado()], [detalle({ codGasto: '999', ivaPct: '' })]);
   assert.equal(documentos[0].estado, 'error');
   assert.deepEqual(documentos[0].pctsDelTercero, []);
+});
+
+test('erroresACsv: una fila por error con hoja, fila, factura y motivo; ordenado por hoja y fila', () => {
+  const { documentos } = analizar(
+    [encabezado(), encabezado({ noDocumento: 'FE-90002', vence: SERIE['2026-11-01'] })],
+    [detalle(), detalle({ noDocumento: 'FE-90002', codGasto: '999' }), detalle({ noDocumento: 'NO-EXISTE' })],
+  );
+  const csv = erroresACsv(documentos);
+  assert.ok(csv.startsWith('\uFEFF'), 'con BOM para Excel');
+  const filas = csv.slice(1).split('\r\n');
+  assert.equal(filas[0], '"Hoja","Fila","Id tercero","N° documento","Tercero","Error"');
+  const cuerpo = filas.slice(1).map((l) => l.slice(1, -1).split('","'));
+  assert.deepEqual(cuerpo.map((c) => [c[0], c[1], c[3]]), [
+    ['Encabezado', '3', 'FE-90002'],
+    ['Detalle', '3', 'FE-90002'],
+    ['Detalle', '4', 'NO-EXISTE'],
+  ]);
+  // El motivo va sin el prefijo "Hoja, fila N:" (ya está en sus columnas) y con mayúscula inicial.
+  assert.match(cuerpo[1][5], /^No existe el Código gasto 999/);
+  assert.equal(cuerpo[0][4], 'DISTRIBUIDORA MEDICA DEL CARIBE S.A.S.');
+  // Las facturas sin errores (nuevas o que ya existen) no aparecen.
+  assert.ok(!csv.includes('FE-90001'));
+});
+
+test('erroresACsv: escapa comillas', () => {
+  const csv = erroresACsv([{ estado: 'error', idTercero: '1', noDocumento: 'A"1', razonSocial: '', errores: ['Encabezado, fila 2: falta "algo".'] }]);
+  assert.ok(csv.includes('"A""1"'));
+  assert.ok(csv.includes('"Falta ""algo""."'));
+});
+
+test('nombreArchivoErrores: errores-<archivo>.csv', () => {
+  assert.equal(nombreArchivoErrores('facturas diciembre.xlsx'), 'errores-facturas diciembre.csv');
+  assert.equal(nombreArchivoErrores('sin-extension'), 'errores-sin-extension.csv');
 });

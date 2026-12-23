@@ -424,6 +424,45 @@ export function totalAImportar(documentos) {
   return Math.round(suma * 100) / 100;
 }
 
+// ---------- Errores para corregir en Excel ----------
+
+export const CABECERA_ERRORES = ['Hoja', 'Fila', 'Id tercero', 'N° documento', 'Tercero', 'Error'];
+
+const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+/** "Detalle, fila 6: falta X." → { hoja, fila, motivo } (los errores se arman así en `lectores`). */
+function partirError(texto) {
+  const m = /^([^,]+), fila (\d+): (.*)$/s.exec(texto);
+  const motivo = m ? m[3] : texto;
+  return {
+    hoja: m ? m[1] : '',
+    fila: m ? Number(m[2]) : 0,
+    motivo: motivo.charAt(0).toUpperCase() + motivo.slice(1),
+  };
+}
+
+/**
+ * CSV (UTF-8 con BOM, mismo formato que exportar.js) con un error por fila, para corregir el
+ * archivo en Excel: hoja y fila del error, la factura a la que pertenece y el motivo (sin el
+ * prefijo "Hoja, fila N:", que ya va en sus columnas). Ordenado por hoja (Encabezado, Detalle)
+ * y fila. Solo los documentos con errores: los que ya existen no se corrigen, se omiten.
+ * @param {Array<{ estado: string, idTercero: string, noDocumento: string, razonSocial: string, errores: string[] }>} documentos
+ */
+export function erroresACsv(documentos) {
+  const ordenHoja = (h) => [HOJA_ENCABEZADO, HOJA_DETALLE].indexOf(h) + 1 || 3;
+  const filas = documentos
+    .filter((d) => d.estado === 'error')
+    .flatMap((d) => d.errores.map((e) => ({ d, ...partirError(e) })))
+    .sort((a, b) => (ordenHoja(a.hoja) - ordenHoja(b.hoja)) || (a.fila - b.fila))
+    .map(({ d, hoja, fila, motivo }) => [hoja, fila || '', d.idTercero, d.noDocumento, d.razonSocial, motivo]);
+  return `\uFEFF${[CABECERA_ERRORES, ...filas].map((f) => f.map(escCsv).join(',')).join('\r\n')}`;
+}
+
+/** 'facturas diciembre.xlsx' → 'errores-facturas diciembre.csv' */
+export function nombreArchivoErrores(nombreArchivo) {
+  return `errores-${nombreArchivo.replace(/\.[^.]+$/, '')}.csv`;
+}
+
 /** Borradores a agregar al catálogo (solo los 'nuevo'), con números consecutivos. */
 export function construirImportados(documentos, existentes) {
   let siguiente = Number(siguienteNumero(existentes));
