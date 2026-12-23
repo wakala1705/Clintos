@@ -12,7 +12,7 @@ import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import ResumenDatos from '../ResumenDatos/ResumenDatos';
 import DescartarDocumentoModal from '../DescartarDocumentoModal/DescartarDocumentoModal';
 import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
-import { TERCEROS_SELECTOR } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
+import { tercerosSelector } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
 import {
   ACTIVOS, ADICIONES, CAT_RETEICA, CAT_RETEIVA, CODIGOS_DIFERIDO, IMPORTACIONES, IVA_OPTIONS, RETEFUENTE_OPTIONS,
   RETEICA_OPTIONS, RETEIVA_OPTIONS, SEDE_ITEM_OPTIONS, aNumero, aplicarTerceroItem, calcularForm, construirItem,
@@ -454,7 +454,7 @@ export default function ItemDocumentoModal({
 
         {buscandoTercero && (
           <CatalogoAseguradorasModal
-            catalogo={TERCEROS_SELECTOR}
+            catalogo={tercerosSelector()}
             titulo="Seleccionar tercero"
             onClose={() => setBuscandoTercero(false)}
             onSelect={(id) => setForm((f) => aplicarTerceroItem(f, id))}

@@ -3,6 +3,7 @@
 import { TERCEROS_CATALOGO } from './mockCatalogo.js';
 import { sumarDias } from './formato.js';
 import { ASEGURADORAS_CATALOGO } from '../CatalogoAseguradorasModal/mockAseguradorasData.js';
+import { registrarTerceros, tercerosCreados } from './tercerosStore.js';
 
 export const SEDE_FORM_OPTIONS = [{ value: '01', label: 'Principal' }];
 
@@ -66,8 +67,35 @@ export const TERCEROS = BASE_TERCEROS.map(([id, razonSocial]) => ({
   plazoDias: PLAZO_POR_TERCERO[id] ?? PLAZO_DEFECTO,
 }));
 
+// Un tercero creado en la sesión (importación DIAN) no tiene datos tributarios: toma los por
+// defecto (retenciones en 0) y el plazo por defecto.
+const deSesion = (t) => ({ ...t, ...DATOS_TRIBUTARIOS_DEFECTO, plazoDias: PLAZO_DEFECTO });
+
 /** @param {string} id */
-export const buscarTercero = (id) => TERCEROS.find((t) => t.id === id.trim()) ?? null;
+export function buscarTercero(id) {
+  const k = String(id ?? '').trim();
+  const t = TERCEROS.find((x) => x.id === k);
+  if (t) return t;
+  const creado = tercerosCreados().find((x) => x.id === k);
+  return creado ? deSesion(creado) : null;
+}
+
+/** Registros del selector de terceros: los del catálogo y, al final, los creados en la sesión. */
+export function tercerosSelector() {
+  const extra = tercerosCreados()
+    .filter((t) => !TERCEROS_SELECTOR.some((s) => s.idTercero === t.id))
+    .map((t) => ({ idTercero: t.id, razonSocial: t.razonSocial, idCiudad: '', ciudad: '' }));
+  return extra.length ? [...TERCEROS_SELECTOR, ...extra] : TERCEROS_SELECTOR;
+}
+
+/**
+ * Crea los terceros que todavía no existen (ni en el catálogo ni en la sesión). Devuelve
+ * cuántos creó. Lo llama la importación del reporte DIAN al confirmar.
+ * @param {Array<{ id: string, razonSocial: string }>} lista
+ */
+export function registrarTercerosNuevos(lista) {
+  return registrarTerceros(lista.filter((t) => !TERCEROS.some((x) => x.id === String(t.id ?? '').trim())));
+}
 
 export function formularioInicial(hoy) {
   return {

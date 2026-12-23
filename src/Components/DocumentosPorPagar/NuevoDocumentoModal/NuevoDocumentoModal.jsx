@@ -17,7 +17,7 @@ import {
   CAT_RETEICA, CAT_RETEIVA, etiquetaActividad, etiquetaCategoria, etiquetaContribuyente,
 } from '@/hooks/DocumentosPorPagar/itemDocumento';
 import {
-  CONCEPTO_OPTIONS, CUENTA_OPTIONS, SEDE_FORM_OPTIONS, TERCEROS_SELECTOR, TIPO_DOC_OPTIONS,
+  CONCEPTO_OPTIONS, CUENTA_OPTIONS, SEDE_FORM_OPTIONS, tercerosSelector, TIPO_DOC_OPTIONS,
   aplicarTercero, buscarTercero, cambiarFechaDoc, cambiarVence, datosCuenta, documentoDuplicado, formularioDesdeDocumento,
   formularioInicial, plazoDelTercero, usarVenceSugerido, validarFormulario, venceSugerido,
 } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
@@ -591,7 +591,7 @@ export default function NuevoDocumentoModal({ hoy, documento = null, documentos 
 
         {buscandoTercero && (
           <CatalogoAseguradorasModal
-            catalogo={TERCEROS_SELECTOR}
+            catalogo={tercerosSelector()}
             titulo="Seleccionar tercero"
             onClose={() => setBuscandoTercero(null)}
             onSelect={(id) => setForm((f) => aplicarTercero(f, id))}
