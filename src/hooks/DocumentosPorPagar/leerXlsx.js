@@ -49,10 +49,17 @@ const decodificar = (s) => s
   })
   .replace(/_x([0-9a-f]{4})_/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
 
+// Prefijo de namespace opcional: OpenXML SDK (p. ej. el reporte de la DIAN) escribe <x:sheet>,
+// <x:row>, <x:c>… en vez de <sheet>, <row>, <c>. Mismo significado.
+const P = '(?:\\w+:)?';
+const re = (fuente, flags = 'g') => new RegExp(fuente.replaceAll('<', `<${P}`).replaceAll(`<${P}/`, `</${P}`), flags);
+
 const atributos = (s) => Object.fromEntries([...s.matchAll(/([\w:]+)="([^"]*)"/g)].map(([, k, v]) => [k, decodificar(v)]));
 
 /** Texto de un <si> o <is>: todos sus <t>, sin la guía fonética (<rPh>). */
-const textoRico = (xml) => [...xml.replace(/<rPh\b[\s\S]*?<\/rPh>/g, '').matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)]
+const RE_RPH = re('<rPh\\b[\\s\\S]*?</rPh>');
+const RE_T = re('<t\\b[^>]*>([\\s\\S]*?)</t>');
+const textoRico = (xml) => [...xml.replace(RE_RPH, '').matchAll(RE_T)]
   .map(([, t]) => decodificar(t)).join('');
 
 /** 'AB12' → 27 (columna base 0). */
@@ -62,14 +69,18 @@ function columna(ref) {
   return n - 1;
 }
 
+const RE_ROW = re('<row\\b([^>]*?)(?:/>|>([\\s\\S]*?)</row>)');
+const RE_C = re('<c\\b([^>]*?)(?:/>|>([\\s\\S]*?)</c>)');
+const RE_V = re('<v\\b[^>]*>([\\s\\S]*?)</v>', '');
+
 function leerHoja(xml, compartidos) {
   const filas = [];
-  for (const [, attrsFila, contenido = ''] of xml.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
+  for (const [, attrsFila, contenido = ''] of xml.matchAll(RE_ROW)) {
     const r = Number(atributos(attrsFila).r) || filas.length + 1;
     const fila = [];
-    for (const [, attrsCelda, interior = ''] of contenido.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+    for (const [, attrsCelda, interior = ''] of contenido.matchAll(RE_C)) {
       const a = atributos(attrsCelda);
-      const v = interior.match(/<v\b[^>]*>([\s\S]*?)<\/v>/)?.[1];
+      const v = interior.match(RE_V)?.[1];
       let valor;
       if (a.t === 'inlineStr') valor = textoRico(interior);
       else if (v === undefined) continue;
@@ -98,15 +109,15 @@ export async function leerXlsx(datos) {
   const rels = await texto(entradas, 'xl/_rels/workbook.xml.rels');
   if (!libro || !rels) throw new Error('no es un libro de Excel válido');
 
-  const destinos = Object.fromEntries([...rels.matchAll(/<Relationship\b([^>]*)\/?>/g)].map(([, s]) => {
+  const destinos = Object.fromEntries([...rels.matchAll(re('<Relationship\\b([^>]*)/?>'))].map(([, s]) => {
     const a = atributos(s);
     return [a.Id, a.Target.startsWith('/') ? a.Target.slice(1) : `xl/${a.Target}`];
   }));
   const ss = await texto(entradas, 'xl/sharedStrings.xml');
-  const compartidos = ss ? [...ss.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map(([, si]) => textoRico(si)) : [];
+  const compartidos = ss ? [...ss.matchAll(re('<si\\b[^>]*>([\\s\\S]*?)</si>'))].map(([, si]) => textoRico(si)) : [];
 
   const hojas = [];
-  for (const [, s] of libro.matchAll(/<sheet\b([^>]*)\/?>/g)) {
+  for (const [, s] of libro.matchAll(re('<sheet\\b([^>]*)/?>'))) {
     const a = atributos(s);
     const id = a['r:id'] ?? Object.entries(a).find(([k]) => k.endsWith(':id'))?.[1];
     const xml = await texto(entradas, destinos[id]);
