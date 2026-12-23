@@ -33,11 +33,29 @@
 .imd-archivo-nombre{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:var(--fw-medium);}
 
 .imd-resumen{display:flex;gap:8px;margin:0;padding:0;list-style:none;}
+.imd-resumen > li{flex:1;display:flex;}
+/* Tarjeta = botón que filtra la tabla a su grupo (aria-pressed); sin filas, deshabilitada. */
 .imd-resumen-item{
   flex:1;display:flex;align-items:baseline;gap:8px;padding:10px 12px;
   border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);
-  font-size:var(--fs-sm);color:var(--ink-500);
+  font:inherit;font-size:var(--fs-sm);color:var(--ink-500);text-align:left;cursor:pointer;
+  transition:background .15s, border-color .15s;
 }
+.imd-resumen-item:hover:not(:disabled){background:var(--gray-bg);}
+.imd-resumen-item:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.imd-resumen-item:disabled{cursor:default;}
+.imd-resumen-item:disabled .imd-resumen-n{color:var(--ink-400);}
+.imd-res-nuevo.activo{background:var(--green-bg);border-color:#0d7a3d;}
+.imd-res-duplicado.activo{background:var(--amber-bg);border-color:var(--amber);}
+.imd-res-error.activo{background:var(--red-bg);border-color:var(--red);}
+
+.imd-filtro-aviso{display:flex;align-items:center;gap:8px;margin:0;font-size:var(--fs-sm);color:var(--ink-500);}
+.imd-filtro-ver-todas{
+  padding:0;border:none;background:none;font:inherit;font-weight:var(--fw-medium);
+  color:var(--primary);cursor:pointer;
+}
+.imd-filtro-ver-todas:hover{text-decoration:underline;}
+.imd-filtro-ver-todas:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px;}
 .imd-resumen-n{font-size:var(--fs-xl);font-weight:var(--fw-bold);color:var(--ink-900);font-variant-numeric:tabular-nums;}
 .imd-res-nuevo .imd-resumen-n{color:#0d7a3d;}
 .imd-res-duplicado .imd-resumen-n{color:var(--amber-fg);}

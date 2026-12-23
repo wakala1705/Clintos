@@ -1270,6 +1270,9 @@ sola fuente para Sidebar, Home y rutas). Todas las rutas montan
   (`ordenarParaRevision`: con errores, ya existen, se importan; estable dentro de cada grupo;
   los borradores se numeran igual en el orden del archivo) y la tarjeta "se importan" muestra
   el valor total que entra (`totalAImportar`). Antes los problemas quedaban al fondo del scroll.
+  Las 3 tarjetas del resumen son **filtros** de la tabla (botones con `aria-pressed`; 2.º clic o
+  "Ver todas" vuelve a todas; sin filas, deshabilitadas; elegir otro archivo lo limpia). Filtrar
+  solo cambia lo que se ve: el botón sigue importando todas las "nuevo".
   - **`leerXlsx.js`**: lector propio sin dependencias (ZIP con
     `DecompressionStream('deflate-raw')` + XML por regex); solo valores, no estilos.
     No agregar una librería de Excel para esto.

@@ -47,6 +47,7 @@ async function analizarArchivo(file, existentes) {
 export default function ImportarDocumentosModal({ existentes, onClose, onImportar }) {
   const [archivo, setArchivo] = useState(null); // { nombre, resultado }
   const [arrastrando, setArrastrando] = useState(false);
+  const [filtro, setFiltro] = useState(null); // null = todas | 'nuevo' | 'duplicado' | 'error'
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -57,6 +58,7 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
 
   async function leer(file) {
     if (!file) return;
+    setFiltro(null);
     setArchivo({ nombre: file.name, resultado: await analizarArchivo(file, existentes) });
   }
 
@@ -72,6 +74,7 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
   // Tabla en orden de revisión: errores, ya existen y al final los que se importan.
   const filas = docs ? ordenarParaRevision(docs) : [];
   const total = docs ? totalAImportar(docs) : 0;
+  const filasVisibles = filtro ? filas.filter((d) => d.estado === filtro) : filas;
 
   function handleImportar() {
     onImportar(construirImportados(docs, existentes));
@@ -141,19 +144,35 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
               <Button variant="secondary" size="sm" icon={LuRefreshCw} onClick={elegirOtro}>Elegir otro archivo</Button>
             </div>
 
-            <ul className="imd-resumen" aria-label="Resumen de la importación">
+            {/* Cada tarjeta filtra la tabla a su grupo; un 2.º clic vuelve a mostrar todas. */}
+            <ul className="imd-resumen" aria-label="Resumen de la importación (filtra la tabla)">
               {['nuevo', 'duplicado', 'error'].map((e) => (
-                <li key={e} className={`imd-resumen-item imd-res-${e}`}>
-                  <span className="imd-resumen-n">{cuenta(e)}</span>
-                  <span>{{ nuevo: 'se importan', duplicado: 'ya existen (se omiten)', error: 'con errores (se omiten)' }[e]}</span>
-                  {e === 'nuevo' && nNuevos > 0 && (
-                    <span className="imd-resumen-total">
-                      Total <strong>{formatMoneda(total)}</strong>
-                    </span>
-                  )}
+                <li key={e}>
+                  <button
+                    type="button"
+                    className={`imd-resumen-item imd-res-${e}${filtro === e ? ' activo' : ''}`}
+                    aria-pressed={filtro === e}
+                    disabled={cuenta(e) === 0}
+                    onClick={() => setFiltro((f) => (f === e ? null : e))}
+                  >
+                    <span className="imd-resumen-n">{cuenta(e)}</span>
+                    <span>{{ nuevo: 'se importan', duplicado: 'ya existen (se omiten)', error: 'con errores (se omiten)' }[e]}</span>
+                    {e === 'nuevo' && nNuevos > 0 && (
+                      <span className="imd-resumen-total">
+                        Total <strong>{formatMoneda(total)}</strong>
+                      </span>
+                    )}
+                  </button>
                 </li>
               ))}
             </ul>
+
+            {filtro && (
+              <p className="imd-filtro-aviso" role="status">
+                Mostrando {filasVisibles.length} de {filas.length} facturas.
+                <button type="button" className="imd-filtro-ver-todas" onClick={() => setFiltro(null)}>Ver todas</button>
+              </p>
+            )}
 
             <div className="imd-table-card">
               <div className="dpp-table-wrap">
@@ -170,7 +189,7 @@ export default function ImportarDocumentosModal({ existentes, onClose, onImporta
                     </tr>
                   </thead>
                   <tbody>
-                    {filas.map((d) => (
+                    {filasVisibles.map((d) => (
                       <Fragment key={d.clave}>
                       <tr className={[d.estado !== 'nuevo' && 'imd-row-omitida', d.estado !== 'nuevo' && 'imd-row-con-detalle'].filter(Boolean).join(' ') || undefined}>
                         <td>
