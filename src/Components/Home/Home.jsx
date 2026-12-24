@@ -82,6 +82,7 @@ const CE_ICONS = {
 };
 const DPP_ICONS = {
   catalogo: LuClipboardList,
+  implementacion: LuFileInput,
   nomina: LuUsersRound,
   buscar: LuSearch,
   'cambio-de-estado': LuArrowLeftRight,
