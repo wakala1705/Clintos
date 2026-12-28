@@ -16,11 +16,21 @@ export function fuenteDeFila(tab, fila) {
 }
 
 /**
+ * Comprobante sin el detalle (`detalleDocs`) de documentos que ya no están en él. Ese detalle solo
+ * se ve desplegando su documento: si quedara, contaría al contabilizar e imprimir sin poder verse.
+ */
+export function sinDetalleHuerfano(comprobante) {
+  const quedan = comprobante.detalleDocs.filter((d) => comprobante.docsPorPagar.some((f) => f.doc === d.doc));
+  if (quedan.length === comprobante.detalleDocs.length) return comprobante;
+  return { ...comprobante, detalleDocs: quedan.map((d, i) => ({ ...d, item: i + 1 })) };
+}
+
+/**
  * @param {Record<string, any>} comprobante
  * @param {string} tab 'liquidaciones' | 'facturas' | 'detalleDocs' | 'pagosTerceros'
  * @param {{ item: number, origen?: string, itemOrigen?: number }} fila
  * @returns el mismo comprobante si está contabilizado, o la fila no existe; si no, uno nuevo
- *          sin esa fila y con los ítems de esa lista renumerados desde 1.
+ *          sin esa fila (ni el detalle del documento, si era uno) y con los ítems de esa lista renumerados desde 1.
  */
 export function eliminarFilaDetalle(comprobante, tab, fila) {
   if (!admiteCambios(comprobante)) return comprobante;
@@ -30,5 +40,6 @@ export function eliminarFilaDetalle(comprobante, tab, fila) {
   const restantes = filas
     .filter((f) => f.item !== item)
     .map((f, i) => ({ ...f, item: i + 1 }));
-  return { ...comprobante, [lista]: restantes };
+  const sinFila = { ...comprobante, [lista]: restantes };
+  return lista === 'docsPorPagar' ? sinDetalleHuerfano(sinFila) : sinFila;
 }

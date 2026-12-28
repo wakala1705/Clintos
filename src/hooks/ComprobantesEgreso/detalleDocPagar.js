@@ -6,6 +6,7 @@
 // pagado); a propósito no hay un valor por defecto con las de ejemplo.
 import { calcularTotales, redondear } from '../DocumentosPorPagar/calculos.js';
 import { estadoPago } from '../DocumentosPorPagar/estadoPago.js';
+import { sinDetalleHuerfano } from './eliminarDetalle.js';
 import { admiteCambios } from './estados.js';
 
 export const PREFIJO_DP = 'DP';
@@ -199,10 +200,12 @@ export function agregarFilaDocPagar(comprobante, form) {
 export function reemplazarFilaDocPagar(comprobante, item, form) {
   const lista = listaDe(form);
   if (!admiteCambios(comprobante) || !comprobante[lista].some((f) => f.item === item)) return comprobante;
-  return {
+  const nuevo = {
     ...comprobante,
     [lista]: comprobante[lista].map((f) => (f.item === item ? construirFila(form, item) : f)),
   };
+  // Al editar se puede cambiar el documento: el detalle del anterior se va con él.
+  return lista === 'docsPorPagar' ? sinDetalleHuerfano(nuevo) : nuevo;
 }
 
 /**

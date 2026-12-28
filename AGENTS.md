@@ -1389,6 +1389,11 @@ auditoría heurística (2026-12-21); no revertirlas:
   Cada fila dice qué se paga: documento del proveedor, concepto y vencimiento de la factura, y **"Queda por pagar"** con
   "Pago total"/"Abono", o "Supera el saldo" en rojo (el mismo caso que `problemasDePago` bloquea). El saldo de un
   borrador es el vigente de la factura; el de uno contabilizado, el que tenía antes de ese pago. El ajuste no lo baja.
+  Cada documento por pagar se **despliega** (clic, chevron o Enter/Espacio; varios a la vez; en el modal, uno solo
+  arranca abierto) con los ítems de su factura (`ItemsDocumento`), o con el detalle guardado (`detalleDocs`) si la
+  factura no está en el catálogo. Por eso **no hay pestaña "Detalle documentos por pagar"**: no reintroducirla.
+  Al quitar o cambiar un documento, su `detalleDocs` se va con él (`sinDetalleHuerfano`): ya no se podría ver. Las pestañas
+  Facturas y Pagos a terceros solo aparecen si tienen datos, y la grilla no repite el nombre de la pestaña como título.
 - **Un solo modelo de guardado**: el detalle de abajo (modo Dividida) es solo lectura. El ojo
   "Ver detalle" y "Nuevo comprobante" abren el modal de detalle en los **dos** modos. Antes,
   en Dividida no se podía contabilizar y los ítems se guardaban al instante.

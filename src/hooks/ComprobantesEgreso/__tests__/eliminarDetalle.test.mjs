@@ -45,3 +45,8 @@ test('un comprobante contabilizado no admite eliminar filas', () => {
   const contabilizado = { ...c133, estado: 'contabilizado' };
   assert.equal(eliminarFilaDetalle(contabilizado, 'facturas', { item: 1 }), contabilizado);
 });
+
+test('eliminar un documento por pagar se lleva su detalle y renumera el resto', () => {
+  const n = eliminarFilaDetalle(c133, 'liquidaciones', { item: 2, origen: 'docsPorPagar', itemOrigen: 1 });
+  assert.deepEqual(n.detalleDocs.map((d) => [d.item, d.doc]), [[1, '0100075941']]);
+});

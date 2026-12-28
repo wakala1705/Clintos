@@ -7,6 +7,7 @@ import Button from '@/Components/Button/Button';
 import Badge from '@/Components/Badge/Badge';
 import Tabs from '@/Components/Tabs/Tabs';
 import DetalleGrid from '../DetalleGrid/DetalleGrid';
+import ItemsDocumento from '../ItemsDocumento/ItemsDocumento';
 import ComprobanteTotalesStrip from '../ComprobanteTotalesStrip/ComprobanteTotalesStrip';
 import { estaVencido } from '@/hooks/DocumentosPorPagar/filtros';
 import { formatFecha, formatMoneda, venceRelativo } from '@/hooks/DocumentosPorPagar/formato';
@@ -127,13 +128,9 @@ function columnasFacturas(filas, razonSocial) {
   ].filter(Boolean);
 }
 
-const COL_DETALLE_DOCS = [
-  COL_ITEM,
-  { key: 'doc', label: 'Doc. por pagar', fuerte: true },
-  { key: 'gasto', label: 'Gasto', render: (f) => dosLineas(<span>{f.gasto}</span>, f.codGasto) },
-  { key: 'detalle', label: 'Detalle' },
-  { key: 'valor', label: 'Valor', tipo: 'money', fuerte: true },
-];
+// Un documento por pagar se despliega con los ítems de su factura; una liquidación no los tiene.
+const desplegarItems = (f) => (f.items.length ? <ItemsDocumento documento={f.documento} items={f.items} /> : null);
+
 const COL_PAGOS_TERCEROS = [
   { key: 'item', label: 'Ítem', tipo: 'num' },
   { key: 'idTercero', label: 'Id. tercero' },
@@ -144,8 +141,9 @@ const COL_PAGOS_TERCEROS = [
 
 // Detalle del comprobante seleccionado: banda con lo que hay que revisar antes de contabilizar
 // (tercero, concepto, fecha y de dónde sale, cómo y a dónde va el dinero: `datosPago`) y "Editar
-// encabezado" (si se pasa onEditar; lo usa el modal), pestañas (liquidaciones + docs por pagar /
-// facturas / detalle de documentos / pagos a terceros), "Agregar documentos" (catálogo con
+// encabezado" (si se pasa onEditar; lo usa el modal), pestañas (liquidaciones + docs por pagar, y
+// facturas / pagos a terceros solo si tienen datos; el detalle de cada documento se ve desplegando
+// su fila), "Agregar documentos" (catálogo con
 // selección múltiple) y "Agregar liquidación" (formulario) debajo de la última fila, editar/eliminar
 // por fila y franja de totales. `facturas` (con sus pagos): de ahí salen el documento del proveedor,
 // el concepto, el vencimiento y el saldo vigente. El padre lo monta con `key={comprobante.numero}`
@@ -153,7 +151,7 @@ const COL_PAGOS_TERCEROS = [
 export default function ComprobanteDetalle({
   comprobante, facturas = [], hoy, onEditar, onNuevoDetalle, onAgregarDocumentos, onEditarDetalle, onEliminarDetalle,
 }) {
-  const [tab, setTab] = useState('liquidaciones');
+  const [tabElegida, setTab] = useState('liquidaciones');
 
   if (!comprobante) {
     return (
@@ -163,6 +161,15 @@ export default function ComprobanteDetalle({
       </div>
     );
   }
+
+  // Facturas y Pagos a terceros no se agregan desde aquí: vacías solo dirían (0).
+  const tabs = [
+    { value: 'liquidaciones', label: 'Liquidaciones / Doc. por pagar', count: comprobante.liquidaciones.length + comprobante.docsPorPagar.length },
+    comprobante.facturas.length > 0 && { value: 'facturas', label: 'Facturas', count: comprobante.facturas.length },
+    comprobante.pagosTerceros.length > 0 && { value: 'pagosTerceros', label: 'Pagos a terceros', count: comprobante.pagosTerceros.length },
+  ].filter(Boolean);
+  // Al eliminar su última fila, la pestaña desaparece: se vuelve a la primera.
+  const tab = tabs.some((t) => t.value === tabElegida) ? tabElegida : 'liquidaciones';
 
   const liquidacionesYDocs = filasLiquidacionesYDocs(comprobante, facturas);
   // Editar / eliminar por fila. Un comprobante contabilizado no admite cambios: como en
@@ -195,12 +202,6 @@ export default function ComprobanteDetalle({
     { label: 'Concepto', valor: comprobante.concepto || '—' },
     { label: 'Fecha', valor: formatFecha(comprobante.fecha) },
     ...datosPago(comprobante),
-  ];
-  const tabs = [
-    { value: 'liquidaciones', label: 'Liquidaciones / Doc. por pagar', count: liquidacionesYDocs.length },
-    { value: 'facturas', label: 'Facturas', count: comprobante.facturas.length },
-    { value: 'detalleDocs', label: 'Detalle documentos por pagar', count: comprobante.detalleDocs.length },
-    { value: 'pagosTerceros', label: 'Pagos a terceros', count: comprobante.pagosTerceros.length },
   ];
 
   return (
@@ -237,16 +238,25 @@ export default function ComprobanteDetalle({
 
       <div className="ce-detalle-panel" role="tabpanel">
         {tab === 'liquidaciones' && (
-          <DetalleGrid titulo="Liquidaciones y documentos por pagar" columnas={columnasLiqDocs(liquidacionesYDocs, comprobante.razonSocial, sinCambios ? undefined : hoy)} filas={liquidacionesYDocs} rowKey="item" acciones={acciones} pie={agregar} vacio="Este comprobante no tiene liquidaciones ni documentos por pagar." />
+          <DetalleGrid
+            titulo="Liquidaciones y documentos por pagar"
+            tituloVisible={false}
+            columnas={columnasLiqDocs(liquidacionesYDocs, comprobante.razonSocial, sinCambios ? undefined : hoy)}
+            filas={liquidacionesYDocs}
+            rowKey="clave"
+            acciones={acciones}
+            pie={agregar}
+            desplegar={desplegarItems}
+            // En el modal (con alto de sobra); en la vista dividida arranca cerrada.
+            abrirUnica={Boolean(onEditar)}
+            vacio="Este comprobante no tiene liquidaciones ni documentos por pagar."
+          />
         )}
         {tab === 'facturas' && (
-          <DetalleGrid columnas={columnasFacturas(comprobante.facturas, comprobante.razonSocial)} filas={comprobante.facturas} titulo="Facturas" acciones={acciones} vacio="Este comprobante no tiene facturas." />
-        )}
-        {tab === 'detalleDocs' && (
-          <DetalleGrid columnas={COL_DETALLE_DOCS} filas={comprobante.detalleDocs} titulo="Detalle documentos por pagar" acciones={acciones} vacio="Este comprobante no tiene detalle de documentos por pagar." />
+          <DetalleGrid columnas={columnasFacturas(comprobante.facturas, comprobante.razonSocial)} filas={comprobante.facturas} titulo="Facturas" tituloVisible={false} acciones={acciones} vacio="Este comprobante no tiene facturas." />
         )}
         {tab === 'pagosTerceros' && (
-          <DetalleGrid columnas={COL_PAGOS_TERCEROS} filas={comprobante.pagosTerceros} titulo="Pagos a terceros" acciones={acciones} vacio="Este comprobante no tiene pagos a terceros." />
+          <DetalleGrid columnas={COL_PAGOS_TERCEROS} filas={comprobante.pagosTerceros} titulo="Pagos a terceros" tituloVisible={false} acciones={acciones} vacio="Este comprobante no tiene pagos a terceros." />
         )}
       </div>
 

@@ -44,3 +44,25 @@
 /* Agregar: debajo de la última fila (como "Agregar ítem" en una factura) o en el estado vacío. */
 .ce-grid-pie{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--border);}
 .ce-grid-pie-vacio{display:flex;gap:8px;margin-top:8px;}
+
+/* Filas desplegables: mismo tratamiento que los ítems de una factura (.dpp-items-table). */
+.ce-table .ce-grid-toggle-celda{width:1%;padding-right:0;}
+.ce-grid-toggle .icon{transition:transform .15s;}
+.ce-grid-toggle[aria-expanded="true"] .icon{transform:rotate(90deg);color:var(--primary);}
+.ce-table tbody tr.ce-grid-desplegable{cursor:pointer;}
+.ce-table tbody tr.ce-grid-desplegable:hover,
+.ce-table tbody tr.ce-grid-desplegable:hover > td.ce-grid-acciones-td{background:var(--bg);}
+.ce-table tbody tr.ce-grid-desplegable:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
+.ce-table tbody tr.ce-grid-abierta,
+.ce-table tbody tr.ce-grid-abierta:hover{background:var(--primary-50);}
+/* La celda fija tapa lo que pasa por debajo: el tinte (translúcido en oscuro) va sobre --surface. */
+.ce-table tbody tr.ce-grid-abierta > td.ce-grid-acciones-td,
+.ce-table tbody tr.ce-grid-abierta:hover > td.ce-grid-acciones-td{
+  background:linear-gradient(var(--primary-50),var(--primary-50)),var(--surface);
+}
+.ce-table tbody tr.ce-grid-abierta > td{border-bottom-color:transparent;}
+.ce-table tbody tr.ce-grid-abierta > td:first-child{box-shadow:inset 3px 0 0 var(--primary);}
+.ce-table tbody tr.ce-grid-desplegada > td{
+  background:var(--primary-50);white-space:normal;box-shadow:inset 3px 0 0 var(--primary);padding:4px 16px 16px 48px;
+}
+@media (prefers-reduced-motion:reduce){.ce-grid-toggle .icon{transition:none;}}

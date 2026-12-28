@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { datosPago, filasLiquidacionesYDocs } from '../detalleComprobante.js';
+import { datosPago, filasLiquidacionesYDocs, itemsDeDocumento } from '../detalleComprobante.js';
 
 const base = {
   numero: 'C1', estado: 'activo', idTercero: '900123456', ctaDesembolso: '4800024051', noCheque: 0, chePostf: 0,
-  apertura: '', cntDestino: '', liquidaciones: [], docsPorPagar: [],
+  apertura: '', cntDestino: '', liquidaciones: [], docsPorPagar: [], detalleDocs: [],
 };
 const valor = (c, label) => datosPago({ ...base, ...c }).find((d) => d.label === label);
 const factura = {
@@ -53,4 +53,16 @@ test('filas: sin factura en el catálogo conserva lo guardado; LQ y DP se numera
   const liquidaciones = [{ item: 1, liquidacion: 'L1', saldo: 50, tercero: 'X', concepto: 'Liq', referencia: '', valorPago: 50, idAjuste: '', valorAjuste: 0 }];
   const filas = filasLiquidacionesYDocs({ ...base, liquidaciones, docsPorPagar: [docPagar(100, 100)] }, []);
   assert.deepEqual(filas.map((f) => [f.item, f.tipo, f.queda, f.docProveedor]), [[1, 'LQ', 0, ''], [2, 'DP', 0, '']]);
+});
+
+test('ítems: de la factura con sus impuestos; sin factura, del detalle guardado', () => {
+  const item = {
+    item: 1, gasto: 'Aseo', codGasto: '205', detalle: 'Mensual', cCosto: '01', valorNeto: 1000, ivaPct: 19, retefuentePct: 4,
+    reteicaPct: 0, reteivaPct: 0, sobretasaPct: 0, descuento: 0, autRet: false,
+  };
+  const c = { ...base, detalleDocs: [{ item: 3, doc: '01', codGasto: '9', gasto: 'G', detalle: 'D', valor: 70 }, { item: 4, doc: '02', valor: 1 }] };
+  const [f] = itemsDeDocumento(c, '01', { ...factura, items: [item] });
+  assert.deepEqual([f.neto, f.iva, f.deducciones, f.total], [1000, 190, 40, 1150]);
+  const guardado = itemsDeDocumento(c, '01', null);
+  assert.deepEqual(guardado.map((i) => [i.gasto, i.total, i.neto]), [['G', 70, undefined]]);
 });

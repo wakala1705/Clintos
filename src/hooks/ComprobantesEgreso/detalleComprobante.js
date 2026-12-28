@@ -1,7 +1,8 @@
 // Lo que muestra el detalle de un comprobante de egreso (banda de datos y grilla "Liquidaciones /
 // Doc. por pagar") — lógica pura (sin React ni Date), probada en __tests__/detalleComprobante.test.mjs.
-import { redondear } from '../DocumentosPorPagar/calculos.js';
+import { calcularItem, redondear } from '../DocumentosPorPagar/calculos.js';
 import { estadoPago } from '../DocumentosPorPagar/estadoPago.js';
+import { resumenValores } from '../DocumentosPorPagar/itemDocumento.js';
 import { etiquetaTransaccion } from './aperturasCaja.js';
 import { tieneCheque } from './columnas.js';
 import { cuentaDeTercero, etiquetaCuentaTercero } from './cuentasTerceros.js';
@@ -41,6 +42,25 @@ export function datosPago(c) {
 const quedaDe = (saldo, pago) => redondear(saldo - pago);
 
 /**
+ * Ítems de un documento por pagar (la fila desplegada). Salen de la factura; si no está en el
+ * catálogo (comprobantes de ejemplo), del detalle que guardó el comprobante, que solo trae el valor.
+ * @returns {{ item: number, gasto: string, codGasto: string, detalle: string, cCosto?: string, neto?: number, iva?: number, deducciones?: number, total: number }[]}
+ */
+export function itemsDeDocumento(comprobante, numero, factura) {
+  if (factura) {
+    return factura.items.map((it) => {
+      const v = calcularItem(it);
+      return {
+        item: it.item, gasto: it.gasto, codGasto: it.codGasto, detalle: it.detalle, cCosto: it.cCosto,
+        neto: v.neto, iva: v.iva, deducciones: resumenValores(v).deducciones, total: v.total,
+      };
+    });
+  }
+  return comprobante.detalleDocs.filter((d) => d.doc === numero)
+    .map((d) => ({ item: d.item, gasto: d.gasto, codGasto: d.codGasto, detalle: d.detalle, total: d.valor }));
+}
+
+/**
  * Liquidaciones (LQ) y documentos por pagar (DP) en filas con la misma forma, numeradas seguidas.
  * De la factura salen el documento del proveedor, el concepto y el vencimiento. En un borrador el
  * saldo es el vigente (el mismo que se revisa al contabilizar); en uno contabilizado, el que tenía
@@ -51,7 +71,7 @@ export function filasLiquidacionesYDocs(c, facturas = []) {
   const borrador = admiteCambios(c);
   const lq = c.liquidaciones.map((l) => ({
     tipo: 'LQ', origen: 'liquidaciones', itemOrigen: l.item, documento: l.liquidacion, factura: null, docProveedor: '',
-    vence: '', tercero: l.tercero, concepto: l.concepto, referencia: l.referencia,
+    items: [], vence: '', tercero: l.tercero, concepto: l.concepto, referencia: l.referencia,
     saldo: l.saldo, pago: l.valorPago, queda: quedaDe(l.saldo, l.valorPago), idAjuste: l.idAjuste, ajuste: l.valorAjuste,
   }));
   const dp = c.docsPorPagar.map((d) => {
@@ -60,9 +80,11 @@ export function filasLiquidacionesYDocs(c, facturas = []) {
     return {
       tipo: 'DP', origen: 'docsPorPagar', itemOrigen: d.item, documento: d.doc, factura,
       docProveedor: factura ? `${factura.tipoDoc} N° ${factura.noDocumento}` : '',
+      items: itemsDeDocumento(c, d.doc, factura),
       vence: factura?.vence ?? '', tercero: d.tercero, concepto: factura?.concepto ?? '', referencia: d.referencia,
       saldo, pago: d.pago, queda: quedaDe(saldo, d.pago), idAjuste: d.idAjuste ?? '', ajuste: d.ajuste,
     };
   });
-  return [...lq, ...dp].map((f, i) => ({ ...f, item: i + 1 }));
+  // `clave` no cambia al eliminar otra fila (`item` sí se renumera): la fila abierta sigue siendo la misma.
+  return [...lq, ...dp].map((f, i) => ({ ...f, item: i + 1, clave: `${f.tipo}-${f.documento}` }));
 }

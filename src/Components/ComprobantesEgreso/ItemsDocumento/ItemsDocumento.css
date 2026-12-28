@@ -1,0 +1,8 @@
+/* Tabla dentro de la fila desplegada de DetalleGrid. Los selectores llevan .ce-table porque la
+   tabla de afuera (../shared/shared.css) también alcanza a sus th/td. */
+.ce-doc-items{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.ce-doc-items table{width:100%;border-collapse:collapse;}
+/* Sin sticky: taparía el encabezado de la tabla principal al hacer scroll. */
+.ce-table .ce-doc-items thead th{position:static;padding:8px 12px;}
+.ce-table .ce-doc-items tbody td{padding:8px 12px;white-space:normal;}
+.ce-table .ce-doc-items tbody td.ce-num{white-space:nowrap;}
