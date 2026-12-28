@@ -27,7 +27,7 @@
 .ds-tabla tbody tr:hover{background:var(--bg);}
 .ds-tabla tbody tr:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
 .ds-tabla tbody tr.ds-sel{background:var(--primary-50);}
-.ds-tabla tbody tr.ds-sel td{color:var(--primary-dark);}
+.ds-tabla tbody tr.ds-sel td{color:var(--primary-text-strong);}
 .ds-tabla .ds-num{text-align:right;font-variant-numeric:tabular-nums;}
 .ds-strong{font-weight:var(--fw-semibold);}
 .ds-tabla td.ds-empty{text-align:center;color:var(--ink-500);padding:32px;}

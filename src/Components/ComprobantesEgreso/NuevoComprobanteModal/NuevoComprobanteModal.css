@@ -32,7 +32,7 @@
 .cf-rail-circle svg{width:13px;height:13px;stroke-width:3;}
 .cf-rail-step.active .cf-rail-circle,.cf-rail-step.done .cf-rail-circle{background:var(--primary);color:#fff;}
 .cf-rail-name{display:block;font-size:var(--fs-base);font-weight:var(--fw-medium);color:var(--ink-900);}
-.cf-rail-step.active .cf-rail-name{color:var(--primary-dark);}
+.cf-rail-step.active .cf-rail-name{color:var(--primary-text-strong);}
 .cf-rail-hint{display:block;margin-top:2px;font-size:var(--fs-sm);line-height:1.35;color:var(--ink-500);}
 
 /* ---- Panel derecho: encabezado, stepper, contenido y pie ---- */

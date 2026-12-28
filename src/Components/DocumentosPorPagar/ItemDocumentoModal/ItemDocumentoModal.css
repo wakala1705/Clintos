@@ -73,7 +73,7 @@
 .ai-disclosure{
   align-self:flex-start;display:inline-flex;align-items:center;gap:4px;padding:2px 4px;margin-left:-4px;
   border:0;border-radius:6px;background:transparent;cursor:pointer;
-  font-family:inherit;font-size:var(--fs-sm);font-weight:var(--fw-medium);color:var(--primary-dark);
+  font-family:inherit;font-size:var(--fs-sm);font-weight:var(--fw-medium);color:var(--primary-text-strong);
 }
 .ai-disclosure:hover{background:var(--gray-bg);}
 .ai-disclosure:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
@@ -131,7 +131,7 @@
   position:sticky;bottom:-20px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;
   padding:12px 14px;border-radius:var(--radius);
   border:1px solid var(--primary-100); /* lo separa del fondo del riel derecho */
-  background:var(--primary-50);color:var(--primary-dark);font-size:var(--fs-base);font-weight:var(--fw-semibold);
+  background:var(--primary-50);color:var(--primary-text-strong);font-size:var(--fs-base);font-weight:var(--fw-semibold);
 }
 .ai-total strong{font-size:var(--fs-xl);font-weight:var(--fw-bold);font-variant-numeric:tabular-nums;}
 

@@ -57,8 +57,8 @@
   background:var(--primary-50);border:1px solid var(--primary);
   font-variant-numeric:tabular-nums;
 }
-.dpp-sel-valor-label{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--primary-dark);text-transform:uppercase;letter-spacing:.02em;}
-.dpp-sel-valor-monto{font-size:var(--fs-lg);font-weight:var(--fw-bold);color:var(--primary-dark);}
+.dpp-sel-valor-label{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--primary-text-strong);text-transform:uppercase;letter-spacing:.02em;}
+.dpp-sel-valor-monto{font-size:var(--fs-lg);font-weight:var(--fw-bold);color:var(--primary-text-strong);}
 /* Marcadas fuera de la página visible: aviso ámbar junto a la cantidad (detalle en el Tooltip). */
 .dpp-sel-fuera{
   display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:20px;
@@ -75,7 +75,7 @@
 }
 .dpp-th-orden .icon{width:13px;height:13px;flex-shrink:0;color:var(--ink-400);}
 .dpp-th-orden:hover,.dpp-th-orden:hover .icon{color:var(--ink-900);}
-.dpp-th-orden.activo .icon{color:var(--primary-dark);}
+.dpp-th-orden.activo .icon{color:var(--primary-text-strong);}
 .dpp-th-orden:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px;}
 
 /* Anulada: queda para consulta, atenuada; el badge rojo dice el estado. */

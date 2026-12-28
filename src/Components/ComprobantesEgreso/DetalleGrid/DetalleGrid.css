@@ -48,7 +48,7 @@
 /* Filas desplegables: mismo tratamiento que los ítems de una factura (.dpp-items-table). */
 .ce-table .ce-grid-toggle-celda{width:1%;padding-right:0;}
 .ce-grid-toggle .icon{transition:transform .15s;}
-.ce-grid-toggle[aria-expanded="true"] .icon{transform:rotate(90deg);color:var(--primary);}
+.ce-grid-toggle[aria-expanded="true"] .icon{transform:rotate(90deg);color:var(--primary-text);}
 .ce-table tbody tr.ce-grid-desplegable{cursor:pointer;}
 .ce-table tbody tr.ce-grid-desplegable:hover,
 .ce-table tbody tr.ce-grid-desplegable:hover > td.ce-grid-acciones-td{background:var(--bg);}
@@ -68,7 +68,7 @@
 @media (prefers-reduced-motion:reduce){.ce-grid-toggle .icon{transition:none;}}
 
 /* Estado vacío que dice qué hacer (mismo tratamiento que .dpp-items-vacio en una factura). */
-.ce-grid-vacio .icon{color:var(--primary);}
+.ce-grid-vacio .icon{color:var(--primary-text);}
 .ce-grid-vacio .ce-grid-pie-vacio .icon{width:var(--btn-icon-size);height:var(--btn-icon-size);color:inherit;}
 .ce-grid-vacio p{max-width:440px;line-height:1.45;}
 .ce-grid-vacio .ce-grid-vacio-titulo{font-size:var(--fs-lg);font-weight:var(--fw-semibold);color:var(--ink-900);}

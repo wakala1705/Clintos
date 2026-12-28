@@ -78,7 +78,7 @@
 .labeledIcon {
   width: var(--btn-icon-size);
   height: var(--btn-icon-size);
-  color: var(--primary);
+  color: var(--primary-text, var(--primary));
 }
 .labeledChevron {
   width: 16px;

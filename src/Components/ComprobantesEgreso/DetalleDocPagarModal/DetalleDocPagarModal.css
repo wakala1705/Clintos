@@ -28,7 +28,7 @@
 /* 5. Leyenda de obligatorios a la izquierda del pie: .ce-leyenda-req, en ../shared/shared.css. */
 
 /* Selector DP / LQ del número de documento. */
-.dpd-prefijo{flex:0 0 88px;}
+.dpd-prefijo{flex:0 0 136px;}
 
 /* Riel de un DP: cálculo de solo lectura (documento − anticipos − por aplicar = saldo).
    Solo "Valor pago" se edita. Los LQ siguen con campos (.ai-*) porque se digitan. */

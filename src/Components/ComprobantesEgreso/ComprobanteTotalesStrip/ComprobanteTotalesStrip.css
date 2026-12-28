@@ -9,7 +9,7 @@
   font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;
 }
 .ce-total-cell.destacado{background:var(--primary-50);}
-.ce-total-cell.destacado dt,.ce-total-cell.destacado dd{color:var(--primary-dark);}
+.ce-total-cell.destacado dt,.ce-total-cell.destacado dd{color:var(--primary-text-strong);}
 
 /* Tablet: 2 columnas × 2 filas para que las cifras no se corten. */
 @media (max-width:1024px){

@@ -73,14 +73,14 @@
 .selected,
 .selected:hover:not(:disabled) {
   background: var(--primary-50);
-  color: var(--primary-dark);
+  color: var(--primary-text-strong, var(--primary-dark));
 }
 .check {
   width: var(--dropdown-icon-size);
   height: var(--dropdown-icon-size);
   flex-shrink: 0;
   margin-left: auto;
-  color: var(--primary-dark);
+  color: var(--primary-text-strong, var(--primary-dark));
 }
 
 /* Tonos (menús de acciones): destructiva / advertencia. */
@@ -96,7 +96,7 @@
 /* Ícono destacado sin implicar severidad (RowActionsMenu de Facturación,
    encargo explícito) -- a diferencia de danger/warn, no tiñe el texto ni el
    hover: es solo el color del ícono. */
-.iconPrimary { color: var(--primary); }
+.iconPrimary { color: var(--primary-text, var(--primary)); }
 
 /* ---------- Estructura ---------- */
 .divider {

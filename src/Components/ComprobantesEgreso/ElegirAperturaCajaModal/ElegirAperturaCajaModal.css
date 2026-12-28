@@ -25,7 +25,7 @@
 .ac-tabla tbody tr:hover{background:var(--bg);}
 .ac-tabla tbody tr:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
 .ac-tabla tbody tr.ac-sel{background:var(--primary-50);}
-.ac-tabla tbody tr.ac-sel td{color:var(--primary-dark);}
+.ac-tabla tbody tr.ac-sel td{color:var(--primary-text-strong);}
 .ac-strong{font-weight:var(--fw-semibold);}
 .ac-tabla td.ac-empty{text-align:center;color:var(--ink-500);padding:32px;}
 

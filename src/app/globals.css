@@ -102,6 +102,18 @@
   --th-secondary-color: var(--ink-500);
   --th-secondary-tt: uppercase;
   --th-secondary-ls: .02em;
+
+  /* Azul de marca usado como TEXTO o ícono sobre el fondo del módulo (ver
+     AGENTS.md "Azul de texto"). En claro son --primary/--primary-dark; en
+     oscuro esos azules casi no se leen, así que pasan a un azul claro.
+     --primary/--primary-dark siguen siendo los de fondos y bordes. */
+  --primary-text: var(--primary);
+  --primary-text-strong: var(--primary-dark);
+}
+
+html[data-theme="dark"] {
+  --primary-text: #7db8f7;
+  --primary-text-strong: #7db8f7;
 }
 
 @media (prefers-color-scheme: dark) {

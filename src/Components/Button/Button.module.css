@@ -75,7 +75,7 @@
   border-color: var(--ink-400);
 }
 .secondaryAccent .icon {
-  color: var(--primary);
+  color: var(--primary-text, var(--primary));
 }
 
 /* Igual que .secondaryAccent pero con el ícono en --red: acciones destructivas
@@ -95,7 +95,7 @@
 
 .outline {
   background: transparent;
-  color: var(--primary);
+  color: var(--primary-text, var(--primary));
   border-color: var(--primary);
 }
 .outline:hover {
@@ -104,7 +104,7 @@
 
 .tinted {
   background: var(--primary-50);
-  color: var(--primary-dark);
+  color: var(--primary-text-strong, var(--primary-dark));
   border-color: var(--primary-100);
 }
 .tinted:hover {

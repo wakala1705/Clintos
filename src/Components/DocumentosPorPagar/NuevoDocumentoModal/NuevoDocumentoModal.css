@@ -32,7 +32,7 @@
 .nd-rail-circle svg{width:13px;height:13px;stroke-width:3;}
 .nd-rail-step.active .nd-rail-circle,.nd-rail-step.done .nd-rail-circle{background:var(--primary);color:#fff;}
 .nd-rail-name{display:block;font-size:var(--fs-base);font-weight:var(--fw-medium);color:var(--ink-900);}
-.nd-rail-step.active .nd-rail-name{color:var(--primary-dark);}
+.nd-rail-step.active .nd-rail-name{color:var(--primary-text-strong);}
 .nd-rail-hint{display:block;margin-top:2px;font-size:var(--fs-sm);line-height:1.35;color:var(--ink-500);}
 
 /* ---- Panel derecho: encabezado, stepper, contenido y pie ---- */
@@ -76,8 +76,8 @@
 .nd-error{margin:0;font-size:var(--fs-sm);color:var(--red);}
 .nd-help{margin:0;font-size:var(--fs-sm);color:var(--ink-500);}
 /* Acción dentro de una ayuda ("Usar la sugerida" del vencimiento): un enlace, no un botón. */
-.nd-link{padding:0;border:0;background:none;font:inherit;font-weight:var(--fw-medium);color:var(--primary-dark);text-decoration:underline;cursor:pointer;}
-.nd-link:hover{color:var(--primary);}
+.nd-link{padding:0;border:0;background:none;font:inherit;font-weight:var(--fw-medium);color:var(--primary-text-strong);text-decoration:underline;cursor:pointer;}
+.nd-link:hover{color:var(--primary-text);}
 .nd-link:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:2px;}
 
 .nd-input{
@@ -110,7 +110,7 @@
 .nd-disclosure{
   align-self:flex-start;display:inline-flex;align-items:center;gap:4px;padding:2px 4px;margin-left:-4px;
   border:0;border-radius:6px;background:transparent;cursor:pointer;
-  font-family:inherit;font-size:var(--fs-sm);font-weight:var(--fw-medium);color:var(--primary-dark);
+  font-family:inherit;font-size:var(--fs-sm);font-weight:var(--fw-medium);color:var(--primary-text-strong);
 }
 .nd-disclosure:hover{background:var(--gray-bg);}
 .nd-disclosure:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}

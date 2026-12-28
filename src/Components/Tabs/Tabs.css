@@ -17,7 +17,7 @@
 .ui-tab:hover{background:var(--gray-bg);color:var(--ink-900);}
 .ui-tab:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
 .ui-tab[aria-selected="true"]{
-  background:var(--surface);color:var(--primary-dark);
+  background:var(--surface);color:var(--primary-text-strong, var(--primary-dark));
   border-color:var(--border);
 }
 .ui-tab-count{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--ink-500);}
