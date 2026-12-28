@@ -20,10 +20,22 @@
 .fve-docs-table tbody td{padding-left:10px;padding-right:10px;}
 .fve-docs-table .fve-ellipsis{max-width:320px;}
 
+/* Encabezado que ordena (Fecha, Total, Saldo). */
+.fve-th-orden{
+  display:inline-flex;align-items:center;gap:4px;padding:0;border:none;background:transparent;
+  font:inherit;color:inherit;cursor:pointer;
+}
+.fve-th-orden .icon{width:13px;height:13px;flex-shrink:0;color:var(--ink-400);}
+.fve-th-orden:hover,.fve-th-orden:hover .icon{color:var(--ink-900);}
+.fve-th-orden.activo .icon{color:var(--primary-text-strong);}
+.fve-th-orden:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px;}
+
 /* Suma de lo listado (todas las páginas), al pie del área de la tabla. */
 .fve-suma{
-  flex-shrink:0;display:flex;align-items:center;justify-content:flex-end;gap:12px;
+  flex-shrink:0;display:flex;align-items:center;justify-content:flex-end;gap:4px 12px;flex-wrap:wrap;
   padding:8px 16px;background:var(--table-header-bg);border-top:1px solid var(--border);
   font-size:var(--fs-base);color:var(--ink-500);
 }
 .fve-suma strong{font-size:var(--fs-lg);font-weight:var(--fw-bold);color:var(--ink-900);font-variant-numeric:tabular-nums;}
+.fve-suma-saldo{display:inline-flex;align-items:center;gap:12px;margin-left:4px;padding-left:16px;border-left:1px solid var(--border);}
+.fve-suma .fve-suma-saldo strong{color:var(--primary-text-strong);}

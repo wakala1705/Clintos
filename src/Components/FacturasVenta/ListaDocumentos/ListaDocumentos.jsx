@@ -5,11 +5,13 @@ import './ListaDocumentos.css';
 import SplitPane from '@/Components/SplitPane/SplitPane';
 import TablePagination from '@/Components/TablePagination/TablePagination';
 import VentaToolbar from '../VentaToolbar/VentaToolbar';
+import VentaFiltrosActivos from '../VentaFiltrosActivos/VentaFiltrosActivos';
 import VentaTable from '../VentaTable/VentaTable';
 import VentaDetalle from '../VentaDetalle/VentaDetalle';
 import VentaDetalleModal from '../VentaDetalleModal/VentaDetalleModal';
 import { FILTROS_INICIALES, contarPorDian, filtrarDocumentos, vecinos } from '@/hooks/FacturasVenta/filtros';
 import { COLUMNAS_DEFAULT, COLUMNAS_OPCIONALES } from '@/hooks/FacturasVenta/columnas';
+import { ordenarDocumentos, siguienteOrden } from '@/hooks/FacturasVenta/orden';
 import { crearFacturasVenta } from '@/hooks/FacturasVenta/mockFacturasVenta';
 import {
   SPLIT_RATIO_DEFAULT, setColumnasVisibles, setSplitRatio, setVistaModo,
@@ -23,6 +25,7 @@ export default function ListaDocumentos() {
   const [hoy] = useState(hoyISO);
   const [todos] = useState(() => crearFacturasVenta(hoy));
   const [filtros, setFiltros] = useState(FILTROS_INICIALES);
+  const [orden, setOrden] = useState(null); // { campo, dir }; null = de la más reciente a la más antigua
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [seleccionadoId, setSeleccionadoId] = useState(null);
@@ -34,7 +37,10 @@ export default function ListaDocumentos() {
   const columnas = useColumnasVisibles();
 
   const counts = useMemo(() => contarPorDian(todos, filtros), [todos, filtros]);
-  const filtrados = useMemo(() => filtrarDocumentos(todos, filtros), [todos, filtros]);
+  const filtrados = useMemo(
+    () => ordenarDocumentos(filtrarDocumentos(todos, filtros), orden, todos),
+    [todos, filtros, orden],
+  );
   const paginaActual = Math.min(page, Math.max(1, Math.ceil(filtrados.length / pageSize)));
   const visibles = filtrados.slice((paginaActual - 1) * pageSize, paginaActual * pageSize);
   // Si el seleccionado ya no está en la página visible, se muestra el primero.
@@ -76,6 +82,9 @@ export default function ListaDocumentos() {
         visibles={visibles}
         filtrados={filtrados}
         todos={todos}
+        hoy={hoy}
+        orden={orden}
+        onOrdenar={(campo) => { setOrden((o) => siguienteOrden(o, campo)); setPage(1); }}
         seleccionadoId={dividida ? seleccionado?.numero ?? null : null}
         columnas={columnas}
         onSeleccionar={dividida ? setSeleccionadoId : setModalId}
@@ -108,6 +117,8 @@ export default function ListaDocumentos() {
           onToggleColumna={(id) => setColumnasVisibles({ ...columnas, [id]: !columnas[id] })}
           onRestablecerColumnas={() => setColumnasVisibles(COLUMNAS_DEFAULT)}
         />
+
+        <VentaFiltrosActivos filtros={filtros} onChange={cambiarFiltros} />
 
         {dividida ? (
           <SplitPane

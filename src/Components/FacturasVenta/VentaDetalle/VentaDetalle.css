@@ -17,9 +17,6 @@
 
 .fve-detalle-sub{font-weight:var(--fw-regular);color:var(--ink-500);}
 
-/* Dato que falta y hay que resolver (sin radicar). */
-.fve-detalle-pendiente{color:var(--amber-fg);font-weight:var(--fw-semibold);}
-
 /* Estado de la DIAN + "Copiar CUFE" (acción discreta junto al badge). */
 .fve-dian{display:inline-flex;align-items:center;gap:4px;}
 .fve-cufe-btn{

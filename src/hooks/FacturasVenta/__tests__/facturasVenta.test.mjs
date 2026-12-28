@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calcularTotales, notasDe, saldoDe, valorTotal, remisionUnica } from '../calculos.js';
-import { FILTROS_INICIALES, contarFiltrosPopover, contarPorDian, filtrarDocumentos, hayFiltrosActivos, haceCuanto, vecinos } from '../filtros.js';
+import { calcularTotales, notasDe, saldoDe, valorTotal, motivoSaldo, remisionUnica, saldoTotal } from '../calculos.js';
+import { FILTROS_INICIALES, contarFiltrosPopover, contarPorDian, filtrarDocumentos, hayFiltrosActivos, filtrosActivos, haceCuanto, vecinos } from '../filtros.js';
+import { ordenarDocumentos, siguienteOrden } from '../orden.js';
 import { COLUMNAS_DEFAULT, parseColumnas } from '../columnas.js';
 import { crearFacturasVenta } from '../mockFacturasVenta.js';
 
@@ -99,4 +100,47 @@ test('haceCuanto: hoy, 1 día y varios días', () => {
   assert.equal(haceCuanto(HOY, HOY), 'hoy');
   assert.equal(haceCuanto('2026-12-27', HOY), 'hace 1 día');
   assert.equal(haceCuanto('2026-11-28', HOY), 'hace 30 días');
+});
+
+test('motivoSaldo: explica por qué el saldo no es el total', () => {
+  const m = (numero) => motivoSaldo(de(numero), DOCS);
+  assert.deepEqual(m('SETT9000444'), { tipo: 'pagada', valor: 134024 });
+  assert.deepEqual(m('SETT9000446'), { tipo: 'anulada', valor: 134024 });
+  assert.deepEqual(m('SETT9000449'), { tipo: 'abono', valor: 300000 });
+  assert.deepEqual(m('SETT9000451'), { tipo: 'notas', valor: -51000 });
+  assert.deepEqual(m('SETT9000447'), { tipo: 'notas', valor: 12000 });
+  assert.equal(m('SETT9000455'), null);
+  assert.equal(m('NC0000013'), null);
+  const pagadaDeMas = { ...de('SETT9000455'), pagos: [{ fecha: HOY, comprobante: 'X', medio: '', valor: 140000 }] };
+  assert.deepEqual(motivoSaldo(pagadaDeMas, DOCS), { tipo: 'aFavor', valor: 5976 });
+});
+
+test('saldoTotal: suma saldos; con toda la lista = valor total − pagos', () => {
+  assert.equal(saldoTotal(DOCS, DOCS), valorTotal(DOCS) - 300000 - 134024);
+  assert.equal(saldoTotal([de('SETT9000451')], DOCS), 660203); // la nota cuenta aunque no esté listada
+});
+
+test('orden: ciclo de tres clics, y las notas al final por saldo', () => {
+  const o1 = siguienteOrden(null, 'saldo');
+  assert.deepEqual(o1, { campo: 'saldo', dir: 'desc' });
+  const o2 = siguienteOrden(o1, 'saldo');
+  assert.deepEqual(o2, { campo: 'saldo', dir: 'asc' });
+  assert.equal(siguienteOrden(o2, 'saldo'), null);
+  assert.deepEqual(siguienteOrden(o2, 'fecha'), { campo: 'fecha', dir: 'asc' });
+  for (const o of [o1, o2]) {
+    assert.ok(ordenarDocumentos(DOCS, o, DOCS).slice(-3).every((d) => d.tipo !== 'factura'));
+  }
+  assert.equal(ordenarDocumentos(DOCS, o1, DOCS)[0].numero, 'SETT9000451');
+  assert.equal(ordenarDocumentos(DOCS, { campo: 'fecha', dir: 'asc' }, DOCS)[0].numero, 'SETT9000444');
+  assert.equal(ordenarDocumentos(DOCS, { campo: 'total', dir: 'asc' }, DOCS)[0].numero, 'NC0000012');
+  assert.equal(ordenarDocumentos(DOCS, null, DOCS), DOCS);
+});
+
+test('filtrosActivos: uno por filtro del popover, y `quitar` lo limpia', () => {
+  const f = { ...FILTROS_INICIALES, desde: '2026-12-01', hasta: '2026-12-15', tipo: 'factura', radicacion: 'no', conSaldo: true };
+  const chips = filtrosActivos(f);
+  assert.deepEqual(chips.map((c) => c.label), ['01/12/2026 – 15/12/2026', 'Facturas', 'Sin radicar', 'Solo con saldo']);
+  assert.deepEqual(chips.reduce((acc, c) => ({ ...acc, ...c.quitar }), f), FILTROS_INICIALES);
+  assert.equal(filtrosActivos({ ...FILTROS_INICIALES, desde: '2026-12-01' })[0].label, 'Desde 01/12/2026');
+  assert.deepEqual(filtrosActivos({ ...FILTROS_INICIALES, query: 'x', dian: 'validados' }), []);
 });

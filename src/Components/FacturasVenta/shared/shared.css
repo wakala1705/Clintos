@@ -68,6 +68,8 @@ label.fp-section-title{display:block;}
 .fve-strong{color:var(--ink-900);font-weight:var(--fw-semibold);}
 .fve-sub{font-size:var(--fs-sm);color:var(--ink-500);}
 .fve-muted{color:var(--ink-500);}
+/* Falta y hay que resolverlo (sin radicar): lista y detalle. */
+.fve-pendiente{color:var(--amber-fg);font-weight:var(--fw-semibold);}
 .fve-ellipsis{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .fve-empty{
   flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;

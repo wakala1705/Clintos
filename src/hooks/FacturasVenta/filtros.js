@@ -1,6 +1,6 @@
 // @ts-check
 // Filtros de Facturas de venta (facturas y notas en la misma lista). Lógica pura.
-import { diasEntre } from '../DocumentosPorPagar/formato.js';
+import { diasEntre, formatFecha } from '../DocumentosPorPagar/formato.js';
 import { saldoDe } from './calculos.js';
 
 /** @typedef {import('./calculos.js').Documento} Documento */
@@ -116,4 +116,26 @@ export function haceCuanto(fecha, hoy) {
   const n = diasEntre(fecha, hoy);
   if (n <= 0) return 'hoy';
   return n === 1 ? 'hace 1 día' : `hace ${n} días`;
+}
+
+/**
+ * Filtros del popover aplicados, para mostrarlos bajo la barra. `quitar`: cambio que los limpia.
+ * @param {Filtros} f @returns {{ key: string, label: string, quitar: Partial<Filtros> }[]}
+ */
+export function filtrosActivos(f) {
+  const chips = [];
+  if (f.desde || f.hasta) {
+    const label = f.desde && f.hasta
+      ? `${formatFecha(f.desde)} – ${formatFecha(f.hasta)}`
+      : f.desde ? `Desde ${formatFecha(f.desde)}` : `Hasta ${formatFecha(f.hasta)}`;
+    chips.push({ key: 'fechas', label, quitar: { desde: '', hasta: '' } });
+  }
+  if (f.tipo !== 'todos') {
+    chips.push({ key: 'tipo', label: TIPO_OPTIONS.find((o) => o.value === f.tipo)?.label ?? f.tipo, quitar: { tipo: 'todos' } });
+  }
+  if (f.radicacion !== 'todos') {
+    chips.push({ key: 'radicacion', label: RADICACION_OPTIONS.find((o) => o.value === f.radicacion)?.label ?? f.radicacion, quitar: { radicacion: 'todos' } });
+  }
+  if (f.conSaldo) chips.push({ key: 'conSaldo', label: 'Solo con saldo', quitar: { conSaldo: false } });
+  return chips;
 }

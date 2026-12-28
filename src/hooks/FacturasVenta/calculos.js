@@ -66,3 +66,26 @@ export function remisionUnica(d) {
   const remisiones = new Set(d.items.map((it) => it.remision));
   return remisiones.size === 1 ? d.items[0].remision || null : null;
 }
+
+/** Suma de los saldos por cobrar de las facturas listadas. @param {Documento[]} docs @param {Documento[]} todos */
+export function saldoTotal(docs, todos) {
+  return centavos(docs.reduce((s, d) => s + (saldoDe(d, todos)?.saldo ?? 0), 0));
+}
+
+/**
+ * Por qué el saldo no es el total: pagada, anulada con nota, abono, a favor del cliente o ajustada
+ * por notas. null si no hay nada que explicar (o es una nota).
+ * @param {Documento} d @param {Documento[]} todos
+ * @returns {{ tipo: 'pagada' | 'anulada' | 'aFavor' | 'abono' | 'notas', valor: number } | null}
+ */
+export function motivoSaldo(d, todos) {
+  const cobro = saldoDe(d, todos);
+  if (!cobro) return null;
+  const { notas, pagado, saldo } = cobro;
+  if (saldo < 0) return { tipo: 'aFavor', valor: -saldo };
+  if (saldo === 0 && pagado > 0) return { tipo: 'pagada', valor: pagado };
+  if (saldo === 0 && notas < 0) return { tipo: 'anulada', valor: -notas };
+  if (pagado > 0) return { tipo: 'abono', valor: pagado };
+  if (notas !== 0) return { tipo: 'notas', valor: notas };
+  return null;
+}

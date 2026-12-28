@@ -155,7 +155,7 @@ export default function VentaDetalle({
           {esFactura && (
             <Dato label="Radicación">
               {d.radicacion ? formatFecha(d.radicacion) : cobro.saldo > 0 ? (
-                <span className="fve-detalle-pendiente" title={`Factura emitida ${haceCuanto(d.fecha, hoy)}`}>
+                <span className="fve-pendiente" title={`Factura emitida ${haceCuanto(d.fecha, hoy)}`}>
                   Sin radicar · {haceCuanto(d.fecha, hoy)}
                 </span>
               ) : 'Sin radicar' /* sin saldo (p. ej. anulada con una nota) no es algo pendiente */}
