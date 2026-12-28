@@ -1380,7 +1380,9 @@ las otras 4 son cascarón.
 - **Vista**: Lista por defecto (detalle en modal; a pedido) o Dividida (lista arriba, detalle abajo). Columnas
   poco usadas del visor anterior, ocultas y activables en "Configuración de vista".
 - **Detalle**: el estado de la DIAN va junto al título de la ventana (en Dividida, sin título, va en la
-  banda con el número; prop `conTitulo`). CUFE solo si existe, "Sin radicar" en ámbar, y la remisión se
+  banda con el número; prop `conTitulo`). El CUFE no se muestra: "Copiar CUFE" junto a ese estado. "Sin radicar · hace N días"
+  en ámbar mientras haya saldo. Factura ↔ nota se enlazan (`onAbrir`). La ventana recorre la lista filtrada
+  con Anterior/Siguiente (`vecinos`). La columna IVA solo sale si algún ítem tiene, y la remisión se
   muestra una vez en la banda si es la misma en todos los ítems (`remisionUnica`); si no, por ítem.
 - **Menú "⋯"**: las 6 primeras opciones del menú del visor anterior (Factura, Detalle, Estado, Factura
   electrónica = "EFactura", Marcar, Impuestos) + Copiar CUFE. Solo Detalle y Copiar CUFE hacen algo; las

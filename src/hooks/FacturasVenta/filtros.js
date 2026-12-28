@@ -1,5 +1,6 @@
 // @ts-check
 // Filtros de Facturas de venta (facturas y notas en la misma lista). Lógica pura.
+import { diasEntre } from '../DocumentosPorPagar/formato.js';
 import { saldoDe } from './calculos.js';
 
 /** @typedef {import('./calculos.js').Documento} Documento */
@@ -96,4 +97,23 @@ export function contarPorDian(docs, f) {
   const base = filtrarDocumentos(docs, f, 'dian');
   const validados = base.filter(estaValidado).length;
   return { todos: base.length, validados, sinEnviar: base.length - validados };
+}
+
+/**
+ * Posición y vecinos de un documento en la lista filtrada; null si no está en ella.
+ * @param {Documento[]} docs @param {string} numero
+ */
+export function vecinos(docs, numero) {
+  const i = docs.findIndex((d) => d.numero === numero);
+  if (i < 0) return null;
+  return {
+    posicion: i + 1, total: docs.length, anterior: docs[i - 1]?.numero ?? null, siguiente: docs[i + 1]?.numero ?? null,
+  };
+}
+
+/** Antigüedad: "hoy", "hace 1 día", "hace 4 días". @param {string} fecha @param {string} hoy */
+export function haceCuanto(fecha, hoy) {
+  const n = diasEntre(fecha, hoy);
+  if (n <= 0) return 'hoy';
+  return n === 1 ? 'hace 1 día' : `hace ${n} días`;
 }

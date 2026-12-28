@@ -8,7 +8,7 @@ import VentaToolbar from '../VentaToolbar/VentaToolbar';
 import VentaTable from '../VentaTable/VentaTable';
 import VentaDetalle from '../VentaDetalle/VentaDetalle';
 import VentaDetalleModal from '../VentaDetalleModal/VentaDetalleModal';
-import { FILTROS_INICIALES, contarPorDian, filtrarDocumentos } from '@/hooks/FacturasVenta/filtros';
+import { FILTROS_INICIALES, contarPorDian, filtrarDocumentos, vecinos } from '@/hooks/FacturasVenta/filtros';
 import { COLUMNAS_DEFAULT, COLUMNAS_OPCIONALES } from '@/hooks/FacturasVenta/columnas';
 import { crearFacturasVenta } from '@/hooks/FacturasVenta/mockFacturasVenta';
 import {
@@ -20,7 +20,8 @@ import { hoyISO } from '@/hooks/DocumentosPorPagar/formato';
 // Facturas y notas en una misma lista, de solo consulta (aquí no se crean facturas).
 // "Lista" (por defecto): el detalle va en un modal; "Dividida": detalle del seleccionado debajo.
 export default function ListaDocumentos() {
-  const [todos] = useState(() => crearFacturasVenta(hoyISO()));
+  const [hoy] = useState(hoyISO);
+  const [todos] = useState(() => crearFacturasVenta(hoy));
   const [filtros, setFiltros] = useState(FILTROS_INICIALES);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -54,6 +55,13 @@ export default function ListaDocumentos() {
     } catch {
       toast(`No se pudo copiar el ${nombre}.`);
     }
+  }
+
+  // Anterior/Siguiente de la ventana: la lista de atrás acompaña (página y selección).
+  function navegar(numero) {
+    setModalId(numero);
+    setSeleccionadoId(numero);
+    setPage(Math.floor(filtrados.findIndex((d) => d.numero === numero) / pageSize) + 1);
   }
 
   // Cualquier cambio de filtro vuelve a la primera página.
@@ -108,13 +116,22 @@ export default function ListaDocumentos() {
             defaultRatio={SPLIT_RATIO_DEFAULT}
             label="Redimensionar lista y detalle"
             top={lista}
-            bottom={<VentaDetalle key={seleccionado?.numero ?? 'vacio'} documento={seleccionado} todos={todos} onCopiar={copiar} />}
+            bottom={<VentaDetalle key={seleccionado?.numero ?? 'vacio'} documento={seleccionado} todos={todos} hoy={hoy} onCopiar={copiar} onAbrir={setModalId} />}
           />
         ) : lista}
       </div>
 
       {enModal && (
-        <VentaDetalleModal documento={enModal} todos={todos} onCopiar={copiar} onClose={() => setModalId(null)} />
+        <VentaDetalleModal
+          documento={enModal}
+          todos={todos}
+          hoy={hoy}
+          nav={vecinos(filtrados, enModal.numero)}
+          onNavegar={navegar}
+          onAbrir={setModalId}
+          onCopiar={copiar}
+          onClose={() => setModalId(null)}
+        />
       )}
 
       <div className={`fve-toast${aviso ? ' show' : ''}`} role="status" aria-live="polite">

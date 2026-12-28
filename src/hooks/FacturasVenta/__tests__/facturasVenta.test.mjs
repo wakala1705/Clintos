@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calcularTotales, notasDe, saldoDe, valorTotal, remisionUnica } from '../calculos.js';
-import { FILTROS_INICIALES, contarFiltrosPopover, contarPorDian, filtrarDocumentos, hayFiltrosActivos } from '../filtros.js';
+import { FILTROS_INICIALES, contarFiltrosPopover, contarPorDian, filtrarDocumentos, hayFiltrosActivos, haceCuanto, vecinos } from '../filtros.js';
 import { COLUMNAS_DEFAULT, parseColumnas } from '../columnas.js';
 import { crearFacturasVenta } from '../mockFacturasVenta.js';
 
@@ -85,4 +85,18 @@ test('remisionUnica: solo si todos los ítems comparten la misma', () => {
   assert.equal(con('A', 'B'), null);
   assert.equal(con(''), null);
   assert.equal(con(), null);
+});
+
+test('vecinos: siguen la lista filtrada; null si el documento no está en ella', () => {
+  const [a, b, c] = DOCS;
+  assert.deepEqual(vecinos([a, b, c], b.numero), { posicion: 2, total: 3, anterior: a.numero, siguiente: c.numero });
+  assert.equal(vecinos([a, b], a.numero).anterior, null);
+  assert.equal(vecinos([a, b], b.numero).siguiente, null);
+  assert.equal(vecinos([a, b], c.numero), null);
+});
+
+test('haceCuanto: hoy, 1 día y varios días', () => {
+  assert.equal(haceCuanto(HOY, HOY), 'hoy');
+  assert.equal(haceCuanto('2026-12-27', HOY), 'hace 1 día');
+  assert.equal(haceCuanto('2026-11-28', HOY), 'hace 30 días');
 });

@@ -20,17 +20,21 @@
 /* Dato que falta y hay que resolver (sin radicar). */
 .fve-detalle-pendiente{color:var(--amber-fg);font-weight:var(--fw-semibold);}
 
-/* CUFE: 96 caracteres; se corta con "…" y se copia completo con el botón. */
-.fve-cufe{display:flex;align-items:center;gap:4px;min-width:0;}
-.fve-cufe .fve-detalle-corte{max-width:180px;white-space:nowrap;}
+/* Estado de la DIAN + "Copiar CUFE" (acción discreta junto al badge). */
+.fve-dian{display:inline-flex;align-items:center;gap:4px;}
 .fve-cufe-btn{
-  width:24px;height:24px;margin:-4px 0;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;padding:0;
+  height:26px;padding:0 8px;flex-shrink:0;display:inline-flex;align-items:center;gap:6px;
   border:none;border-radius:var(--dropdown-trigger-radius);background:transparent;color:var(--ink-500);cursor:pointer;
-  transition:background .15s,color .15s;
+  font:inherit;font-size:var(--fs-sm);font-weight:var(--fw-medium);white-space:nowrap;transition:background .15s,color .15s;
 }
 .fve-cufe-btn .icon{width:15px;height:15px;}
 .fve-cufe-btn:hover{background:var(--gray-bg);color:var(--ink-900);}
 .fve-cufe-btn:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+
+/* Número de una nota o de su factura: abre ese documento. */
+.fve-link{padding:0;border:0;background:none;font:inherit;font-weight:var(--fw-semibold);color:var(--primary-text-strong);text-decoration:underline;cursor:pointer;}
+.fve-link:hover{color:var(--primary-text);}
+.fve-link:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:2px;}
 
 /* Totales en una fila que se lee como fórmula: 4 celdas, o 7 con notas, pagos y saldo. */
 .fve-totales{grid-template-columns:repeat(4,minmax(0,1fr));}

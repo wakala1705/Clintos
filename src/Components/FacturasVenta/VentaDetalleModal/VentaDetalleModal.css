@@ -12,3 +12,10 @@
 .fve-detalle-modal-body .fve-totales{
   margin:0 16px 16px;border:1px solid var(--border);border-radius:0 0 var(--radius) var(--radius);overflow:hidden;
 }
+
+.fve-detalle-modal:focus{outline:none;}
+
+/* Recorrer la lista sin cerrar la ventana: a la izquierda del pie, lejos de "Cerrar". */
+.fve-nav{margin-right:auto;display:flex;align-items:center;gap:12px;}
+.fve-nav-posicion{min-width:64px;text-align:center;font-size:var(--fs-base);color:var(--ink-500);font-variant-numeric:tabular-nums;}
+.fve-nav-icon{width:var(--btn-icon-size);height:var(--btn-icon-size);}
