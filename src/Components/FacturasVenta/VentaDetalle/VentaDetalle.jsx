@@ -7,9 +7,9 @@ import Badge from '@/Components/Badge/Badge';
 import Tabs from '@/Components/Tabs/Tabs';
 import Tooltip from '@/Components/Tooltip/Tooltip';
 import {
-  calcularTotales, notasDe, saldoDe, totalItem,
+  calcularTotales, notasDe, remisionUnica, saldoDe, totalItem,
 } from '@/hooks/FacturasVenta/calculos';
-import { TIPO_LABEL } from '@/hooks/FacturasVenta/filtros';
+import { TIPO_LABEL, estaValidado } from '@/hooks/FacturasVenta/filtros';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 
 function Dato({ label, children, largo = false, title }) {
@@ -19,6 +19,13 @@ function Dato({ label, children, largo = false, title }) {
       <span className="fve-detalle-valor" title={title}>{children}</span>
     </div>
   );
+}
+
+// Estado ante la DIAN: junto al título en la ventana, o en la banda en la vista Dividida.
+export function DianBadge({ documento }) {
+  return estaValidado(documento)
+    ? <Badge tone="success">Validada por la DIAN</Badge>
+    : <Badge tone="warn">Sin enviar a la DIAN</Badge>;
 }
 
 // Cifra con su signo cuando no es cero; el cero va atenuado.
@@ -68,6 +75,8 @@ const COLS_ITEMS = [
   { label: 'IVA', num: true, valor: (it) => (it.iva ? `${it.iva} %` : '—') },
   { label: 'Total', num: true, valor: (it) => <span className="fve-strong">{formatMoneda(totalItem(it).total)}</span> },
 ];
+// Con una sola remisión para todos los ítems, se muestra una vez en la banda.
+const COLS_ITEMS_SIN_REMISION = COLS_ITEMS.filter((c) => c.label !== 'Remisión');
 const COLS_PAGOS = [
   { label: 'Comprobante', valor: (p) => <span className="fve-strong">{p.comprobante}</span> },
   { label: 'Fecha', valor: (p) => formatFecha(p.fecha) },
@@ -84,7 +93,9 @@ const COLS_NOTAS = [
 
 // Detalle de solo lectura: datos del cliente y de la DIAN, pestañas (ítems; pagos y notas si es
 // factura) y totales como fórmula. Montarlo con `key={numero}` para volver a "Ítems" al cambiar.
-export default function VentaDetalle({ documento: d, todos, onCopiar }) {
+// `conTitulo`: quien lo monta ya muestra el número y el estado de la DIAN (la ventana), así que
+// la banda no los repite.
+export default function VentaDetalle({ documento: d, todos, onCopiar, conTitulo = false }) {
   const [tab, setTab] = useState('items');
 
   if (!d) {
@@ -101,6 +112,7 @@ export default function VentaDetalle({ documento: d, todos, onCopiar }) {
   const notas = notasDe(d, todos);
   const t = calcularTotales(d);
   const cobro = saldoDe(d, todos);
+  const remision = remisionUnica(d);
   const tabs = [
     { value: 'items', label: 'Ítems', count: d.items.length },
     ...(esFactura ? [
@@ -113,36 +125,42 @@ export default function VentaDetalle({ documento: d, todos, onCopiar }) {
     <>
       <div className="fve-detalle-banda">
         <div className="fve-detalle-datos">
-          <Dato label={TIPO_LABEL[d.tipo]}>{d.numero}</Dato>
+          {!conTitulo && <Dato label={TIPO_LABEL[d.tipo]}>{d.numero}</Dato>}
+          {!conTitulo && <Dato label="DIAN"><DianBadge documento={d} /></Dato>}
           {!esFactura && <Dato label="Factura que afecta">{d.facturaRef}</Dato>}
           {!esFactura && <Dato label="Motivo">{d.motivo}</Dato>}
           <Dato label="Cliente" largo title={`${d.razonSocial} · NIT: ${d.idTercero}`}>
             <span className="fve-detalle-corte">{d.razonSocial}</span>
             <span className="fve-detalle-sub fve-detalle-fijo">&nbsp;· NIT: {d.idTercero}</span>
           </Dato>
-          <Dato label="Dirección">{d.direccion}</Dato>
-          <Dato label="Teléfono">{d.telefono}</Dato>
           <Dato label="Fecha">{formatFecha(d.fecha)}</Dato>
-          {esFactura && <Dato label="Radicación">{d.radicacion ? formatFecha(d.radicacion) : 'Sin radicar'}</Dato>}
-          <Dato label="Vendedor">{d.vendedor}</Dato>
-          <div className="fve-detalle-dato">
-            <span className="fve-detalle-label">{codigo}</span>
-            {d.cufe ? (
+          {esFactura && (
+            <Dato label="Radicación">
+              {d.radicacion ? formatFecha(d.radicacion) : <span className="fve-detalle-pendiente">Sin radicar</span>}
+            </Dato>
+          )}
+          {remision && <Dato label="Remisión">{remision}</Dato>}
+          {d.cufe && (
+            <div className="fve-detalle-dato">
+              <span className="fve-detalle-label">{codigo}</span>
               <span className="fve-detalle-valor fve-cufe">
                 <span className="fve-detalle-corte" title={d.cufe}>{d.cufe}</span>
                 <button type="button" className="fve-cufe-btn" aria-label={`Copiar ${codigo}`} title={`Copiar ${codigo}`} onClick={() => onCopiar(d.cufe, codigo)}>
                   <LuCopy className="icon" aria-hidden="true" />
                 </button>
               </span>
-            ) : <Badge tone="warn">Sin enviar a la DIAN</Badge>}
-          </div>
+            </div>
+          )}
+          <Dato label="Dirección">{d.direccion}</Dato>
+          <Dato label="Teléfono">{d.telefono}</Dato>
+          <Dato label="Vendedor">{d.vendedor}</Dato>
         </div>
       </div>
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} ariaLabel={`Detalle de ${d.numero}`} />
 
       <div className="fve-detalle-panel" role="tabpanel">
-        {tab === 'items' && <TablaSimple columnas={COLS_ITEMS} filas={d.items} clave={(_, i) => i} vacio="Sin ítems." />}
+        {tab === 'items' && <TablaSimple columnas={remision ? COLS_ITEMS_SIN_REMISION : COLS_ITEMS} filas={d.items} clave={(_, i) => i} vacio="Sin ítems." />}
         {tab === 'pagos' && <TablaSimple columnas={COLS_PAGOS} filas={d.pagos} clave={(p) => p.comprobante} vacio="Esta factura no tiene pagos registrados." />}
         {tab === 'notas' && <TablaSimple columnas={COLS_NOTAS} filas={notas} clave={(n) => n.numero} vacio="Esta factura no tiene notas crédito ni débito." />}
       </div>

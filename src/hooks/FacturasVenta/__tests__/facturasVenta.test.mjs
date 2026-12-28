@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calcularTotales, notasDe, saldoDe, valorTotal } from '../calculos.js';
+import { calcularTotales, notasDe, saldoDe, valorTotal, remisionUnica } from '../calculos.js';
 import { FILTROS_INICIALES, contarFiltrosPopover, contarPorDian, filtrarDocumentos, hayFiltrosActivos } from '../filtros.js';
 import { COLUMNAS_DEFAULT, parseColumnas } from '../columnas.js';
 import { crearFacturasVenta } from '../mockFacturasVenta.js';
@@ -77,4 +77,12 @@ test('datos: números únicos, de más reciente a más antiguo, y cada nota apun
     assert.equal(de(n.facturaRef).idTercero, n.idTercero);
     assert.ok(notasDe(de(n.facturaRef), DOCS).includes(n));
   }
+});
+
+test('remisionUnica: solo si todos los ítems comparten la misma', () => {
+  const con = (...rs) => remisionUnica({ ...DOCS[0], items: rs.map((remision) => ({ ...DOCS[0].items[0], remision })) });
+  assert.equal(con('A', 'A'), 'A');
+  assert.equal(con('A', 'B'), null);
+  assert.equal(con(''), null);
+  assert.equal(con(), null);
 });

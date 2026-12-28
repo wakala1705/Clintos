@@ -4,9 +4,9 @@
 }
 .fve-detalle-datos{flex:1;min-width:0;display:flex;align-items:flex-start;gap:8px 24px;flex-wrap:wrap;}
 .fve-detalle-dato{display:flex;flex-direction:column;gap:2px;min-width:0;}
-/* Textos libres (tercero, concepto): tope de ancho y una línea; se corta con "…" solo el
+/* Cliente: tope de ancho y una línea; se corta con "…" solo el
    texto libre (.fve-detalle-corte), nunca el Id (.fve-detalle-fijo). Completo en el title. */
-.fve-detalle-dato-largo{max-width:400px;}
+.fve-detalle-dato-largo{max-width:520px;}
 .fve-detalle-dato-largo .fve-detalle-valor{display:flex;min-width:0;white-space:nowrap;}
 .fve-detalle-corte{min-width:0;overflow:hidden;text-overflow:ellipsis;}
 .fve-detalle-fijo{flex-shrink:0;}
@@ -16,6 +16,9 @@
 .fve-detalle-panel{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;}
 
 .fve-detalle-sub{font-weight:var(--fw-regular);color:var(--ink-500);}
+
+/* Dato que falta y hay que resolver (sin radicar). */
+.fve-detalle-pendiente{color:var(--amber-fg);font-weight:var(--fw-semibold);}
 
 /* CUFE: 96 caracteres; se corta con "…" y se copia completo con el botón. */
 .fve-cufe{display:flex;align-items:center;gap:4px;min-width:0;}

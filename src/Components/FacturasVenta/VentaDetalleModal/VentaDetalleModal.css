@@ -1,6 +1,14 @@
-/* .modal-overlay / .modal-card vienen de ../shared/shared.css. */
+/* .modal-overlay / .modal-card / .modal-footer vienen de ../shared/shared.css. */
 .modal-card.fve-detalle-modal{width:1280px;}
 .fve-detalle-modal-body{display:flex;flex-direction:column;min-height:0;overflow:hidden;}
 /* Fuera del modo dividido el panel no tiene un alto que heredar: se le da uno. */
-.fve-detalle-modal-body .fve-detalle-panel{flex:0 1 auto;height:min(420px,56vh);}
-.fve-detalle-modal-body .fve-totales{border-radius:0 0 var(--radius-lg) var(--radius-lg);overflow:hidden;}
+.fve-detalle-modal-body .fve-detalle-panel{flex:0 1 auto;height:min(480px,62vh);padding:0 16px;}
+/* Mismo bloque que los demás modales de detalle (DocumentoDetalleModal.css): tabla y totales
+   juntos, con borde y a 16px de los lados, alineados con la banda y las pestañas. */
+.fve-detalle-modal-body .fve-table-wrap,
+.fve-detalle-modal-body .fve-empty{
+  border:1px solid var(--border);border-bottom:none;border-radius:var(--radius) var(--radius) 0 0;
+}
+.fve-detalle-modal-body .fve-totales{
+  margin:0 16px 16px;border:1px solid var(--border);border-radius:0 0 var(--radius) var(--radius);overflow:hidden;
+}

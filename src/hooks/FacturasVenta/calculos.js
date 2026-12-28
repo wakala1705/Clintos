@@ -60,3 +60,9 @@ export function saldoDe(d, todos) {
 export function valorTotal(docs) {
   return centavos(docs.reduce((s, d) => s + valorConSigno(d), 0));
 }
+
+/** La remisión, si es la misma en todos los ítems; si no, null (cada ítem muestra la suya). @param {Documento} d */
+export function remisionUnica(d) {
+  const remisiones = new Set(d.items.map((it) => it.remision));
+  return remisiones.size === 1 ? d.items[0].remision || null : null;
+}
