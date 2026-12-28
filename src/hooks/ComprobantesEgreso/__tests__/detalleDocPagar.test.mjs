@@ -73,7 +73,7 @@ test('aNumero entiende el formato de moneda y números planos', () => {
   assert.equal(aNumero('abc'), 0);
 });
 
-test('LQ: se digita, valida tercero/duplicado y se guarda en liquidaciones', () => {
+test('LQ: valida tercero/duplicado y se guarda en liquidaciones', () => {
   const base = { ...FORMULARIO_VACIO, prefijo: 'LQ', docNumero: 'L0100009999', razonSocial: 'TERCERO X', totalDocumento: '5000', valorPago: '5000' };
   assert.deepEqual(validarDetalle(base), {});
   assert.ok(validarDetalle({ ...base, razonSocial: '' }).razonSocial);

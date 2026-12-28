@@ -254,6 +254,15 @@ paralela.
   destacados (KPIs, resultados numéricos) que necesitan distinguirse de los
   títulos que los rodean, no para headings en sí.
 
+# Azul de texto
+
+El azul de marca como **texto o ícono** usa `--primary-text` / `--primary-text-strong` (en `globals.css`, no
+se duplican por feature), no `--primary`/`--primary-dark`: en claro valen lo mismo; en oscuro pasan a un azul
+claro, porque los de marca casi no se leen. `--primary`/`--primary-dark` quedan para fondos y bordes (el texto
+blanco del botón primario depende de ellos: no aclararlos en oscuro). Migrado: Documentos por pagar,
+Comprobantes de egreso y los compartidos `Tabs`, `Button`, `DropdownPanel`, `DropdownMenu`, `ModalHeader` y
+`DatePicker`. El CSS propio de los demás módulos sigue pendiente.
+
 # Encabezados de tabla
 
 Hay **dos variantes** de encabezado, cada una con sus tokens en el `:root` de
@@ -1394,7 +1403,7 @@ auditoría heurística (2026-12-21); no revertirlas:
   factura no está en el catálogo. Por eso **no hay pestaña "Detalle documentos por pagar"**: no reintroducirla.
   Al quitar o cambiar un documento, su `detalleDocs` se va con él (`sinDetalleHuerfano`): ya no se podría ver. Las pestañas
   Facturas y Pagos a terceros solo aparecen si tienen datos, y la grilla no repite el nombre de la pestaña como título.
-  La columna **Tipo** dice "Liquidación" o "Documento" (nunca LQ/DP) y **Ajuste** solo aparece si alguna fila lo tiene.
+  La columna **Tipo** dice "Liquidación" o "Documento" (nunca LQ/DP, en ninguna ventana; en Aplicar anticipos, "Anticipo"/"Documento", no CE/DP) y **Ajuste** solo aparece si alguna fila lo tiene.
   **Vacío** (borrador, modal): "Agrega los documentos a pagar", nombra al tercero y ofrece las dos acciones; sin
   franja de totales (todo sería 0,00). En la vista dividida el vacío solo describe.
 - **Un solo modelo de guardado**: el detalle de abajo (modo Dividida) es solo lectura. El ojo
@@ -1430,7 +1439,11 @@ auditoría heurística (2026-12-21); no revertirlas:
   **"Agregar documentos"** abre el catálogo del tercero con **selección múltiple** (casillas, la
   marca sobrevive a la búsqueda, el pie suma los saldos) y agrega todos de una vez, cada uno por su
   saldo (`agregarDocumentos`, con tests); el que no se pague completo se edita después. **"Agregar
-  liquidación"** abre el formulario de ítem con LQ. La lupa del formulario sigue eligiendo uno solo.
+  liquidación"** abre **la misma ventana** con las liquidaciones del tercero (`clase="liquidacion"`, Tipo "Liquidación"; a
+  pedido, antes era un formulario donde se digitaba todo). Salen de `mockLiquidaciones.js` (misma forma que una factura +
+  `clase: 'LQ'`), su saldo descuenta lo pagado en comprobantes contabilizados (`useLiquidacionesConPagos`) y
+  `problemasDePago` también las revisa al contabilizar. Al editar el ítem, solo se cambia el valor pago y el ajuste, como en
+  un documento. La lupa del formulario sigue eligiendo uno solo.
   Antes cada documento costaba 5 pasos: no volver a un solo "Agregar ítem". Pendiente: un paso
   "Qué se paga" en el asistente con el mismo catálogo.
 - **Al contabilizar se revisa de nuevo cada factura** (`problemasDePago`): si está en borrador, anulada o el

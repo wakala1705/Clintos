@@ -45,7 +45,7 @@ const COL_DETALLE = [
 ];
 const COL_APLICACIONES = [
   { key: 'item', label: 'Ítem', tipo: 'num', angosto: true },
-  { key: 'numero', label: 'Doc. por pagar', fuerte: true, render: (f) => `DP ${f.numero}` },
+  { key: 'numero', label: 'Documento por pagar', fuerte: true },
   { key: 'fecha', label: 'Fecha', render: (f) => formatFecha(f.fecha) },
   { key: 'concepto', label: 'Concepto' },
   { key: 'aplicado', label: 'Valor aplicado', tipo: 'money', fuerte: true },

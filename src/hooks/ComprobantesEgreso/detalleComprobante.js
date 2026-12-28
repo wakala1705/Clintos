@@ -65,15 +65,20 @@ export function itemsDeDocumento(comprobante, numero, factura) {
  * De la factura salen el documento del proveedor, el concepto y el vencimiento. En un borrador el
  * saldo es el vigente (el mismo que se revisa al contabilizar); en uno contabilizado, el que tenía
  * antes de este pago, porque la factura ya lo descontó.
- * @param {object[]} facturas  con sus pagos (`useFacturasConPagos`)
+ * @param {object[]} facturas  facturas y liquidaciones con sus pagos (`useFacturasConPagos`, `useLiquidacionesConPagos`)
  */
 export function filasLiquidacionesYDocs(c, facturas = []) {
   const borrador = admiteCambios(c);
-  const lq = c.liquidaciones.map((l) => ({
-    tipo: 'LQ', origen: 'liquidaciones', itemOrigen: l.item, documento: l.liquidacion, factura: null, docProveedor: '',
-    items: [], vence: '', tercero: l.tercero, concepto: l.concepto, referencia: l.referencia,
-    saldo: l.saldo, pago: l.valorPago, queda: quedaDe(l.saldo, l.valorPago), idAjuste: l.idAjuste, ajuste: l.valorAjuste,
-  }));
+  const lq = c.liquidaciones.map((l) => {
+    const liq = facturas.find((f) => f.numero === l.liquidacion) ?? null;
+    const saldo = borrador && liq ? estadoPago(liq).saldo : l.saldo;
+    return {
+      tipo: 'LQ', origen: 'liquidaciones', itemOrigen: l.item, documento: l.liquidacion, factura: liq,
+      docProveedor: liq ? `${liq.tipoDoc} N° ${liq.noDocumento}` : '',
+      items: [], vence: liq?.vence ?? '', tercero: l.tercero, concepto: l.concepto, referencia: l.referencia,
+      saldo, pago: l.valorPago, queda: quedaDe(saldo, l.valorPago), idAjuste: l.idAjuste, ajuste: l.valorAjuste,
+    };
+  });
   const dp = c.docsPorPagar.map((d) => {
     const factura = facturas.find((f) => f.numero === d.doc) ?? null;
     const saldo = borrador && factura ? estadoPago(factura).saldo : d.saldo;

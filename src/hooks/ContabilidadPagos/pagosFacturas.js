@@ -6,33 +6,36 @@ import { redondear } from '../DocumentosPorPagar/calculos.js';
 import { estadoPago } from '../DocumentosPorPagar/estadoPago.js';
 import { formatMoneda } from '../DocumentosPorPagar/formato.js';
 
-const pagoA = (comprobante, numero) => redondear(
-  comprobante.docsPorPagar.filter((f) => f.doc === numero).reduce((s, f) => s + (Number(f.pago) || 0), 0),
+// Un comprobante paga facturas (`docsPorPagar`) y liquidaciones; cada lista nombra sus campos distinto.
+const CAMPOS = { docsPorPagar: { numero: 'doc', pago: 'pago' }, liquidaciones: { numero: 'liquidacion', pago: 'valorPago' } };
+const filasDe = (comprobante, numero, lista) => (comprobante[lista] ?? []).filter((f) => f[CAMPOS[lista].numero] === numero);
+const pagoA = (comprobante, numero, lista) => redondear(
+  filasDe(comprobante, numero, lista).reduce((s, f) => s + (Number(f[CAMPOS[lista].pago]) || 0), 0),
 );
 
 /** Pagos de una factura: uno por comprobante contabilizado, con la forma que muestra PagosTable. */
-export function pagosDeFactura(numero, comprobantes) {
+export function pagosDeFactura(numero, comprobantes, lista = 'docsPorPagar') {
   return comprobantes
-    .filter((c) => c.estado === 'contabilizado' && c.docsPorPagar.some((f) => f.doc === numero))
+    .filter((c) => c.estado === 'contabilizado' && filasDe(c, numero, lista).length > 0)
     .map((c) => ({
       numero: c.numero,
       noCheque: c.noCheque ? String(c.noCheque) : '—',
       idCuenta: c.ctaDesembolso,
       elec: c.pagoElectronico,
       fecha: c.fechaPago || c.fecha,
-      total: pagoA(c, numero),
+      total: pagoA(c, numero, lista),
       derivado: true,
     }));
 }
 
 /**
  * Facturas con sus pagos: los que ya traían (datos de ejemplo) más los derivados. Una factura sin
- * pagos derivados conserva su referencia.
+ * pagos derivados conserva su referencia. `lista` = 'liquidaciones' para las liquidaciones.
  */
-export function conPagos(facturas, comprobantes) {
+export function conPagos(facturas, comprobantes, lista = 'docsPorPagar') {
   return facturas.map((d) => {
     const propios = d.comprobantes ?? [];
-    const nuevos = pagosDeFactura(d.numero, comprobantes).filter((p) => !propios.some((x) => x.numero === p.numero));
+    const nuevos = pagosDeFactura(d.numero, comprobantes, lista).filter((p) => !propios.some((x) => x.numero === p.numero));
     return nuevos.length ? { ...d, comprobantes: [...propios, ...nuevos] } : d;
   });
 }
@@ -48,18 +51,27 @@ export function sinPagosDerivados(factura) {
  * contabilizar porque, desde que se agregó, la factura pudo pagarse con otro comprobante o anularse.
  * `facturas`: con sus pagos (`conPagos`). Una que no está en la lista se ignora: varios
  * comprobantes de ejemplo citan facturas que no existen en el catálogo.
- * @returns {{ numero: string, motivo: string }[]}
+ * Las liquidaciones (`liquidaciones`, también con sus pagos) solo pueden fallar por el saldo.
+ * @returns {{ numero: string, motivo: string, liquidacion?: boolean }[]}
  */
-export function problemasDePago(comprobante, facturas) {
+export function problemasDePago(comprobante, facturas, liquidaciones = []) {
   const numeros = [...new Set(comprobante.docsPorPagar.map((f) => f.doc))];
-  return numeros.flatMap((numero) => {
+  const deFacturas = numeros.flatMap((numero) => {
     const factura = facturas.find((d) => d.numero === numero);
     if (!factura) return [];
     if (factura.estado === 'borrador') return [{ numero, motivo: 'Está en borrador: contabilízala primero.' }];
     if (factura.estado === 'anulado') return [{ numero, motivo: 'Está anulada.' }];
-    const pago = pagoA(comprobante, numero);
-    const { saldo } = estadoPago(factura);
-    if (pago > saldo) return [{ numero, motivo: `El pago (${formatMoneda(pago)}) supera el saldo (${formatMoneda(saldo)}).` }];
-    return [];
+    return superaSaldo(comprobante, factura, 'docsPorPagar');
   });
+  const usadas = new Set((comprobante.liquidaciones ?? []).map((f) => f.liquidacion));
+  const deLiquidaciones = liquidaciones.filter((l) => usadas.has(l.numero))
+    .flatMap((l) => superaSaldo(comprobante, l, 'liquidaciones').map((p) => ({ ...p, liquidacion: true })));
+  return [...deLiquidaciones, ...deFacturas];
+}
+
+function superaSaldo(comprobante, documento, lista) {
+  const { numero } = documento;
+  const pago = pagoA(comprobante, numero, lista);
+  const { saldo } = estadoPago(documento);
+  return pago > saldo ? [{ numero, motivo: `El pago (${formatMoneda(pago)}) supera el saldo (${formatMoneda(saldo)}).` }] : [];
 }

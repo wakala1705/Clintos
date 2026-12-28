@@ -8,6 +8,7 @@ import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import SearchField from '@/Components/SearchField/SearchField';
 import { documentosPagablesDeTercero, saldoDocumento, sumaSaldos } from '@/hooks/ComprobantesEgreso/detalleDocPagar';
 import { useFacturasConPagos } from '@/hooks/ContabilidadPagos/useFacturasConPagos';
+import { useLiquidacionesConPagos } from '@/hooks/ContabilidadPagos/useLiquidacionesConPagos';
 import { calcularTotales } from '@/hooks/DocumentosPorPagar/calculos';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 
@@ -15,6 +16,26 @@ const TOTALES = [
   ['neto', 'Neto'], ['iva', 'Iva'], ['retefuente', 'Retefuente'], ['reteica', 'Reteica'],
   ['reteiva', 'Reteiva'], ['retecree', 'Retecree'], ['total', 'Total'],
 ];
+
+// Textos según lo que se elige: documentos por pagar o liquidaciones.
+const TEXTOS = {
+  documento: {
+    tipo: 'Documento', agregar: 'Agregar documentos por pagar', catalogo: 'Catálogo de documentos por pagar',
+    todos: 'Marcar todos los documentos a la vista', sinMarcar: 'Marca los documentos a pagar',
+    marcado: 'documento marcado', marcados: 'documentos marcados', cadaUno: 'Se pagará cada uno por su saldo',
+    sinCoincidencias: 'Ningún documento coincide con la búsqueda.',
+    yaEstan: 'Todos los documentos pendientes de este tercero ya están en el comprobante.',
+    ninguno: 'Este tercero no tiene documentos por pagar pendientes.',
+  },
+  liquidacion: {
+    tipo: 'Liquidación', agregar: 'Agregar liquidaciones', catalogo: 'Catálogo de liquidaciones',
+    todos: 'Marcar todas las liquidaciones a la vista', sinMarcar: 'Marca las liquidaciones a pagar',
+    marcado: 'liquidación marcada', marcados: 'liquidaciones marcadas', cadaUno: 'Se pagará cada una por su saldo',
+    sinCoincidencias: 'Ninguna liquidación coincide con la búsqueda.',
+    yaEstan: 'Todas las liquidaciones pendientes de este tercero ya están en el comprobante.',
+    ninguno: 'Este tercero no tiene liquidaciones pendientes.',
+  },
+};
 
 // Catálogo de Documentos por pagar (solo los pagables), con la estructura del catálogo clásico:
 // filtros arriba, grilla, franja de totales del documento marcado y pie con "Elegir".
@@ -24,7 +45,8 @@ const TOTALES = [
 // `multiple` ("Agregar documentos" del detalle): casillas por fila y de lo visible, la marca se
 // conserva al buscar, el pie suma los saldos y `onSelect` recibe la lista de documentos. Sin
 // `multiple` (lupa del formulario de ítem): se elige uno y `onSelect` recibe ese documento.
-export default function SeleccionarDocumentoPagarModal({ idTercero, razonSocial, excluidos = [], multiple = false, onSelect, onClose }) {
+// `clase="liquidacion"` ("Agregar liquidación"): la misma ventana con las liquidaciones del tercero.
+export default function SeleccionarDocumentoPagarModal({ clase = 'documento', idTercero, razonSocial, excluidos = [], multiple = false, onSelect, onClose }) {
   const [query, setQuery] = useState('');
   const [noEmisor, setNoEmisor] = useState('');
   const [marcado, setMarcado] = useState(null);
@@ -41,8 +63,11 @@ export default function SeleccionarDocumentoPagarModal({ idTercero, razonSocial,
   }, [onClose]);
 
   // Pendientes del tercero que todavía no están en el comprobante (antes de buscar).
+  const t = TEXTOS[clase];
   const facturas = useFacturasConPagos();
-  const pendientes = useMemo(() => documentosPagablesDeTercero(idTercero, facturas), [idTercero, facturas]);
+  const liquidaciones = useLiquidacionesConPagos();
+  const catalogo = clase === 'liquidacion' ? liquidaciones : facturas;
+  const pendientes = useMemo(() => documentosPagablesDeTercero(idTercero, catalogo), [idTercero, catalogo]);
   const disponibles = useMemo(
     () => pendientes.filter((d) => !excluidos.includes(d.numero)),
     [pendientes, excluidos],
@@ -82,7 +107,7 @@ export default function SeleccionarDocumentoPagarModal({ idTercero, razonSocial,
     // Con selección múltiple el clic fuera no cierra: perdería lo marcado.
     <div className="modal-overlay ds-overlay" role="presentation" onMouseDown={(e) => { if (!multiple && e.target === e.currentTarget) onClose(); }}>
       <div className="modal-card ds-modal" role="dialog" aria-modal="true" aria-labelledby="ds-title">
-        <ModalHeader icon={multiple ? LuFilePlus2 : LuFileSearch} tone="primary" title={multiple ? 'Agregar documentos por pagar' : 'Catálogo de documentos por pagar'} titleId="ds-title" subtitle={razonSocial ? `${razonSocial} · ${idTercero}` : undefined} onClose={onClose} closeLabel="Cerrar catálogo" />
+        <ModalHeader icon={multiple ? LuFilePlus2 : LuFileSearch} tone="primary" title={multiple ? t.agregar : t.catalogo} titleId="ds-title" subtitle={razonSocial ? `${razonSocial} · ${idTercero}` : undefined} onClose={onClose} closeLabel="Cerrar catálogo" />
 
         <div className="ds-filtros">
           <SearchField value={query} onChange={setQuery} placeholder="Buscar por número o concepto" className="ds-search" />
@@ -105,7 +130,7 @@ export default function SeleccionarDocumentoPagarModal({ idTercero, razonSocial,
                     <input
                       type="checkbox"
                       className="ds-check"
-                      aria-label="Marcar todos los documentos a la vista"
+                      aria-label={t.todos}
                       checked={todosVisibles}
                       ref={(el) => { if (el) el.indeterminate = algunoVisible && !todosVisibles; }}
                       disabled={filas.length === 0}
@@ -119,9 +144,7 @@ export default function SeleccionarDocumentoPagarModal({ idTercero, razonSocial,
             </thead>
             <tbody>
               {filas.length === 0 && (
-                <tr><td colSpan={columnas} className="ds-empty" role="status">{hayFiltros ? 'Ningún documento coincide con la búsqueda.'
-                  : pendientes.length > 0 ? 'Todos los documentos pendientes de este tercero ya están en el comprobante.'
-                    : 'Este tercero no tiene documentos por pagar pendientes.'}</td></tr>
+                <tr><td colSpan={columnas} className="ds-empty" role="status">{hayFiltros ? t.sinCoincidencias : pendientes.length > 0 ? t.yaEstan : t.ninguno}</td></tr>
               )}
               {filas.map((d) => {
                 const sel = multiple ? marcados.has(d.numero) : d.numero === marcado;
@@ -144,7 +167,7 @@ export default function SeleccionarDocumentoPagarModal({ idTercero, razonSocial,
                       <input type="checkbox" className="ds-check" checked={sel} readOnly tabIndex={-1} aria-label={`Marcar ${d.numero}`} />
                     </td>
                   )}
-                  <td>DP</td>
+                  <td>{t.tipo}</td>
                   <td className="ds-strong">{d.numero}</td>
                   <td>{formatFecha(d.fecha)}</td>
                   <td>{d.sede}</td>
@@ -176,9 +199,9 @@ export default function SeleccionarDocumentoPagarModal({ idTercero, razonSocial,
           <div className="ds-pie">
             <div className="ds-saldo" aria-live="polite">
               <span>
-                {elegidos.length === 0 ? 'Marca los documentos a pagar' : `${elegidos.length} ${elegidos.length === 1 ? 'documento marcado' : 'documentos marcados'}`}
+                {elegidos.length === 0 ? t.sinMarcar : `${elegidos.length} ${elegidos.length === 1 ? t.marcado : t.marcados}`}
                 {fueraDeVista > 0 && <span className="ds-fuera"> ({fueraDeVista} no {fueraDeVista === 1 ? 'está' : 'están'} a la vista)</span>}
-                {' · Se pagará cada uno por su saldo'}
+                {` · ${t.cadaUno}`}
               </span>
               <strong>{formatMoneda(sumaSaldos(elegidos))}</strong>
             </div>

@@ -29,7 +29,7 @@ const TIPOS = {
 // después solo se puede imprimir. Se monta por encima del modal de detalle: Escape cierra
 // solo este diálogo. `comprobante` null = cerrado. `sucio`: hay cambios sin guardar, que
 // se contabilizan igual (se avisa). `tipo="anticipo"`: el mismo diálogo para un anticipo
-// (`comprobante` = su registro). `problemas` (problemasDePago): facturas que impiden
+// (`comprobante` = su registro). `problemas` (problemasDePago): facturas o liquidaciones que impiden
 // contabilizar; se listan en lugar de la confirmación y no se ofrece "Sí, contabilizar".
 // Clases .ce-confirm-* en ../shared/shared.css.
 export default function ConfirmarContabilizarModal({ comprobante, problemas = [], sucio = false, onConfirm, onClose, tipo = 'comprobante' }) {
@@ -70,12 +70,14 @@ export default function ConfirmarContabilizarModal({ comprobante, problemas = []
         {bloqueado ? (
           <div className="ccc-body">
             <p className="ce-confirm-msg ccc-msg" id="ccc-msg">
-              Corrige {problemas.length === 1 ? 'esta factura' : 'estas facturas'} en el comprobante, o quítala{problemas.length === 1 ? '' : 's'}, para contabilizarlo.
+              {problemas.length === 1
+                ? `Corrige esta ${problemas[0].liquidacion ? 'liquidación' : 'factura'} en el comprobante, o quítala, para contabilizarlo.`
+                : `Corrige ${problemas.some((p) => p.liquidacion) ? 'estos pagos' : 'estas facturas'} en el comprobante, o ${problemas.some((p) => p.liquidacion) ? 'quítalos' : 'quítalas'}, para contabilizarlo.`}
             </p>
             <ul className="ccc-problemas">
               {problemas.map((p) => (
                 <li key={p.numero}>
-                  <strong>Factura {p.numero}</strong>
+                  <strong>{p.liquidacion ? 'Liquidación' : 'Factura'} {p.numero}</strong>
                   <span>{p.motivo}</span>
                 </li>
               ))}

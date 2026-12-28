@@ -49,7 +49,7 @@ function InputMoneda({ id, value, onChange, invalid, fuerte = false }) {
 // Formulario de "Agregar ítem" / "Editar ítem" (documento por pagar o liquidación) del comprobante.
 // Como ItemDocumentoModal de Documentos por pagar: el clic fuera no cierra, y con cambios
 // X / Cancelar / Escape piden confirmar (DescartarDocumentoModal) antes de perderlos.
-// `inicial` = formulario de partida; `item` null = nuevo. `otrosDocs` = DP ya usados por otras
+// `inicial` = formulario de partida; `item` null = nuevo. `otrosDocs` = claves ya usadas por otras
 // filas. El padre lo monta con `key` distinto por apertura. El ⚡ del tipo de ajuste aún no hace nada.
 export default function DetalleDocPagarModal({ comprobante, item, inicial, otrosDocs, onGuardar, onClose }) {
   const [form, setForm] = useState(inicial);
@@ -69,8 +69,9 @@ export default function DetalleDocPagarModal({ comprobante, item, inicial, otros
   const esLq = form.prefijo === 'LQ';
   // Cambiar DP ↔ LQ descarta lo autollenado del documento anterior (sede y referencia se conservan).
   const cambiarPrefijo = (prefijo) => setForm((f) => ({ ...FORMULARIO_VACIO, prefijo, idSede: f.idSede, referencia: f.referencia }));
-  // Documentos DP ya usados en el comprobante (el buscador no los ofrece).
-  const dpUsados = otrosDocs.filter((k) => k.startsWith('DP:')).map((k) => k.slice(3));
+  // Los de su mismo tipo ya usados en el comprobante (el buscador no los ofrece).
+  const usados = otrosDocs.filter((k) => k.startsWith(`${form.prefijo}:`)).map((k) => k.slice(3));
+  const buscarLabel = esLq ? 'Buscar liquidación' : 'Buscar documento por pagar';
 
   // Escape cierra solo este modal (capture: que no llegue al modal de detalle que está debajo).
   useEffect(() => {
@@ -111,7 +112,7 @@ export default function DetalleDocPagarModal({ comprobante, item, inicial, otros
     </Campo>
   );
   const abrirBuscador = () => setBuscando(true);
-  // Cifras de solo lectura del documento DP: "—" mientras no se haya elegido el documento.
+  // Cifras de solo lectura del documento: "—" mientras no se haya elegido el documento.
   const conDoc = Boolean(form.docNumero);
   const monto = (v) => (conDoc ? formatMoneda(aNumero(v)) : '—');
   const menos = (v) => (!conDoc ? '—' : aNumero(v) > 0 ? `−${formatMoneda(aNumero(v))}` : formatMoneda(0));
@@ -139,31 +140,22 @@ export default function DetalleDocPagarModal({ comprobante, item, inicial, otros
                       <FormSelect id="dd-prefijo" value={form.prefijo} onChange={cambiarPrefijo} options={PREFIJO_OPTIONS} disabled={Boolean(item)} />
                     </div>
                     <div className="ai-input-wrap">
-                      {esLq ? (
-                        <input
-                          id="dd-doc" className="ai-input" value={form.docNumero} placeholder="Número de la liquidación"
-                          aria-invalid={!!err('docNumero')} onChange={(e) => set({ docNumero: e.target.value })}
-                        />
-                      ) : (
-                        <>
-                          <input
-                            id="dd-doc" className="ai-input dpd-pick" value={form.docNumero} readOnly placeholder="Selecciona un documento"
-                            aria-invalid={!!err('docNumero')} onClick={abrirBuscador}
-                          />
-                          <button type="button" className="ai-lookup" aria-label="Buscar documento por pagar" title="Buscar documento por pagar" onClick={abrirBuscador}>
-                            <LuSearch className="icon" aria-hidden="true" />
-                          </button>
-                        </>
-                      )}
+                      <input
+                        id="dd-doc" className="ai-input dpd-pick" value={form.docNumero} readOnly
+                        placeholder={esLq ? 'Selecciona una liquidación' : 'Selecciona un documento'}
+                        aria-invalid={!!err('docNumero')} onClick={abrirBuscador}
+                      />
+                      <button type="button" className="ai-lookup" aria-label={buscarLabel} title={buscarLabel} onClick={abrirBuscador}>
+                        <LuSearch className="icon" aria-hidden="true" />
+                      </button>
                     </div>
                   </div>
                 </Campo>
 
-                <Campo id="dd-razon" label="Razón social" span={12} requerido={esLq} error={err('razonSocial')}>
+                <Campo id="dd-razon" label="Razón social" span={12}>
                   <input
-                    id="dd-razon" className="ai-input" value={form.razonSocial} readOnly={!esLq} tabIndex={esLq ? undefined : -1}
-                    placeholder={esLq ? 'Tercero de la liquidación' : 'Se completa al elegir el documento'}
-                    aria-invalid={!!err('razonSocial')} onChange={(e) => set({ razonSocial: e.target.value })}
+                    id="dd-razon" className="ai-input" value={form.razonSocial} readOnly tabIndex={-1}
+                    placeholder={esLq ? 'Se completa al elegir la liquidación' : 'Se completa al elegir el documento'}
                   />
                 </Campo>
                 <div className="ai-span-12">
@@ -208,36 +200,18 @@ export default function DetalleDocPagarModal({ comprobante, item, inicial, otros
             </div>
 
             <aside className="ai-side" aria-label="Valores y saldos">
-              {esLq ? (
-                <>
-                  {/* LQ: sin catálogo todavía, sus valores se digitan. */}
-                  {dinero('dd-neto', 'totalNeto', 'Total neto')}
-                  {dinero('dd-totaldoc', 'totalDocumento', 'Total documento')}
-                  {dinero('dd-ant', 'antProveedores', 'Anticipos al proveedor')}
-                  {dinero('dd-aplicar', 'valorPorAplicar', 'Valor por aplicar')}
-                  <Campo id="dd-cta" label="Cuenta por pagar" span={12}>
-                    <input id="dd-cta" className="ai-input" value={form.ctaXPagar} onChange={(e) => set({ ctaXPagar: e.target.value })} />
-                  </Campo>
-
-                  <dl className="ai-lineas">
-                    <div><dt>Saldo contable</dt><dd>{formatMoneda(saldoContable)}</dd></div>
-                    <div><dt>Saldo</dt><dd>{formatMoneda(saldo)}</dd></div>
-                  </dl>
-                </>
-              ) : (
-                // DP: los valores vienen del documento ya contabilizado; no se editan al pagar
-                // (cambiarlos descuadraría el pago contra la cuenta por pagar). Solo Valor pago.
-                <dl className="dpd-calculo">
-                  <div className="dpd-calc-sec"><dt>Total neto</dt><dd>{monto(form.totalNeto)}</dd></div>
-                  <div className="dpd-calc-sec dpd-calc-cta"><dt>Cuenta por pagar</dt><dd>{form.ctaXPagar || '—'}</dd></div>
-                  <div><dt>Total documento</dt><dd>{monto(form.totalDocumento)}</dd></div>
-                  <div><dt>Anticipos al proveedor</dt><dd>{menos(form.antProveedores)}</dd></div>
-                  <div className="dpd-calc-sub"><dt>Saldo contable</dt><dd>{monto(saldoContable)}</dd></div>
-                  <div><dt>Pagado en otros comprobantes</dt><dd>{menos(form.pagadoAntes)}</dd></div>
-                  <div><dt>Valor por aplicar</dt><dd>{menos(form.valorPorAplicar)}</dd></div>
-                  <div className="dpd-calc-sub dpd-calc-saldo"><dt>Saldo</dt><dd>{monto(saldo)}</dd></div>
-                </dl>
-              )}
+              {/* Los valores vienen del documento o la liquidación; no se editan al pagar (cambiarlos
+                  descuadraría el pago contra la cuenta por pagar). Solo Valor pago. */}
+              <dl className="dpd-calculo">
+                <div className="dpd-calc-sec"><dt>Total neto</dt><dd>{monto(form.totalNeto)}</dd></div>
+                <div className="dpd-calc-sec dpd-calc-cta"><dt>Cuenta por pagar</dt><dd>{form.ctaXPagar || '—'}</dd></div>
+                <div><dt>{esLq ? 'Total liquidación' : 'Total documento'}</dt><dd>{monto(form.totalDocumento)}</dd></div>
+                <div><dt>Anticipos al proveedor</dt><dd>{menos(form.antProveedores)}</dd></div>
+                <div className="dpd-calc-sub"><dt>Saldo contable</dt><dd>{monto(saldoContable)}</dd></div>
+                <div><dt>Pagado en otros comprobantes</dt><dd>{menos(form.pagadoAntes)}</dd></div>
+                <div><dt>Valor por aplicar</dt><dd>{menos(form.valorPorAplicar)}</dd></div>
+                <div className="dpd-calc-sub dpd-calc-saldo"><dt>Saldo</dt><dd>{monto(saldo)}</dd></div>
+              </dl>
 
               {dinero('dd-pago', 'valorPago', 'Valor pago', true, true)}
 
@@ -265,7 +239,7 @@ export default function DetalleDocPagarModal({ comprobante, item, inicial, otros
       )}
 
       {buscando && (
-        <SeleccionarDocumentoPagarModal idTercero={comprobante.idTercero} razonSocial={comprobante.razonSocial} excluidos={dpUsados} onSelect={elegirDocumento} onClose={() => setBuscando(false)} />
+        <SeleccionarDocumentoPagarModal clase={esLq ? 'liquidacion' : 'documento'} idTercero={comprobante.idTercero} razonSocial={comprobante.razonSocial} excluidos={usados} onSelect={elegirDocumento} onClose={() => setBuscando(false)} />
       )}
     </>
   );

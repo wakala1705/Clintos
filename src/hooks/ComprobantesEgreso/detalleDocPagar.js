@@ -10,8 +10,8 @@ import { sinDetalleHuerfano } from './eliminarDetalle.js';
 import { admiteCambios } from './estados.js';
 
 export const PREFIJO_DP = 'DP';
-// DP se elige del catálogo de Documentos por pagar; LQ (liquidación) aún no tiene catálogo: se digita.
-export const PREFIJO_OPTIONS = [{ value: 'DP', label: 'DP' }, { value: 'LQ', label: 'LQ' }];
+// DP se elige del catálogo de Documentos por pagar; LQ, del de liquidaciones (mockLiquidaciones.js, misma forma).
+export const PREFIJO_OPTIONS = [{ value: 'DP', label: 'Documento' }, { value: 'LQ', label: 'Liquidación' }];
 /** Clave única de un documento dentro del comprobante (el mismo número puede ser DP o LQ). */
 export const claveDoc = (prefijo, numero) => `${prefijo}:${numero}`;
 export const CTA_X_PAGAR_DEFECTO = '2.3.35.25.01';
@@ -75,7 +75,7 @@ export function formularioDesdeDocumento(documento, base = FORMULARIO_VACIO) {
   const pago = estadoPago(documento);
   return {
     ...base,
-    prefijo: 'DP',
+    prefijo: documento.clase === 'LQ' ? 'LQ' : 'DP',
     docNumero: documento.numero,
     idSede: documento.sede,
     idTercero: documento.idTercero,
@@ -108,15 +108,15 @@ export function saldosDe(form) {
  * Formulario para editar una fila existente (la fila guarda lo que se editó). `lista` =
  * 'docsPorPagar' (DP) o 'liquidaciones' (LQ): cada una nombra sus campos distinto. El total, los
  * anticipos y lo ya pagado salen de la factura vigente, no de lo que guardó la fila: pudo recibir
- * otro pago después de agregarla.
+ * otro pago después de agregarla. `documentos`: facturas y liquidaciones con sus pagos.
  */
-export function formularioDesdeFila(fila, lista = 'docsPorPagar', facturas = []) {
+export function formularioDesdeFila(fila, lista = 'docsPorPagar', documentos = []) {
   const lq = lista === 'liquidaciones';
   const numero = lq ? fila.liquidacion : fila.doc;
-  const documento = lq ? null : buscarDocumento(numero, facturas);
+  const documento = buscarDocumento(numero, documentos);
   const base = documento
     ? formularioDesdeDocumento(documento)
-    // Sin documento en el catálogo (LQ, o un DP de ejemplo que no está): el saldo que guardó la
+    // Sin documento en el catálogo (uno de ejemplo que no está): el saldo que guardó la
     // fila hace de total, si no el saldo sería 0 y la fila no se podría editar.
     : { ...FORMULARIO_VACIO, prefijo: lq ? 'LQ' : 'DP', razonSocial: fila.tercero, concepto: fila.concepto ?? '', totalDocumento: String(fila.saldo ?? '') };
   const vigentes = documento
@@ -141,7 +141,7 @@ export function formularioDesdeFila(fila, lista = 'docsPorPagar', facturas = [])
 export function validarDetalle(form, otrosDocs = []) {
   const e = {};
   const lq = form.prefijo === 'LQ';
-  if (!form.docNumero.trim()) e.docNumero = lq ? 'Ingresa el número de la liquidación.' : 'Selecciona el documento por pagar.';
+  if (!form.docNumero.trim()) e.docNumero = lq ? 'Selecciona la liquidación.' : 'Selecciona el documento por pagar.';
   else if (otrosDocs.includes(claveDoc(form.prefijo, form.docNumero))) e.docNumero = 'Este documento ya está en el comprobante.';
   if (!form.idSede.trim()) e.idSede = 'Indica la sede.';
   if (lq && !form.razonSocial.trim()) e.razonSocial = 'Indica el tercero.';
@@ -220,15 +220,18 @@ export function numeroEnGrilla(comprobante, prefijo, item = null) {
 }
 
 /**
- * Agrega de una vez varios documentos del catálogo, cada uno por su saldo (después se edita
+ * Agrega de una vez varios documentos o liquidaciones del catálogo, cada uno por su saldo (después se edita
  * la fila que no se pague completa). Omite los que ya están en el comprobante y los que no
  * tienen saldo. Contabilizado → igual.
  */
 export function agregarDocumentos(comprobante, documentos) {
   if (!admiteCambios(comprobante)) return comprobante;
   return documentos.reduce((c, d) => {
-    if (saldoDocumento(d) <= 0 || c.docsPorPagar.some((f) => f.doc === d.numero)) return c;
-    return agregarFilaDocPagar(c, formularioDesdeDocumento(d));
+    const form = formularioDesdeDocumento(d);
+    const repetido = form.prefijo === 'LQ'
+      ? c.liquidaciones.some((f) => f.liquidacion === d.numero)
+      : c.docsPorPagar.some((f) => f.doc === d.numero);
+    return saldoDocumento(d) <= 0 || repetido ? c : agregarFilaDocPagar(c, form);
   }, comprobante);
 }
 

@@ -137,7 +137,7 @@ export default function AnticiposProveedorModal({ idTercero, razonSocial, regist
                           onChange={(e) => alternarTodos(e.target.checked)}
                         />
                       </th>
-                      <th>Trns.</th>
+                      <th>Tipo</th>
                       <th>Número</th>
                       <th>Fecha</th>
                       <th>Concepto</th>
@@ -164,7 +164,7 @@ export default function AnticiposProveedorModal({ idTercero, razonSocial, regist
                               />
                             )}
                           </td>
-                          <td>{f.trns}</td>
+                          <td>{f.trns === 'CE' ? 'Anticipo' : 'Documento'}</td>
                           <td className="dpp-strong">{f.numero}</td>
                           <td>{formatFecha(f.fecha)}</td>
                           <td><span className="dpp-ellipsis anp-concepto" title={f.concepto}>{f.concepto}</span></td>

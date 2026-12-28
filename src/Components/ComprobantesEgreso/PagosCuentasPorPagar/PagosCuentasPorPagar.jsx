@@ -19,6 +19,7 @@ import ConfirmarContabilizarModal from '../ConfirmarContabilizarModal/ConfirmarC
 import HojaComprobantes from '../HojaComprobantes/HojaComprobantes';
 import { actualizarComprobantes, useComprobantes } from '@/hooks/ComprobantesEgreso/useComprobantes';
 import { useFacturasConPagos } from '@/hooks/ContabilidadPagos/useFacturasConPagos';
+import { useLiquidacionesConPagos } from '@/hooks/ContabilidadPagos/useLiquidacionesConPagos';
 import { problemasDePago } from '@/hooks/ContabilidadPagos/pagosFacturas';
 import { reemplazarPorNumero } from '@/hooks/SessionStore/listas';
 import {
@@ -31,7 +32,7 @@ import { eliminarFilaDetalle } from '@/hooks/ComprobantesEgreso/eliminarDetalle'
 import { contabilizar } from '@/hooks/ComprobantesEgreso/impresion';
 import { admiteCambios } from '@/hooks/ComprobantesEgreso/estados';
 import {
-  FORMULARIO_VACIO, agregarDocumentos, agregarFilaDocPagar, claveDoc, formularioDesdeFila, numeroEnGrilla, reemplazarFilaDocPagar,
+  agregarDocumentos, agregarFilaDocPagar, claveDoc, formularioDesdeFila, numeroEnGrilla, reemplazarFilaDocPagar,
 } from '@/hooks/ComprobantesEgreso/detalleDocPagar';
 import { hoyISO } from '@/hooks/DocumentosPorPagar/formato';
 import { actualizarComprobante, siguienteNumero } from '@/hooks/ComprobantesEgreso/nuevoComprobante';
@@ -96,6 +97,9 @@ export default function PagosCuentasPorPagar({ seccion }) {
   const guardarComprobante = (c) => actualizarComprobantes((cs) => reemplazarPorNumero(cs, [c]));
   // Facturas por pagar con lo ya pagado (para el saldo vigente y el control al contabilizar).
   const facturas = useFacturasConPagos();
+  const liquidaciones = useLiquidacionesConPagos();
+  // Todo lo que un comprobante puede pagar (sus números no se repiten: las liquidaciones llevan "L").
+  const documentos = useMemo(() => [...facturas, ...liquidaciones], [facturas, liquidaciones]);
 
   // Conteos de los chips de estado: respetan el resto de filtros activos.
   const counts = useMemo(() => {
@@ -165,7 +169,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
 
   // Eliminar una fila del detalle pide confirmación; el resto de acciones solo avisan.
   const [eliminar, setEliminar] = useState(null); // { comprobante, fila } | null
-  // Formulario de nuevo / editar documento por pagar del comprobante: { comprobante, item|null, inicial } | null
+  // Formulario para editar un documento o liquidación del comprobante: { comprobante, item, inicial } | null
   const [formDetalle, setFormDetalle] = useState(null);
   // Se cerró el diálogo de impresión del sistema: se avisa.
   // Imprimir NO contabiliza (antes sí, y el navegador no distingue imprimir de cancelar:
@@ -202,15 +206,18 @@ export default function PagosCuentasPorPagar({ seccion }) {
     // El número que se ve en la grilla, no el de su lista (DP y LQ se numeran seguidos).
     toast(ACCION_TOAST.detalleGuardado(c, numeroEnGrilla(base, form.prefijo, item)));
   }
-  // Catálogo con selección múltiple ("Agregar documentos"): comprobante al que se agregan | null.
+  // Catálogo con selección múltiple ("Agregar documentos" / "Agregar liquidación"):
+  // { comprobante, clase: 'documento' | 'liquidacion' } | null.
   const [agregandoDocs, setAgregandoDocs] = useState(null);
-  function agregarDocs(documentos) {
-    const c = agregandoDocs;
-    aplicar(c, (v) => agregarDocumentos(v, documentos));
+  function agregarDocs(elegidos) {
+    const { comprobante: c, clase } = agregandoDocs;
+    aplicar(c, (v) => agregarDocumentos(v, elegidos));
     setAgregandoDocs(null);
-    toast(documentos.length === 1
-      ? `Documento ${documentos[0].numero} agregado al comprobante ${c.numero}.`
-      : `${documentos.length} documentos agregados al comprobante ${c.numero}.`);
+    const n = elegidos.length;
+    const que = clase === 'liquidacion'
+      ? (n === 1 ? `Liquidación ${elegidos[0].numero} agregada` : `${n} liquidaciones agregadas`)
+      : (n === 1 ? `Documento ${elegidos[0].numero} agregado` : `${n} documentos agregados`);
+    toast(`${que} al comprobante ${c.numero}.`);
   }
   // `detalle` = { tab, fila } en las acciones por fila del detalle.
   function handleAccion(accion, c, detalle) {
@@ -222,13 +229,13 @@ export default function PagosCuentasPorPagar({ seccion }) {
     else if (accion === 'contabilizar') setContabilizarNum(c.numero);
     else if (accion === 'editar') setEditando(c);
     else if (accion === 'eliminarDetalle') setEliminar({ comprobante: c, ...detalle });
-    else if (accion === 'agregarDocumentos') setAgregandoDocs(c);
-    else if (accion === 'nuevoDetalle') setFormDetalle({ comprobante: c, item: null, inicial: { ...FORMULARIO_VACIO, prefijo: 'LQ' } });
+    else if (accion === 'agregarDocumentos') setAgregandoDocs({ comprobante: c, clase: 'documento' });
+    else if (accion === 'nuevoDetalle') setAgregandoDocs({ comprobante: c, clase: 'liquidacion' });
     else if (accion === 'editarDetalle' && detalle.fila.origen) {
       // Solo las filas DP / LQ tienen formulario; el resto de pestañas aún avisa.
       const { origen, itemOrigen } = detalle.fila;
       const fila = c[origen].find((f) => f.item === itemOrigen);
-      setFormDetalle({ comprobante: c, item: fila.item, inicial: formularioDesdeFila(fila, origen, facturas) });
+      setFormDetalle({ comprobante: c, item: fila.item, inicial: formularioDesdeFila(fila, origen, documentos) });
     } else toast(ACCION_TOAST[accion](c, detalle));
   }
   // Contabilizar pide confirmación primero (el cambio de estado es definitivo). Se contabiliza
@@ -238,9 +245,9 @@ export default function PagosCuentasPorPagar({ seccion }) {
     ? (borrador?.numero === contabilizarNum ? borrador : todos.find((c) => c.numero === contabilizarNum) ?? null)
     : null;
   // Facturas que impiden contabilizarlo (sin saldo suficiente, anuladas o en borrador).
-  const problemas = porContabilizar ? problemasDePago(porContabilizar, facturas) : [];
+  const problemas = porContabilizar ? problemasDePago(porContabilizar, facturas, liquidaciones) : [];
   function confirmarContabilizar(c) {
-    if (problemasDePago(c, facturas).length > 0) return;
+    if (problemasDePago(c, facturas, liquidaciones).length > 0) return;
     guardarComprobante(contabilizar(c));
     setContabilizarNum(null);
     if (borrador?.numero === c.numero) setBorrador(null);
@@ -371,14 +378,14 @@ export default function PagosCuentasPorPagar({ seccion }) {
             defaultRatio={SPLIT_RATIO_DEFAULT}
             label="Redimensionar lista de comprobantes y detalle"
             top={lista}
-            bottom={<ComprobanteDetalle key={seleccionado?.numero ?? 'vacio'} comprobante={seleccionado} facturas={facturas} hoy={hoy} />}
+            bottom={<ComprobanteDetalle key={seleccionado?.numero ?? 'vacio'} comprobante={seleccionado} facturas={documentos} hoy={hoy} />}
           />
         ) : lista}
       </div>
 
       <ComprobanteDetalleModal
         comprobante={detalleComprobante}
-        facturas={facturas}
+        facturas={documentos}
         hoy={hoy}
         onClose={cerrarDetalle}
         sucio={borradorSucio}
@@ -407,9 +414,12 @@ export default function PagosCuentasPorPagar({ seccion }) {
       {agregandoDocs && (
         <SeleccionarDocumentoPagarModal
           multiple
-          idTercero={agregandoDocs.idTercero}
-          razonSocial={agregandoDocs.razonSocial}
-          excluidos={vigente(agregandoDocs).docsPorPagar.map((f) => f.doc)}
+          clase={agregandoDocs.clase}
+          idTercero={agregandoDocs.comprobante.idTercero}
+          razonSocial={agregandoDocs.comprobante.razonSocial}
+          excluidos={agregandoDocs.clase === 'liquidacion'
+            ? vigente(agregandoDocs.comprobante).liquidaciones.map((f) => f.liquidacion)
+            : vigente(agregandoDocs.comprobante).docsPorPagar.map((f) => f.doc)}
           onSelect={agregarDocs}
           onClose={() => setAgregandoDocs(null)}
         />

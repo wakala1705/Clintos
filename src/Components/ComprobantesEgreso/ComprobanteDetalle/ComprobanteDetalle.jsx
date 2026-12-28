@@ -147,8 +147,8 @@ const COL_PAGOS_TERCEROS = [
 // encabezado" (si se pasa onEditar; lo usa el modal), pestañas (liquidaciones + docs por pagar, y
 // facturas / pagos a terceros solo si tienen datos; el detalle de cada documento se ve desplegando
 // su fila), "Agregar documentos" (catálogo con
-// selección múltiple) y "Agregar liquidación" (formulario) debajo de la última fila, editar/eliminar
-// por fila y franja de totales. `facturas` (con sus pagos): de ahí salen el documento del proveedor,
+// selección múltiple) y "Agregar liquidación" (la misma ventana, con liquidaciones) debajo de la última fila, editar/eliminar
+// por fila y franja de totales. `facturas` (y liquidaciones, con sus pagos): de ahí salen el documento del proveedor,
 // el concepto, el vencimiento y el saldo vigente. El padre lo monta con `key={comprobante.numero}`
 // para que la pestaña vuelva a la primera al cambiar.
 export default function ComprobanteDetalle({
