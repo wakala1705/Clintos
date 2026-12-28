@@ -282,8 +282,15 @@ const MODULE_GROUPS = [
     title: 'Facturación',
     icon: LuScanEye,
     module: 'contable',
-    enabled: false,
-    items: [],
+    items: [
+      {
+        title: 'Facturas de venta',
+        description: 'Consulta las facturas de venta y sus notas crédito y débito.',
+        icon: LuReceipt,
+        href: '/contabilidad/facturacion/facturas-de-venta',
+        enabled: true,
+      },
+    ],
   },
   {
     title: 'Documentos por pagar',

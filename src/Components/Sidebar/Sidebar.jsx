@@ -96,6 +96,7 @@ export default function Sidebar() {
   const isDocumentosPorPagar = pathname.startsWith(DPP_BASE);
   const isComprobantesEgreso = pathname.startsWith(CE_BASE);
   const isContabilidad = isDocumentosPorPagar || isComprobantesEgreso;
+  const isFacturasVenta = pathname === '/contabilidad/facturacion/facturas-de-venta';
   const isUtilitarios = pathname === '/utilitarios';
   const isConfiguracion = pathname === '/configuracion';
   const isConfiguracionContable = pathname === '/contabilidad/configuracion';
@@ -217,13 +218,15 @@ export default function Sidebar() {
 
   const contableSubGroups = (
     <>
-      <div className={subGroupClass}>
+      <div className={`${subGroupClass}${isFacturasVenta ? ' open has-active' : ''}`}>
         <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
           <LuScanEye className="icon nav-icon" />
           <span className="label">Facturación</span>
           <LuChevronDown className="icon chev" />
         </div>
-        <div className="nav-body"></div>
+        <div className="nav-body">
+          <Link href="/contabilidad/facturacion/facturas-de-venta" className={`nav-subitem${isFacturasVenta ? ' active' : ''}`} aria-current={isFacturasVenta ? 'page' : undefined}><LuReceipt className="icon" />Facturas de venta</Link>
+        </div>
       </div>
 
       <div className={`${subGroupClass}${isContabilidad ? ' open has-active' : ''}`}>
@@ -386,7 +389,7 @@ export default function Sidebar() {
           <>
             <div className="sidebar-divider"></div>
 
-            <div data-accordion className={`nav-group${isInsumosFarmacia || isContabilidad ? ' open has-active' : ''}`}>
+            <div data-accordion className={`nav-group${isInsumosFarmacia || isContabilidad || isFacturasVenta ? ' open has-active' : ''}`}>
               <div className="nav-head" onClick={(e) => window.toggleNavGroup(e.currentTarget)} tabIndex="0" role="button">
                 <LuChartBar className="icon nav-icon" />
                 <span className="label">Contable</span>

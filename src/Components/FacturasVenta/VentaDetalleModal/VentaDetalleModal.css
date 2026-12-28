@@ -1,0 +1,6 @@
+/* .modal-overlay / .modal-card vienen de ../shared/shared.css. */
+.modal-card.fve-detalle-modal{width:1280px;}
+.fve-detalle-modal-body{display:flex;flex-direction:column;min-height:0;overflow:hidden;}
+/* Fuera del modo dividido el panel no tiene un alto que heredar: se le da uno. */
+.fve-detalle-modal-body .fve-detalle-panel{flex:0 1 auto;height:min(420px,56vh);}
+.fve-detalle-modal-body .fve-totales{border-radius:0 0 var(--radius-lg) var(--radius-lg);overflow:hidden;}

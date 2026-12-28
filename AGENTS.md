@@ -1369,6 +1369,24 @@ las otras 4 son cascarón.
   Importar no lo sugiere: "Fecha vence" sigue siendo obligatoria en la plantilla.
 
 
+# Contable → Facturación → Facturas de venta
+
+`/contabilidad/facturacion/facturas-de-venta` (`@/Components/FacturasVenta/`, lógica en
+`@/hooks/FacturasVenta/`, con tests). Reemplaza el visor de facturas y notas del sistema anterior.
+
+- **Solo consulta**: aquí no se crean facturas (decisión del usuario). Facturas, notas crédito y
+  notas débito van en la **misma lista**. Las acciones del visor anterior (General, Contabilidad,
+  Procesos, Exportación, Imprimir, Campañas) quedaron para después, a pedido.
+- **Vista**: Lista por defecto (detalle en modal; a pedido) o Dividida (lista arriba, detalle abajo). Columnas
+  poco usadas del visor anterior, ocultas y activables en "Configuración de vista".
+- **Menú "⋯"**: las 6 primeras opciones del menú del visor anterior (Factura, Detalle, Estado, Factura
+  electrónica = "EFactura", Marcar, Impuestos) + Copiar CUFE. Solo Detalle y Copiar CUFE hacen algo; las
+  demás van deshabilitadas hasta que el usuario defina qué hacen.
+- **Saldo** (`calculos.js`): total ± notas − pagos. Una nota no tiene saldo ni radicación propios; en la
+  suma del pie, la nota crédito resta. Neto + IVA − retenciones = Total: **por validar con contabilidad**.
+- **DIAN**: validado = tiene CUFE (CUDE en las notas); sin él, "Sin enviar".
+- **Datos**: `mockFacturasVenta.js`, con fechas relativas a hoy.
+
 # Contabilidad → Comprobantes de egreso
 
 `/contabilidad/comprobantes-de-egreso/pagos-cuentas-por-pagar` (`PagosCuentasPorPagar`).

@@ -1,0 +1,40 @@
+.fve-detalle-banda{
+  display:flex;flex-direction:column;gap:8px;
+  padding:10px 16px;border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.fve-detalle-datos{flex:1;min-width:0;display:flex;align-items:flex-start;gap:8px 24px;flex-wrap:wrap;}
+.fve-detalle-dato{display:flex;flex-direction:column;gap:2px;min-width:0;}
+/* Textos libres (tercero, concepto): tope de ancho y una línea; se corta con "…" solo el
+   texto libre (.fve-detalle-corte), nunca el Id (.fve-detalle-fijo). Completo en el title. */
+.fve-detalle-dato-largo{max-width:400px;}
+.fve-detalle-dato-largo .fve-detalle-valor{display:flex;min-width:0;white-space:nowrap;}
+.fve-detalle-corte{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.fve-detalle-fijo{flex-shrink:0;}
+.fve-detalle-label{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--ink-500);}
+.fve-detalle-valor{font-size:var(--fs-base);font-weight:var(--fw-medium);color:var(--ink-900);}
+
+.fve-detalle-panel{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;}
+
+.fve-detalle-sub{font-weight:var(--fw-regular);color:var(--ink-500);}
+
+/* CUFE: 96 caracteres; se corta con "…" y se copia completo con el botón. */
+.fve-cufe{display:flex;align-items:center;gap:4px;min-width:0;}
+.fve-cufe .fve-detalle-corte{max-width:180px;white-space:nowrap;}
+.fve-cufe-btn{
+  width:24px;height:24px;margin:-4px 0;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;padding:0;
+  border:none;border-radius:var(--dropdown-trigger-radius);background:transparent;color:var(--ink-500);cursor:pointer;
+  transition:background .15s,color .15s;
+}
+.fve-cufe-btn .icon{width:15px;height:15px;}
+.fve-cufe-btn:hover{background:var(--gray-bg);color:var(--ink-900);}
+.fve-cufe-btn:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+
+/* Totales en una fila que se lee como fórmula: 4 celdas, o 7 con notas, pagos y saldo. */
+.fve-totales{grid-template-columns:repeat(4,minmax(0,1fr));}
+.fve-totales.con-saldo{grid-template-columns:repeat(7,minmax(0,1fr));}
+.fve-total-cero dd{color:var(--ink-400);font-weight:var(--fw-medium);}
+.fve-total-cell dt{display:flex;align-items:center;gap:4px;}
+.fve-total-ayuda{width:12px;height:12px;color:var(--ink-400);cursor:help;}
+@media (max-width:1024px){
+  .fve-totales.con-saldo{grid-template-columns:repeat(4,minmax(0,1fr));}
+}

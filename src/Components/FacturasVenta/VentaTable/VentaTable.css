@@ -1,0 +1,29 @@
+/* Base de tabla (.fve-table…) en ../shared/shared.css; acá solo lo exclusivo de la lista. */
+.fve-docs-table tbody tr{cursor:pointer;}
+.fve-docs-table tbody tr:hover{background:var(--bg);}
+.fve-docs-table tbody tr:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
+.fve-docs-table tbody tr.selected{background:var(--primary-50);}
+.fve-docs-table tbody tr.selected td:first-child{box-shadow:inset 3px 0 0 var(--primary);}
+
+.fve-th-acciones{width:1%;}
+.fve-td-acciones{text-align:right;white-space:nowrap;}
+.fve-row-actions{display:inline-flex;align-items:center;gap:2px;}
+/* Acción rápida "Ver detalle" fuera del menú "⋯": mismo tamaño, radio y hover
+   que el disparador de DropdownMenu (tokens --dropdown-trigger-*). */
+.fve-row-action-btn{width:var(--dropdown-trigger-size);height:var(--dropdown-trigger-size);border-radius:var(--dropdown-trigger-radius);display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;background:transparent;color:var(--ink-500);cursor:pointer;transition:background .15s, color .15s;}
+.fve-row-action-btn:hover{background:var(--gray-bg);color:var(--ink-900);}
+.fve-row-action-btn:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+.fve-row-action-icon{width:var(--dropdown-trigger-icon-size);height:var(--dropdown-trigger-icon-size);}
+
+/* Padding compacto y textos largos acotados: con columnas opcionales la tabla es más ancha. */
+.fve-docs-table thead th,
+.fve-docs-table tbody td{padding-left:10px;padding-right:10px;}
+.fve-docs-table .fve-ellipsis{max-width:320px;}
+
+/* Suma de lo listado (todas las páginas), al pie del área de la tabla. */
+.fve-suma{
+  flex-shrink:0;display:flex;align-items:center;justify-content:flex-end;gap:12px;
+  padding:8px 16px;background:var(--table-header-bg);border-top:1px solid var(--border);
+  font-size:var(--fs-base);color:var(--ink-500);
+}
+.fve-suma strong{font-size:var(--fs-lg);font-weight:var(--fw-bold);color:var(--ink-900);font-variant-numeric:tabular-nums;}

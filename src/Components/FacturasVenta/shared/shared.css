@@ -1,0 +1,113 @@
+/* Estilos que reutilizan 2+ componentes de Facturas de venta. Se importa una vez desde page.jsx (ver AGENTS.md). */
+.filter-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.filter-spacer{flex:1;min-width:12px;}
+.filter-cluster{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+
+.chip-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.chip-group.segmented{
+  display:inline-flex;align-items:center;gap:2px;flex-wrap:nowrap;
+  background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:3px;
+}
+html[data-theme="dark"] .chip-group.segmented{background:#0c0f17;}
+
+.filter-popover-wrap{position:relative;flex-shrink:0;}
+.filters-more-btn{
+  display:inline-flex;align-items:center;gap:8px;
+  border:1px solid var(--border);border-radius:var(--radius);
+  height:var(--input-md);padding:0 12px;font-size:var(--fs-base);font-weight:var(--fw-semibold);color:var(--ink-700);
+  background:var(--surface);cursor:pointer;white-space:nowrap;font-family:inherit;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.filters-more-btn .icon{width:16px;height:16px;color:var(--ink-500);}
+.filters-more-btn .chev{width:14px;height:14px;color:var(--ink-400);margin-left:2px;}
+.filters-more-btn:hover{background:var(--bg);border-color:var(--ink-400);}
+.filters-more-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.filters-more-btn.active{background:var(--primary-50);border-color:var(--primary-100);color:var(--primary-text-strong);}
+.filters-more-btn.active .icon{color:var(--primary-text);}
+
+.filter-popover{
+  position:absolute;top:calc(100% + 8px);left:0;z-index:var(--z-popover);min-width:260px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);
+  box-shadow:0 10px 28px rgba(16,24,39,.16);padding:16px;
+}
+.filter-popover-right{left:auto;right:0;}
+.fp-section-title{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--ink-500);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px;}
+
+/* ---------- Popover "Filtros": secciones, fechas y contador ---------- */
+.badge-count{
+  background:var(--primary);color:#fff;font-size:var(--fs-xs);font-weight:var(--fw-bold);min-width:16px;height:16px;
+  border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px;
+}
+.fp-section{margin-bottom:16px;}
+.fp-section:last-child{margin-bottom:0;}
+label.fp-section-title{display:block;}
+.fp-date-row{display:flex;gap:10px;}
+.fp-date-field{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;}
+.fp-date-field label{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--ink-500);}
+.fp-actions{display:flex;justify-content:flex-end;gap:10px;border-top:1px solid var(--border);flex-shrink:0;}
+
+/* ---------- Tablas (VentaTable, VentaDetalle) ---------- */
+.fve-table-wrap{flex:1;min-height:0;overflow:auto;}
+.fve-table{width:100%;border-collapse:collapse;}
+.fve-table thead th{
+  position:sticky;top:0;z-index:var(--z-sticky);background:var(--table-header-bg);
+  text-align:left;font-size:var(--th-fs);font-weight:var(--th-fw);color:var(--th-color);
+  padding:12px 16px;border-bottom:1px solid var(--border);white-space:nowrap;
+}
+.fve-table tbody td{
+  padding:10px 16px;border-bottom:1px solid var(--border);
+  color:var(--ink-700);vertical-align:middle;font-size:var(--fs-base);white-space:nowrap;
+}
+.fve-table tbody tr:last-child td{border-bottom:none;}
+.fve-num{text-align:right;font-variant-numeric:tabular-nums;}
+/* Encabezado numérico alineado con sus cifras: .fve-table thead th (text-align:left)
+   tiene más especificidad que .fve-num sola. */
+.fve-table thead th.fve-num{text-align:right;}
+.fve-cell-2{display:flex;flex-direction:column;gap:1px;min-width:0;}
+.fve-main{color:var(--ink-900);font-weight:var(--fw-medium);}
+.fve-strong{color:var(--ink-900);font-weight:var(--fw-semibold);}
+.fve-sub{font-size:var(--fs-sm);color:var(--ink-500);}
+.fve-muted{color:var(--ink-500);}
+.fve-ellipsis{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fve-empty{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  padding:40px 16px;color:var(--ink-500);text-align:center;
+}
+.fve-empty .icon{width:28px;height:28px;color:var(--ink-400);}
+.fve-empty p{margin:0;font-size:var(--fs-base);}
+
+/* ---------- Franja de totales (VentaDetalle) ---------- */
+.fve-totales{
+  display:grid;gap:1px;margin:0;
+  background:var(--border);border-top:1px solid var(--border);flex-shrink:0;
+}
+.fve-total-cell{background:var(--surface);padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0;}
+.fve-total-cell dt{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--ink-500);}
+.fve-total-cell dd{
+  margin:0;font-size:var(--fs-base);font-weight:var(--fw-bold);color:var(--ink-900);
+  font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;
+}
+.fve-total-cell.destacado{background:var(--primary-50);}
+.fve-total-cell.destacado dt{color:var(--primary-text-strong);}
+.fve-total-cell.destacado dd{color:var(--primary-text-strong);}
+
+/* ---------- Modal scaffolding (VentaDetalleModal) ---------- */
+.modal-overlay{
+  position:fixed;inset:0;z-index:var(--z-modal);background:rgba(16,24,39,.45);
+  display:flex;align-items:center;justify-content:center;padding:24px;
+}
+.modal-card{
+  background:var(--surface-modal);border-radius:var(--radius-lg);width:560px;max-width:100%;
+  max-height:calc(100vh - 48px);display:flex;flex-direction:column;
+  box-shadow:0 24px 64px rgba(16,24,39,.32);
+}
+.modal-body{padding:16px;overflow-y:auto;}
+.modal-footer{
+  display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;
+  padding:12px 24px;border-top:1px solid var(--border);flex-shrink:0;
+}
+
+.sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0,0,0,0);white-space:nowrap;border:0;
+}
