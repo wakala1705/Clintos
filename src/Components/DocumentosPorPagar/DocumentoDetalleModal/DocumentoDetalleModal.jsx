@@ -68,10 +68,9 @@ export default function DocumentoDetalleModal({
             onAgregarItem={esBorrador ? () => onAccion?.('agregarItems', documento) : undefined}
           />
         </div>
-        {/* Jerarquía del pie de un borrador: con cambios pendientes el principal es Guardar y el
-            aviso "Cambios sin guardar" va junto a él (no en la esquina opuesta, junto a la X);
-            Contabilizar incluye esos cambios, así que lo dice ("Guardar y contabilizar").
-            Sin cambios, el principal es Contabilizar. */}
+        {/* El principal es siempre Contabilizar; con cambios pendientes los incluye y lo dice
+            ("Guardar y contabilizar"). Guardar es secundario. El aviso "Cambios sin guardar" va
+            junto a ellos (no en la esquina opuesta, junto a la X). */}
         {esBorrador && (
           <div className="modal-footer">
             <Button variant="danger-outline" icon={LuTrash2} className="dpp-footer-izq" onClick={() => onAccion?.('eliminar', documento)}>
@@ -79,7 +78,7 @@ export default function DocumentoDetalleModal({
             </Button>
             {sucio && <Badge tone="warn" dot className="dpp-footer-aviso">Cambios sin guardar</Badge>}
             <Button
-              variant={sucio ? 'primary' : 'secondary-accent'}
+              variant="secondary-accent"
               icon={LuSave}
               disabled={!sucio}
               title={sucio ? undefined : 'No hay cambios por guardar'}
@@ -88,7 +87,6 @@ export default function DocumentoDetalleModal({
               Guardar
             </Button>
             <Button
-              variant={sucio ? 'secondary-accent' : 'primary'}
               icon={LuBookCheck}
               disabled={sinItems}
               title={sinItems ? 'Agrega al menos un ítem para contabilizar' : undefined}

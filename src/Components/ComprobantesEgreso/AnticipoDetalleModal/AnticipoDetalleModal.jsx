@@ -176,8 +176,8 @@ export default function AnticipoDetalleModal({ anticipo, onClose, onAccion, onGu
           </dl>
         </div>
         {/* Pie en el orden del flujo: Imprimir · Guardar · Contabilizar (Editar va en la banda,
-            junto a Agregar detalle). Activo: Guardar · Contabilizar (Imprimir no se muestra hasta
-            contabilizar). Contabilizado: solo Imprimir. Anular no se ofrece aquí; sigue en el
+            junto a Agregar detalle). Activo: Guardar (secundario) · Contabilizar (el principal; con
+            cambios pendientes dice "Guardar y contabilizar"); Imprimir no se muestra hasta contabilizar. Contabilizado: solo Imprimir. Anular no se ofrece aquí; sigue en el
             menú ⋯ de la fila. */}
         <div className="modal-footer">
           {!motivoNoImprimible && (
@@ -186,7 +186,7 @@ export default function AnticipoDetalleModal({ anticipo, onClose, onAccion, onGu
           {!contabilizado && (
             <>
               <Button variant="secondary-accent" icon={LuSave} disabled={!sucio} title={sucio ? undefined : 'No hay cambios por guardar'} onClick={() => onGuardar?.(anticipo)}>Guardar</Button>
-              <Button variant="secondary-accent" icon={LuBookCheck} disabled={!!motivoNoContabilizable} title={motivoNoContabilizable} onClick={() => onAccion('contabilizar', anticipo)}>Contabilizar</Button>
+              <Button icon={LuBookCheck} disabled={!!motivoNoContabilizable} title={motivoNoContabilizable} onClick={() => onAccion('contabilizar', anticipo)}>{sucio ? 'Guardar y contabilizar' : 'Contabilizar'}</Button>
             </>
           )}
         </div>

@@ -25,7 +25,8 @@ export default function ComprobanteDetalleModal({ comprobante, onClose, onGuarda
   if (!comprobante) return null;
 
   // Como en Documentos por pagar: Editar va en la banda, junto a "Agregar documentos"; un
-  // comprobante activo tiene Guardar y Contabilizar, y solo uno contabilizado se imprime.
+  // comprobante activo tiene Guardar (secundario) y Contabilizar (siempre el principal; con
+  // cambios pendientes los incluye y dice "Guardar y contabilizar"), y solo uno contabilizado se imprime.
   const activo = admiteCambios(comprobante);
 
   return (
@@ -54,7 +55,7 @@ export default function ComprobanteDetalleModal({ comprobante, onClose, onGuarda
         {activo ? (
           <div className="modal-footer">
             <Button variant="secondary-accent" icon={LuSave} disabled={!sucio} title={sucio ? undefined : 'No hay cambios por guardar'} onClick={() => onGuardar?.(comprobante)}>Guardar</Button>
-            <Button variant="secondary-accent" icon={LuBookCheck} disabled={!!motivoNoContabilizable(comprobante)} title={motivoNoContabilizable(comprobante)} onClick={() => onAccion?.('contabilizar', comprobante)}>Contabilizar</Button>
+            <Button icon={LuBookCheck} disabled={!!motivoNoContabilizable(comprobante)} title={motivoNoContabilizable(comprobante)} onClick={() => onAccion?.('contabilizar', comprobante)}>{sucio ? 'Guardar y contabilizar' : 'Contabilizar'}</Button>
           </div>
         ) : (
           <div className="modal-footer">

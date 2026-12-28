@@ -1207,10 +1207,10 @@ las otras 4 son cascarón.
   (retefuente, reteica, reteiva y sobretasa en una cifra, desglose en tooltip; `retencionesDe`)
   − Descuento = Total − Anticipos aplicados − Pagado = Saldo por pagar (sin la parte del pago
   en anuladas). Signo solo si la cifra no es cero; los ceros, atenuados.
-- **Modal de detalle** (`DocumentoDetalleModal`, borrador): con cambios pendientes el botón
-  principal es **Guardar** y "Cambios sin guardar" va junto a él en el pie (no junto a la X);
-  Contabilizar pasa a decir **"Guardar y contabilizar"** (ya contabilizaba lo que se ve). Sin
-  cambios, el principal es Contabilizar; "Agregar ítem" no va en la banda (solo "Editar
+- **Modal de detalle** (`DocumentoDetalleModal`, borrador): el botón principal
+  del pie es siempre **Contabilizar** (con cambios pendientes dice **"Guardar y contabilizar"**: contabiliza
+  lo que se ve) y **Guardar** es `secondary-accent` (a pedido; antes Guardar era el principal con cambios).
+  "Cambios sin guardar" va junto a ellos en el pie (no junto a la X); "Agregar ítem" no va en la banda (solo "Editar
   encabezado"): vive con la lista, debajo de la última fila y en el estado vacío. "Editar encabezado" (no "Editar"). La banda
   muestra Tercero con su Id y **Vence** (aviso rojo y vencimiento relativo, como la lista; los
   dos modos, vía `hoy`). La banda es una fila de **datos** (`.dpp-detalle-datos`, envuelven entre
@@ -1378,7 +1378,9 @@ auditoría heurística (2026-12-21); no revertirlas:
   "Enviar por correo (n)" desde la selección, cada uno a su tercero, avisando los que no tienen correo.
 - **Menú "⋯" de la fila = pie del modal de detalle**: un borrador muestra Editar y
   Contabilizar ("Contabilizar (sin ítems)", deshabilitado, si está vacío); uno
-  contabilizado, solo Imprimir.
+  contabilizado, solo Imprimir. En el pie, **Contabilizar** es el principal (con cambios
+  pendientes dice **"Guardar y contabilizar"**) y **Guardar** es `secondary-accent`, como en el modal
+  de detalle de una factura (a pedido). Vale también para el modal de detalle de Anticipos.
 - **Un solo modelo de guardado**: el detalle de abajo (modo Dividida) es solo lectura. El ojo
   "Ver detalle" y "Nuevo comprobante" abren el modal de detalle en los **dos** modos. Antes,
   en Dividida no se podía contabilizar y los ítems se guardaban al instante.
