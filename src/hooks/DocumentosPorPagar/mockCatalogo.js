@@ -146,7 +146,7 @@ export function crearDocumentos(hoy) {
   ];
 }
 
-/** Las de hoy en este navegador (Comprobantes de egreso y tests las importan así). */
+/** Las de hoy en este navegador: la semilla de facturasStore (también las importan los tests). */
 export const DOCUMENTOS = crearDocumentos(hoyISO());
 
 /** Años con facturas, del más reciente al más antiguo (filtro Año). */

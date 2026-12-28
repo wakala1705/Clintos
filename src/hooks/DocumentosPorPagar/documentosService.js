@@ -18,7 +18,7 @@ export const crearDocumento = (form, documentos) => simularLatencia(
  * Importación: crea como borradores las facturas "nuevo" de la vista previa. Con backend pasa a
  * ser un POST con el lote, que devuelve los documentos creados (con sus números).
  * @param {object[]} documentos los de `analizarImportacion`/`analizarDian` (solo entran los 'nuevo')
- * @param {object[]} existentes los del catálogo (para los números, que con backend asigna el servidor)
+ * @param {object[]} existentes todas las facturas (para los números, que con backend asigna el servidor)
  * @param {Array<{ id: string, razonSocial: string }>} [terceros] terceros a crear antes (reporte DIAN)
  * @returns {Promise<{ documentos: object[], tercerosCreados: number }>}
  */

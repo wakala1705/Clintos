@@ -17,7 +17,10 @@ import ConfirmarDescartarCambiosModal from '../ConfirmarDescartarCambiosModal/Co
 import ConfirmarEliminarDetalleModal from '../ConfirmarEliminarDetalleModal/ConfirmarEliminarDetalleModal';
 import ConfirmarContabilizarModal from '../ConfirmarContabilizarModal/ConfirmarContabilizarModal';
 import HojaComprobantes from '../HojaComprobantes/HojaComprobantes';
-import { COMPROBANTES } from '@/hooks/ComprobantesEgreso/mockComprobantes';
+import { actualizarComprobantes, useComprobantes } from '@/hooks/ComprobantesEgreso/useComprobantes';
+import { useFacturasConPagos } from '@/hooks/ContabilidadPagos/useFacturasConPagos';
+import { problemasDePago } from '@/hooks/ContabilidadPagos/pagosFacturas';
+import { reemplazarPorNumero } from '@/hooks/SessionStore/listas';
 import {
   alternar, alternarTodos, comprobantesMarcados, resumenSeleccion,
 } from '@/hooks/ComprobantesEgreso/seleccion';
@@ -70,7 +73,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
   const [pageSize, setPageSize] = useState(10);
   const [seleccionadoId, setSeleccionadoId] = useState(null);
   // Borrador del comprobante abierto en el modal de detalle (null = cerrado): sus cambios (nuevo,
-  // editar, eliminar ítems) solo pasan a `editados` al pulsar Guardar (que no cierra el modal);
+  // editar, eliminar ítems) solo pasan al almacén al pulsar Guardar (que no cierra el modal);
   // cerrar con cambios sin guardar pide confirmación y los descarta.
   const [borrador, setBorrador] = useState(null);
   const modo = useVistaModo();
@@ -82,20 +85,17 @@ export default function PagosCuentasPorPagar({ seccion }) {
   const avisoTimer = useRef(null);
   // "Hoy" se fija una vez al montar (para "Solo del día").
   const [hoy] = useState(hoyISO);
-  // Comprobantes creados en esta sesión (sin backend: viven solo en memoria).
-  const [creados, setCreados] = useState([]);
   const [nuevoAbierto, setNuevoAbierto] = useState(false);
   // Hora de apertura del formulario (se fija al abrirlo, para el campo "Hora").
   const [horaNuevo, setHoraNuevo] = useState('');
   // Comprobante abierto en el formulario en modo edición (null = ninguno).
   const [editando, setEditando] = useState(null);
-  // Comprobantes con filas del detalle eliminadas (numero → comprobante nuevo). Los datos
-  // de ejemplo son constantes de módulo: el cambio se superpone en memoria, no los muta.
-  const [editados, setEditados] = useState({});
-  const todos = useMemo(
-    () => [...creados, ...COMPROBANTES].map((c) => editados[c.numero] ?? c),
-    [creados, editados],
-  );
+  // Comprobantes compartidos (comprobantesStore): se conservan al cambiar de ruta, y al
+  // contabilizar uno sus pagos se ven en las facturas de Documentos por pagar.
+  const todos = useComprobantes();
+  const guardarComprobante = (c) => actualizarComprobantes((cs) => reemplazarPorNumero(cs, [c]));
+  // Facturas por pagar con lo ya pagado (para el saldo vigente y el control al contabilizar).
+  const facturas = useFacturasConPagos();
 
   // Conteos de los chips de estado: respetan el resto de filtros activos.
   const counts = useMemo(() => {
@@ -115,11 +115,11 @@ export default function PagosCuentasPorPagar({ seccion }) {
 
   const detalleComprobante = borrador;
   // Versión vigente de un comprobante: el borrador si es el del modal, si no lo ya guardado.
-  const vigente = (c) => (borrador?.numero === c.numero ? borrador : editados[c.numero] ?? c);
-  // Aplica un cambio al borrador (modal abierto en ese comprobante) o directo a `editados`.
+  const vigente = (c) => (borrador?.numero === c.numero ? borrador : todos.find((x) => x.numero === c.numero) ?? c);
+  // Aplica un cambio al borrador (modal abierto en ese comprobante) o directo al almacén.
   function aplicar(c, cambiar) {
     if (borrador?.numero === c.numero) setBorrador(cambiar(borrador));
-    else setEditados((e) => ({ ...e, [c.numero]: cambiar(e[c.numero] ?? c) }));
+    else guardarComprobante(cambiar(vigente(c)));
   }
   const borradorSucio = borrador !== null && borrador !== (todos.find((c) => c.numero === borrador.numero) ?? null);
   function abrirDetalle(numero) {
@@ -139,7 +139,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
   // Guardar no cierra el detalle (como en Anticipos y Documentos por pagar): el borrador pasa a
   // ser lo guardado, así deja de estar "sucio" y se puede seguir agregando detalle o contabilizar.
   function guardarBorrador() {
-    setEditados((e) => ({ ...e, [borrador.numero]: borrador }));
+    guardarComprobante(borrador);
     toast(`Comprobante ${borrador.numero} guardado.`);
   }
 
@@ -228,7 +228,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
       // Solo las filas DP / LQ tienen formulario; el resto de pestañas aún avisa.
       const { origen, itemOrigen } = detalle.fila;
       const fila = c[origen].find((f) => f.item === itemOrigen);
-      setFormDetalle({ comprobante: c, item: fila.item, inicial: formularioDesdeFila(fila, origen) });
+      setFormDetalle({ comprobante: c, item: fila.item, inicial: formularioDesdeFila(fila, origen, facturas) });
     } else toast(ACCION_TOAST[accion](c, detalle));
   }
   // Contabilizar pide confirmación primero (el cambio de estado es definitivo). Se contabiliza
@@ -237,8 +237,11 @@ export default function PagosCuentasPorPagar({ seccion }) {
   const porContabilizar = contabilizarNum
     ? (borrador?.numero === contabilizarNum ? borrador : todos.find((c) => c.numero === contabilizarNum) ?? null)
     : null;
+  // Facturas que impiden contabilizarlo (sin saldo suficiente, anuladas o en borrador).
+  const problemas = porContabilizar ? problemasDePago(porContabilizar, facturas) : [];
   function confirmarContabilizar(c) {
-    setEditados((e) => ({ ...e, [c.numero]: contabilizar(c) }));
+    if (problemasDePago(c, facturas).length > 0) return;
+    guardarComprobante(contabilizar(c));
     setContabilizarNum(null);
     if (borrador?.numero === c.numero) setBorrador(null);
     toast(`Comprobante ${c.numero} contabilizado.`);
@@ -289,7 +292,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
   // espera, el formulario muestra "Guardando…"; si falla, el error lo muestra él.
   async function handleGuardarNuevo(form) {
     const nuevo = await crearComprobante(form, todos);
-    setCreados((c) => [nuevo, ...c]);
+    actualizarComprobantes((cs) => [nuevo, ...cs]);
     setFiltros(FILTROS_INICIALES);
     setPage(1);
     setSeleccionadoId(nuevo.numero);
@@ -419,6 +422,7 @@ export default function PagosCuentasPorPagar({ seccion }) {
 
       <ConfirmarContabilizarModal
         comprobante={porContabilizar}
+        problemas={problemas}
         sucio={borradorSucio && borrador?.numero === contabilizarNum}
         onConfirm={confirmarContabilizar}
         onClose={() => setContabilizarNum(null)}

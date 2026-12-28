@@ -24,7 +24,7 @@ import { etiquetaTransaccion, transaccionDeApertura } from '@/hooks/Comprobantes
 import {
   CONCEPTO_ANTICIPO_OPTIONS, formularioAnticipo, formularioDesdeAnticipo, validarAnticipo,
 } from '@/hooks/ComprobantesEgreso/anticipos';
-import { TERCEROS_SELECTOR } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
+import { tercerosSelector } from '@/hooks/DocumentosPorPagar/nuevoDocumento';
 import { anticiposDeTercero } from '@/hooks/DocumentosPorPagar/anticipos';
 import { useRegistrosAnticipos } from '@/hooks/DocumentosPorPagar/useRegistrosAnticipos';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
@@ -617,7 +617,7 @@ export default function NuevoComprobanteModal({ hoy, hora, numero, comprobante, 
 
         {buscandoTercero && (
           <CatalogoAseguradorasModal
-            catalogo={TERCEROS_SELECTOR}
+            catalogo={tercerosSelector()}
             titulo={buscandoTercero === 'contable' ? 'Seleccionar tercero contable' : 'Seleccionar tercero'}
             onClose={() => setBuscandoTercero(null)}
             onSelect={(id) => setForm((f) => (buscandoTercero === 'contable' ? aplicarTerceroContable(f, id) : aplicarTercero(f, id)))}

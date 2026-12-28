@@ -10,11 +10,11 @@ import { DOCUMENTOS } from '../../DocumentosPorPagar/mockCatalogo.js';
 import { estadoPago } from '../../DocumentosPorPagar/estadoPago.js';
 
 const c133 = COMPROBANTES.find((c) => c.numero === 'C0100086133');
-const dp = documentosPagables()[0];
+const dp = documentosPagables(DOCUMENTOS)[0];
 
 test('solo ofrece documentos contabilizados', () => {
-  assert.ok(documentosPagables().length > 0);
-  assert.ok(documentosPagables().every((d) => d.estado === 'contabilizado'));
+  assert.ok(documentosPagables(DOCUMENTOS).length > 0);
+  assert.ok(documentosPagables(DOCUMENTOS).every((d) => d.estado === 'contabilizado'));
 });
 
 test('al elegir el documento se autollena y el pago propone el saldo', () => {
@@ -46,7 +46,7 @@ test('agregar suma una fila, recalcula totales y no muta', () => {
 
 test('editar reemplaza solo esa fila (pago y ajuste)', () => {
   const fila = c133.docsPorPagar[0];
-  const f = { ...formularioDesdeFila(fila), valorPago: '1000', idTipoAjuste: 'AJ-014', valorAjuste: '50' };
+  const f = { ...formularioDesdeFila(fila, 'docsPorPagar', DOCUMENTOS), valorPago: '1000', idTipoAjuste: 'AJ-014', valorAjuste: '50' };
   const n = reemplazarFilaDocPagar(c133, fila.item, f);
   assert.equal(n.docsPorPagar[0].pago, 1000);
   assert.equal(n.docsPorPagar[0].idAjuste, 'AJ-014');
@@ -55,7 +55,7 @@ test('editar reemplaza solo esa fila (pago y ajuste)', () => {
 });
 
 test('documento conocido se encuentra', () => {
-  assert.ok(buscarDocumento(dp.numero));
+  assert.ok(buscarDocumento(dp.numero, DOCUMENTOS));
 });
 
 test('comprobante contabilizado no admite agregar ni reemplazar filas', () => {
@@ -91,13 +91,13 @@ test('LQ: se digita, valida tercero/duplicado y se guarda en liquidaciones', () 
 
 test('documentos pagables de un tercero: solo los suyos, y ninguno sin tercero', () => {
   const id = dp.idTercero;
-  const suyos = documentosPagablesDeTercero(id);
+  const suyos = documentosPagablesDeTercero(id, DOCUMENTOS);
   assert.ok(suyos.length > 0);
   assert.ok(suyos.every((d) => d.idTercero === id && d.estado === 'contabilizado'));
-  assert.equal(suyos.length, documentosPagables().filter((d) => d.idTercero === id).length);
-  assert.equal(documentosPagablesDeTercero(` ${id} `).length, suyos.length);
-  assert.deepEqual(documentosPagablesDeTercero(''), []);
-  assert.deepEqual(documentosPagablesDeTercero('999'), []);
+  assert.equal(suyos.length, documentosPagables(DOCUMENTOS).filter((d) => d.idTercero === id).length);
+  assert.equal(documentosPagablesDeTercero(` ${id} `, DOCUMENTOS).length, suyos.length);
+  assert.deepEqual(documentosPagablesDeTercero('', DOCUMENTOS), []);
+  assert.deepEqual(documentosPagablesDeTercero('999', DOCUMENTOS), []);
 });
 
 // Una factura pagada en parte con otro comprobante (CE-004470).
@@ -144,7 +144,7 @@ test('número en la grilla: liquidaciones primero, después documentos', () => {
 test('agregar varios documentos: cada uno por su saldo, sin repetir y sin mutar', () => {
   const antes = JSON.stringify(c133);
   const yaEsta = DOCUMENTOS.find((d) => d.numero === c133.docsPorPagar[0].doc);
-  const nuevos = documentosPagables().filter((d) => !c133.docsPorPagar.some((f) => f.doc === d.numero)).slice(0, 3);
+  const nuevos = documentosPagables(DOCUMENTOS).filter((d) => !c133.docsPorPagar.some((f) => f.doc === d.numero)).slice(0, 3);
   const n = agregarDocumentos(c133, [...nuevos, ...(yaEsta ? [yaEsta] : [])]);
   assert.equal(n.docsPorPagar.length, c133.docsPorPagar.length + nuevos.length);
   nuevos.forEach((d, i) => {
@@ -157,4 +157,15 @@ test('agregar varios documentos: cada uno por su saldo, sin repetir y sin mutar'
   assert.equal(JSON.stringify(c133), antes);
   const contabilizado = { ...c133, estado: 'contabilizado' };
   assert.equal(agregarDocumentos(contabilizado, nuevos), contabilizado);
+});
+
+test('editar una fila usa el saldo vigente de la factura, no el que tenía al agregarla', () => {
+  const c = agregarDocumentos({ ...c133, docsPorPagar: [] }, [parcial]);
+  const fila = c.docsPorPagar[0];
+  const otroPago = { ...parcial, comprobantes: [...parcial.comprobantes, { numero: 'C1', total: 50000 }] };
+  const f = formularioDesdeFila({ ...fila, referencia: 'R-1' }, 'docsPorPagar', [otroPago]);
+  assert.equal(saldosDe(f).saldo, saldoDocumento(otroPago));
+  assert.equal(f.referencia, 'R-1');
+  assert.equal(aNumero(f.valorPago), fila.pago);
+  assert.ok(validarDetalle(f).valorPago);
 });

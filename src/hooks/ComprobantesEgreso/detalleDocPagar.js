@@ -2,7 +2,8 @@
 // comprobante de egreso — lógica pura (sin React), probada en __tests__/detalleDocPagar.test.mjs.
 // El DP se elige del catálogo de Documentos por pagar y de él se autollenan tercero,
 // concepto, fecha y valores. Nunca muta: devuelve comprobantes/formularios nuevos.
-import { DOCUMENTOS } from '../DocumentosPorPagar/mockCatalogo.js';
+// Las facturas siempre las pasa quien llama (useFacturasConPagos: el almacén compartido, con lo ya
+// pagado); a propósito no hay un valor por defecto con las de ejemplo.
 import { calcularTotales, redondear } from '../DocumentosPorPagar/calculos.js';
 import { estadoPago } from '../DocumentosPorPagar/estadoPago.js';
 import { admiteCambios } from './estados.js';
@@ -34,7 +35,7 @@ export const aNumero = (v) => {
  * Documentos del catálogo que se pueden pagar: contabilizados y con saldo (borrador y anulado
  * no; uno ya pagado del todo, tampoco).
  */
-export function documentosPagables(documentos = DOCUMENTOS) {
+export function documentosPagables(documentos) {
   return documentos.filter((d) => d.estado === 'contabilizado' && saldoDocumento(d) > 0);
 }
 
@@ -42,12 +43,12 @@ export function documentosPagables(documentos = DOCUMENTOS) {
  * Los pagables de un tercero: un comprobante de egreso solo paga documentos del tercero al
  * que se le gira. Sin tercero (no debería pasar: el encabezado lo exige) no hay ninguno.
  */
-export function documentosPagablesDeTercero(idTercero, documentos = DOCUMENTOS) {
+export function documentosPagablesDeTercero(idTercero, documentos) {
   const id = String(idTercero ?? '').trim();
   return id ? documentosPagables(documentos).filter((d) => d.idTercero === id) : [];
 }
 
-export function buscarDocumento(numero, documentos = DOCUMENTOS) {
+export function buscarDocumento(numero, documentos) {
   return documentos.find((d) => d.numero === numero) ?? null;
 }
 
@@ -104,20 +105,26 @@ export function saldosDe(form) {
 
 /**
  * Formulario para editar una fila existente (la fila guarda lo que se editó). `lista` =
- * 'docsPorPagar' (DP) o 'liquidaciones' (LQ): cada una nombra sus campos distinto.
+ * 'docsPorPagar' (DP) o 'liquidaciones' (LQ): cada una nombra sus campos distinto. El total, los
+ * anticipos y lo ya pagado salen de la factura vigente, no de lo que guardó la fila: pudo recibir
+ * otro pago después de agregarla.
  */
-export function formularioDesdeFila(fila, lista = 'docsPorPagar') {
+export function formularioDesdeFila(fila, lista = 'docsPorPagar', facturas = []) {
   const lq = lista === 'liquidaciones';
   const numero = lq ? fila.liquidacion : fila.doc;
-  const documento = lq ? null : buscarDocumento(numero);
+  const documento = lq ? null : buscarDocumento(numero, facturas);
   const base = documento
     ? formularioDesdeDocumento(documento)
     // Sin documento en el catálogo (LQ, o un DP de ejemplo que no está): el saldo que guardó la
     // fila hace de total, si no el saldo sería 0 y la fila no se podría editar.
     : { ...FORMULARIO_VACIO, prefijo: lq ? 'LQ' : 'DP', razonSocial: fila.tercero, concepto: fila.concepto ?? '', totalDocumento: String(fila.saldo ?? '') };
+  const vigentes = documento
+    ? { totalNeto: base.totalNeto, totalDocumento: base.totalDocumento, antProveedores: base.antProveedores, pagadoAntes: base.pagadoAntes }
+    : {};
   return {
     ...base,
     ...(fila.form ?? {}),
+    ...vigentes,
     docNumero: numero,
     referencia: fila.referencia ?? '',
     valorPago: String(lq ? fila.valorPago : fila.pago),

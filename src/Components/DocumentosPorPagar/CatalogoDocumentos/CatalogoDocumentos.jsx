@@ -25,7 +25,11 @@ import { contabilizarDocumento, esImprimible } from '@/hooks/DocumentosPorPagar/
 import { alternar, alternarTodos, fueraDeVista, resumenSeleccion } from '@/hooks/DocumentosPorPagar/seleccion';
 import { anularDocumento } from '@/hooks/DocumentosPorPagar/estados';
 import { quitarItem, reemplazarItem } from '@/hooks/DocumentosPorPagar/itemDocumento';
-import { crearDocumentos } from '@/hooks/DocumentosPorPagar/mockCatalogo';
+import { actualizarFacturas } from '@/hooks/DocumentosPorPagar/useFacturas';
+import { PANTALLA_IMPLEMENTACION, facturasDePantalla } from '@/hooks/DocumentosPorPagar/facturasStore';
+import { useFacturasConPagos } from '@/hooks/ContabilidadPagos/useFacturasConPagos';
+import { sinPagosDerivados } from '@/hooks/ContabilidadPagos/pagosFacturas';
+import { reemplazarPorNumero } from '@/hooks/SessionStore/listas';
 import {
   ESTADO_FILTER_OPTIONS, FILTROS_INICIALES, estaVencido, filtrarDocumentos, ordenarDocumentos, siguienteOrden,
 } from '@/hooks/DocumentosPorPagar/filtros';
@@ -47,6 +51,8 @@ import { COLUMNAS_DEFAULT, COLUMNAS_OPCIONALES, toggleColumna } from '@/hooks/Do
 // divisor arrastrable, 50/50 por defecto). En ambos la página no scrollea: cada
 // panel maneja su propio scroll. Solo lectura; el modal Nuevo/Editar llega después.
 // `vacio`: arranca sin las facturas de ejemplo (ruta Implementación, misma tabla en estado vacío).
+// Las facturas viven en facturasStore (se conservan al cambiar de ruta y las ve Comprobantes de
+// egreso); cada pantalla lista las suyas. Sus pagos llegan derivados de los comprobantes.
 export default function CatalogoDocumentos({ seccion, vacio = false }) {
   const [filtros, setFiltros] = useState(FILTROS_INICIALES);
   const [page, setPage] = useState(1);
@@ -72,9 +78,7 @@ export default function CatalogoDocumentos({ seccion, vacio = false }) {
   const [imprimiendo, setImprimiendo] = useState(null);
   // Facturas del correo en curso (null = cerrado): una (menú o detalle) o las marcadas.
   const [enviarCorreo, setEnviarCorreo] = useState(null);
-  // Lista de ítems de los borradores que se modificaron en esta sesión (agregar, editar o
-  // eliminar), por número de documento; sin backend, en memoria. Reemplaza la del mock.
-  const [itemsPorDoc, setItemsPorDoc] = useState({});
+  // Factura a la que se le agrega o edita un ítem (null = modal cerrado).
   const [itemDocNumero, setItemDocNumero] = useState(null);
   // Ítem que se edita en ItemDocumentoModal (null = agregar uno nuevo).
   const [itemEditando, setItemEditando] = useState(null);
@@ -84,14 +88,8 @@ export default function CatalogoDocumentos({ seccion, vacio = false }) {
   const [itemModalKey, setItemModalKey] = useState(0);
   // Ítem pendiente de confirmar su eliminación: { numero, item }.
   const [eliminar, setEliminar] = useState(null);
-  // Borradores creados en esta sesión (sin backend: viven solo en memoria).
-  const [creados, setCreados] = useState([]);
   const [nuevoAbierto, setNuevoAbierto] = useState(false);
   const [importarAbierto, setImportarAbierto] = useState(false);
-  // Borradores editados en esta sesión, por número (reemplazan al original).
-  const [editados, setEditados] = useState({});
-  // Borradores eliminados en esta sesión (números): salen del catálogo.
-  const [eliminados, setEliminados] = useState(() => new Set());
   // Factura pendiente de confirmar su eliminación (borrador) o su anulación (contabilizada).
   const [eliminarDocNumero, setEliminarDocNumero] = useState(null);
   const [anularNumero, setAnularNumero] = useState(null);
@@ -105,22 +103,28 @@ export default function CatalogoDocumentos({ seccion, vacio = false }) {
   const dividida = modo === 'dividida';
   // "Hoy" se fija una vez al montar (para "Del día" y los vencimientos).
   const [hoy] = useState(hoyISO);
-  // Facturas de ejemplo con fechas relativas a ese mismo "hoy" (siempre hay vencidas y por vencer).
-  const ejemplo = useMemo(() => (vacio ? [] : crearDocumentos(hoy)), [hoy, vacio]);
-
+  // Todas las facturas (Catálogo e Implementación: numeración y anticipos) y las de esta pantalla.
+  const facturas = useFacturasConPagos();
   const todos = useMemo(
-    () => [...creados, ...ejemplo]
-      .filter((d) => !eliminados.has(d.numero))
-      .map((d) => editados[d.numero] ?? d)
-      .map((d) => (itemsPorDoc[d.numero] ? { ...d, items: itemsPorDoc[d.numero] } : d)),
-    [creados, ejemplo, editados, itemsPorDoc, eliminados],
+    () => facturasDePantalla(facturas, vacio ? PANTALLA_IMPLEMENTACION : undefined),
+    [facturas, vacio],
   );
+  // Guarda la versión nueva de una o varias facturas (sin los pagos, que se derivan).
+  function guardarFacturas(docs) {
+    actualizarFacturas((fs) => reemplazarPorNumero(fs, docs.map(sinPagosDerivados)));
+  }
+  // Agrega facturas al principio de la lista de esta pantalla.
+  function agregarFacturas(nuevas) {
+    const propias = vacio ? nuevas.map((d) => ({ ...d, pantalla: PANTALLA_IMPLEMENTACION })) : nuevas;
+    actualizarFacturas((fs) => [...propias, ...fs]);
+    return propias;
+  }
   // Los anticipos que aplica cada documento guardado pasan al almacén compartido como DP: así
   // Anticipos (aplicado/pendiente) y el saldo del tercero en Comprobantes de egreso los ven.
   // Lo que está sin guardar en el modal de detalle aún no cuenta.
   useEffect(() => {
-    actualizarRegistrosAnticipos((rs) => sincronizarAplicacionesDocumentos(rs, todos));
-  }, [todos]);
+    actualizarRegistrosAnticipos((rs) => sincronizarAplicacionesDocumentos(rs, facturas));
+  }, [facturas]);
   // Versión vigente de un documento: el borrador si es el del modal de detalle, si no el guardado.
   const docDe = (numero) => (borrador?.numero === numero ? borrador : todos.find((d) => d.numero === numero) ?? null);
   const editarDoc = docDe(editarNumero);
@@ -132,10 +136,10 @@ export default function CatalogoDocumentos({ seccion, vacio = false }) {
   const borradorSucio = borrador !== null && borrador !== borradorBase;
   // Un cambio hecho dentro del modal de detalle queda pendiente hasta "Guardar": el aviso lo dice.
   const pendiente = (numero) => (borrador?.numero === numero ? ' Guarda la factura para conservarlo.' : '');
-  // Los ítems de un documento van al borrador (modal abierto en él) o directo a `itemsPorDoc`.
+  // Los ítems de un documento van al borrador (modal abierto en él) o directo al almacén.
   function setItems(numero, items) {
     if (borrador?.numero === numero) setBorrador({ ...borrador, items });
-    else setItemsPorDoc((m) => ({ ...m, [numero]: items }));
+    else guardarFacturas([{ ...docDe(numero), items }]);
   }
   function abrirDetalle(numero) {
     const d = todos.find((x) => x.numero === numero) ?? null;
@@ -154,10 +158,8 @@ export default function CatalogoDocumentos({ seccion, vacio = false }) {
   // Guardar no cierra el modal: lo guardado pasa a ser la nueva base (sin cambios pendientes),
   // así se puede seguir agregando detalle, imprimir o contabilizar sin volver a abrirlo.
   function guardarBorrador() {
-    const { numero, items } = borrador;
-    setEditados((m) => ({ ...m, [numero]: borrador }));
-    setItemsPorDoc((m) => ({ ...m, [numero]: items }));
-    toast(`Factura ${numero} guardada como borrador.`);
+    guardarFacturas([borrador]);
+    toast(`Factura ${borrador.numero} guardada como borrador.`);
     setBorradorBase(borrador);
   }
   // Contabilizar pide confirmación primero: el cambio de estado es definitivo.
@@ -172,8 +174,7 @@ export default function CatalogoDocumentos({ seccion, vacio = false }) {
   // cambios sin guardar): pasan a "contabilizado" y ya no se pueden modificar.
   function contabilizar(docs) {
     setContabilizarNumeros(null);
-    setEditados((m) => ({ ...m, ...Object.fromEntries(docs.map((d) => [d.numero, contabilizarDocumento(d)])) }));
-    setItemsPorDoc((m) => ({ ...m, ...Object.fromEntries(docs.map((d) => [d.numero, d.items])) }));
+    guardarFacturas(docs.map(contabilizarDocumento));
     toast(docs.length === 1 ? `Factura ${docs[0].numero} contabilizada.` : `Se contabilizaron ${docs.length} facturas.`);
     if (docs.some((d) => d.numero === borrador?.numero)) setBorrador(null);
     // Lo contabilizado en lote sale de la selección (ya no admite esa acción).
@@ -183,7 +184,7 @@ export default function CatalogoDocumentos({ seccion, vacio = false }) {
   // Eliminar un borrador: sale del catálogo, de la selección y, si estaba abierto, del detalle.
   function eliminarDocumentoConfirmado(d) {
     setEliminarDocNumero(null);
-    setEliminados((s) => new Set(s).add(d.numero));
+    actualizarFacturas((fs) => fs.filter((x) => x.numero !== d.numero));
     setMarcados((m) => {
       if (!m.has(d.numero)) return m;
       const n = new Set(m);
@@ -199,7 +200,7 @@ export default function CatalogoDocumentos({ seccion, vacio = false }) {
   function anularConfirmado(d, motivo) {
     setAnularNumero(null);
     const anulada = anularDocumento(d, motivo, hoy);
-    setEditados((m) => ({ ...m, [d.numero]: anulada }));
+    guardarFacturas([anulada]);
     if (borrador?.numero === d.numero) {
       setBorrador(anulada);
       setBorradorBase(anulada);
@@ -292,8 +293,7 @@ export default function CatalogoDocumentos({ seccion, vacio = false }) {
   // de abajo, en Dividida, es solo lectura). Es asíncrono como lo será con backend: mientras
   // espera, el formulario muestra "Guardando…"; si falla, el error lo muestra él.
   async function handleGuardarNuevo(form) {
-    const nuevo = await crearDocumento(form, todos);
-    setCreados((c) => [nuevo, ...c]);
+    const [nuevo] = agregarFacturas([await crearDocumento(form, facturas)]);
     setFiltros(FILTROS_INICIALES);
     setPage(1);
     setSeleccionadoId(nuevo.numero);
@@ -305,7 +305,7 @@ export default function CatalogoDocumentos({ seccion, vacio = false }) {
 
   // Borradores importados (plantilla o reporte DIAN): quedan primero en la lista, sin filtros.
   function handleImportar(nuevos, { tercerosCreados = 0 } = {}) {
-    setCreados((c) => [...nuevos, ...c]);
+    agregarFacturas(nuevos);
     setFiltros(FILTROS_INICIALES);
     setPage(1);
     setSeleccionadoId(nuevos[0]?.numero ?? null);
@@ -317,7 +317,7 @@ export default function CatalogoDocumentos({ seccion, vacio = false }) {
 
   function handleGuardarEdicion(form) {
     if (borrador?.numero === editarDoc.numero) setBorrador(actualizarDocumento(borrador, form));
-    else setEditados((m) => ({ ...m, [editarDoc.numero]: actualizarDocumento(editarDoc, form) }));
+    else guardarFacturas([actualizarDocumento(editarDoc, form)]);
     setEditarNumero(null);
     toast(`Factura ${editarDoc.numero} actualizada.${pendiente(editarDoc.numero)}`);
   }
@@ -490,6 +490,7 @@ export default function CatalogoDocumentos({ seccion, vacio = false }) {
       {importarAbierto && (
         <ImportarDocumentosModal
           existentes={todos}
+          todas={facturas}
           formatos={vacio ? ['plantilla', 'dian'] : ['plantilla']}
           onClose={() => setImportarAbierto(false)}
           onImportar={handleImportar}

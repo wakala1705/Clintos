@@ -7,6 +7,7 @@ import Button from '@/Components/Button/Button';
 import ModalHeader from '@/Components/ModalHeader/ModalHeader';
 import SearchField from '@/Components/SearchField/SearchField';
 import { documentosPagablesDeTercero, saldoDocumento, sumaSaldos } from '@/hooks/ComprobantesEgreso/detalleDocPagar';
+import { useFacturasConPagos } from '@/hooks/ContabilidadPagos/useFacturasConPagos';
 import { calcularTotales } from '@/hooks/DocumentosPorPagar/calculos';
 import { formatFecha, formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 
@@ -40,7 +41,8 @@ export default function SeleccionarDocumentoPagarModal({ idTercero, razonSocial,
   }, [onClose]);
 
   // Pendientes del tercero que todavía no están en el comprobante (antes de buscar).
-  const pendientes = useMemo(() => documentosPagablesDeTercero(idTercero), [idTercero]);
+  const facturas = useFacturasConPagos();
+  const pendientes = useMemo(() => documentosPagablesDeTercero(idTercero, facturas), [idTercero, facturas]);
   const disponibles = useMemo(
     () => pendientes.filter((d) => !excluidos.includes(d.numero)),
     [pendientes, excluidos],

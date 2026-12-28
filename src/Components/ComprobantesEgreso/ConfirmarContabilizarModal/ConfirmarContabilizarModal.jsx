@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { LuArrowRight, LuBookCheck, LuInfo } from 'react-icons/lu';
+import { LuArrowRight, LuBookCheck, LuInfo, LuTriangleAlert } from 'react-icons/lu';
 import './ConfirmarContabilizarModal.css';
 import Badge from '@/Components/Badge/Badge';
 import Button from '@/Components/Button/Button';
@@ -29,8 +29,10 @@ const TIPOS = {
 // después solo se puede imprimir. Se monta por encima del modal de detalle: Escape cierra
 // solo este diálogo. `comprobante` null = cerrado. `sucio`: hay cambios sin guardar, que
 // se contabilizan igual (se avisa). `tipo="anticipo"`: el mismo diálogo para un anticipo
-// (`comprobante` = su registro). Clases .ce-confirm-* en ../shared/shared.css.
-export default function ConfirmarContabilizarModal({ comprobante, sucio = false, onConfirm, onClose, tipo = 'comprobante' }) {
+// (`comprobante` = su registro). `problemas` (problemasDePago): facturas que impiden
+// contabilizar; se listan en lugar de la confirmación y no se ofrece "Sí, contabilizar".
+// Clases .ce-confirm-* en ../shared/shared.css.
+export default function ConfirmarContabilizarModal({ comprobante, problemas = [], sucio = false, onConfirm, onClose, tipo = 'comprobante' }) {
   const abierto = Boolean(comprobante);
 
   useEffect(() => {
@@ -50,20 +52,36 @@ export default function ConfirmarContabilizarModal({ comprobante, sucio = false,
   const t = TIPOS[tipo] ?? TIPOS.comprobante;
   const total = t.total(comprobante);
   const nDetalles = t.detalles(comprobante);
+  const bloqueado = problemas.length > 0;
 
   return (
     <div className="modal-overlay ce-confirm-overlay" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal-card ce-confirm-modal ccc-modal" role="alertdialog" aria-modal="true" aria-labelledby="ccc-title" aria-describedby="ccc-msg">
         <ModalHeader
-          icon={LuBookCheck}
+          icon={bloqueado ? LuTriangleAlert : LuBookCheck}
           tone="warning"
-          title={`Contabilizar ${t.nombre}`}
+          title={bloqueado ? `No se puede contabilizar el ${t.nombre}` : `Contabilizar ${t.nombre}`}
           titleId="ccc-title"
           subtitle={`${t.titulo} ${comprobante.numero}`}
           onClose={onClose}
-          closeLabel="Cancelar"
+          closeLabel={bloqueado ? 'Cerrar' : 'Cancelar'}
         />
 
+        {bloqueado ? (
+          <div className="ccc-body">
+            <p className="ce-confirm-msg ccc-msg" id="ccc-msg">
+              Corrige {problemas.length === 1 ? 'esta factura' : 'estas facturas'} en el comprobante, o quítala{problemas.length === 1 ? '' : 's'}, para contabilizarlo.
+            </p>
+            <ul className="ccc-problemas">
+              {problemas.map((p) => (
+                <li key={p.numero}>
+                  <strong>Factura {p.numero}</strong>
+                  <span>{p.motivo}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
         <div className="ccc-body">
           <div className="ccc-estados" aria-label="Cambio de estado">
             <Badge tone={ESTADO_TONE.activo}>{ESTADO_LABEL.activo}</Badge>
@@ -89,10 +107,11 @@ export default function ConfirmarContabilizarModal({ comprobante, sucio = false,
             </p>
           )}
         </div>
+        )}
 
         <div className="modal-footer">
-          <Button variant="secondary" onClick={onClose} autoFocus>Cancelar</Button>
-          <Button icon={LuBookCheck} onClick={() => onConfirm(comprobante)}>Sí, contabilizar</Button>
+          <Button variant="secondary" onClick={onClose} autoFocus>{bloqueado ? 'Cerrar' : 'Cancelar'}</Button>
+          {!bloqueado && <Button icon={LuBookCheck} onClick={() => onConfirm(comprobante)}>Sí, contabilizar</Button>}
         </div>
       </div>
     </div>

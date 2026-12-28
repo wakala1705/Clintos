@@ -1246,8 +1246,8 @@ las otras 4 son cascarón.
   (comprobantes de egreso o caja menor: el ítem "Anular (tiene pagos)" sale
   deshabilitado). Anular libera sus anticipos (`sincronizarAplicacionesDocumentos`
   ignora las anuladas). En el pie del modal de detalle, Eliminar/Anular van a la
-  izquierda (`.dpp-footer-izq`). Comprobantes de egreso lee `DOCUMENTOS` del mock, no
-  el estado de la sesión: una factura anulada aquí ahí sigue pagable hasta que haya backend.
+  izquierda (`.dpp-footer-izq`). Comprobantes de egreso lee el mismo
+  almacén (ver "Conexión con Comprobantes de egreso"): una factura anulada deja de ofrecerse para pagar.
 - **Imprimir va directo** al diálogo del sistema, sin ventana propia: "Imprimir" del menú "⋯" o del detalle
   imprime esa factura; el lote es "Imprimir (n)" de la selección múltiple. Se quitó la ventana "Impresión" con
   rango por número inicial/final, "Último impreso" (se perdía al recargar) y "Enviar por email" (no hacía nada):
@@ -1330,16 +1330,28 @@ las otras 4 son cascarón.
   alguna factura lo necesita). Fecha contable = fecha de emisión; vence = contado (Forma de Pago 1) o +
   plazo del tercero (2). Duplicado por **CUFE** (se guarda como `cufe`, con `origen: 'dian'`, sin
   mostrarse) o tercero + N° documento (prefijo + folio), también repetido dentro del mismo archivo. Un NIT que no existe **crea un tercero mínimo**
-  al confirmar (`tercerosStore.js`, en memoria; `buscarTercero`/`tercerosSelector()` lo ven) con datos
+  al confirmar (`tercerosStore.js`, en `sessionStorage`; `buscarTercero`/`tercerosSelector()` lo ven) con datos
   tributarios por defecto (retenciones en 0). `leerXlsx.js` acepta XML con prefijo (`<x:row>`), como lo
   exporta la DIAN. Spec: `docs/superpowers/specs/2026-12-23-importar-reporte-dian-design.md`.
 - **Topbar**: `pickers={false}` — Sede/Área funcional son del módulo asistencial.
-- **Datos**: `mockCatalogo.js` (en memoria). "Hoy" se fija una vez al montar
+- **Conexión con Comprobantes de egreso** (ida y vuelta; spec
+  `docs/superpowers/specs/2026-12-28-facturas-comprobantes-conexion-design.md`):
+  - Las facturas viven en `facturasStore.js` y los comprobantes en `comprobantesStore.js`, almacenes en
+    `sessionStorage` hechos con `@/hooks/SessionStore/crearSessionStore.js` (igual que anticipos y terceros
+    creados): se conservan al cambiar de ruta y con F5, se pierden al cerrar la pestaña. No volver a
+    guardarlos en `useState` de la pantalla.
+  - Las de Implementación llevan `pantalla: 'implementacion'` y no se ven en el Catálogo, pero sí se pagan.
+    Numeración única; duplicados (tercero + N° documento, CUFE) solo dentro de cada pantalla.
+  - **Los pagos se derivan** de los comprobantes contabilizados (`@/hooks/ContabilidadPagos/pagosFacturas.js`,
+    con tests) y nunca se escriben en la factura (`sinPagosDerivados` al guardar). La UI lee siempre
+    `useFacturasConPagos()`, nunca `DOCUMENTOS` ni `useFacturas()` a secas. Un comprobante en borrador no
+    paga; el **ajuste no baja el saldo** hasta que contabilidad valide la fórmula.
+- **Datos**: `mockCatalogo.js` (semilla de `facturasStore`). "Hoy" se fija una vez al montar
   (`hoyISO`) para "Solo del día" y vencidos; `filtros.js` no usa `Date`. Las facturas de ejemplo
   tienen las **fechas relativas a hoy** (`crearDocumentos(hoy)`, con tests): siempre hay vencidas, una que vence
   hoy, mañana o en pocos días, una del día y una del año anterior, y cada una vence con el plazo de su tercero.
-  El catálogo las arma con su `hoy`; `DOCUMENTOS` (= `crearDocumentos(hoyISO())`) queda para Comprobantes de
-  egreso. Los tests que comparan fechas usan `crearDocumentos(HOY)` con un HOY fijo, nunca `DOCUMENTOS`. Antes eran
+ 
+  `DOCUMENTOS` (= `crearDocumentos(hoyISO())`) es la semilla del almacén. Los tests que comparan fechas usan `crearDocumentos(HOY)` con un HOY fijo, nunca `DOCUMENTOS`. Antes eran
   fechas fijas de dic. 2026 y con el tiempo todas salían vencidas: no volver a escribir fechas a mano.
 - **Vencimiento sugerido** (Nueva factura, paso 1): fecha del documento + **plazo de crédito del tercero**
   (`plazoDias` en `TERCEROS`, mock en `PLAZO_POR_TERCERO`, `PLAZO_DEFECTO` = 30; 0 = de contado). Se llena solo
@@ -1403,6 +1415,10 @@ auditoría heurística (2026-12-21); no revertirlas:
   liquidación"** abre el formulario de ítem con LQ. La lupa del formulario sigue eligiendo uno solo.
   Antes cada documento costaba 5 pasos: no volver a un solo "Agregar ítem". Pendiente: un paso
   "Qué se paga" en el asistente con el mismo catálogo.
+- **Al contabilizar se revisa de nuevo cada factura** (`problemasDePago`): si está en borrador, anulada o el
+  pago supera su saldo vigente (p. ej. ya se pagó con otro comprobante), `ConfirmarContabilizarModal` la lista
+  con el motivo y no deja contabilizar. El ejemplo `C0100086133` queda bloqueado a propósito hasta contabilizar
+  la factura `0100075930`. Editar un ítem usa el saldo vigente de la factura, no el que tenía al agregarla.
 - **Saldo del documento = el de Documentos por pagar** (`estadoPago`: total − anticipos aplicados −
   pagos con otros comprobantes y caja menor). Antes no restaba lo ya pagado: una factura pagada en
   parte dejaba pagar su total otra vez y "Queda por pagar" salía mal. "Valor pago" no puede pasarlo,

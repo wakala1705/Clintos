@@ -21,6 +21,14 @@
 }
 .ccc-resumen dd.ccc-total{font-weight:var(--fw-bold);}
 
+/* Facturas que impiden contabilizar, cada una con su motivo. */
+.ccc-problemas{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;max-height:240px;overflow-y:auto;list-style:none;}
+.ccc-problemas li{
+  display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:var(--radius);
+  background:var(--amber-bg);color:var(--amber-fg);font-size:var(--fs-sm);line-height:1.4;
+}
+.ccc-problemas strong{font-size:var(--fs-base);font-weight:var(--fw-semibold);}
+
 /* Aviso de cambios sin guardar. */
 .ccc-nota{
   display:flex;align-items:flex-start;gap:8px;margin:0;padding:10px 12px;border-radius:var(--radius);
