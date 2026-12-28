@@ -12,13 +12,13 @@ import ComprobanteTotalesStrip from '../ComprobanteTotalesStrip/ComprobanteTotal
 import { estaVencido } from '@/hooks/DocumentosPorPagar/filtros';
 import { formatFecha, formatMoneda, venceRelativo } from '@/hooks/DocumentosPorPagar/formato';
 import { calcularTotales } from '@/hooks/ComprobantesEgreso/totales';
-import { admiteCambios } from '@/hooks/ComprobantesEgreso/estados';
+import { admiteCambios, cantidadDetalles } from '@/hooks/ComprobantesEgreso/estados';
 import { datosPago, filasLiquidacionesYDocs } from '@/hooks/ComprobantesEgreso/detalleComprobante';
 
 // Liquidaciones (LQ) y documentos por pagar (DP) en una sola grilla; "Tipo" las distingue.
 const TIPO_DOC = {
-  LQ: { label: 'LQ', title: 'Liquidación', tone: 'info' },
-  DP: { label: 'DP', title: 'Documento por pagar', tone: 'neutral' },
+  LQ: { label: 'Liquidación', tone: 'info' },
+  DP: { label: 'Documento', title: 'Documento por pagar', tone: 'neutral' },
 };
 // Columnas con celdas de dos líneas (principal + secundaria gris) para que la fila no se
 // reparta en 11 columnas: Documento = [Tipo] número + referencia; Tercero/Concepto juntos;
@@ -44,6 +44,9 @@ const COL_AJUSTE = {
     </div>
   ),
 };
+
+// "Ajuste" solo si alguna fila lo tiene: casi siempre sería una columna de ceros.
+const conAjustes = (filas) => filas.some((f) => f.ajuste);
 
 /**
  * "Tercero" solo si algún tercero difiere del de la banda de arriba (si todos son el
@@ -100,7 +103,7 @@ function columnasLiqDocs(filas, razonSocial, hoy) {
     COL_ITEM,
     {
       key: 'tipo',
-      label: 'LQ / DP',
+      label: 'Tipo',
       angosto: true,
       render: (f) => <Badge tone={TIPO_DOC[f.tipo].tone} title={TIPO_DOC[f.tipo].title}>{TIPO_DOC[f.tipo].label}</Badge>,
     },
@@ -112,7 +115,7 @@ function columnasLiqDocs(filas, razonSocial, hoy) {
     COL_SALDO,
     COL_PAGO,
     COL_QUEDA,
-    COL_AJUSTE,
+    conAjustes(filas) && COL_AJUSTE,
   ].filter(Boolean);
 }
 
@@ -124,7 +127,7 @@ function columnasFacturas(filas, razonSocial) {
     colTerceroConcepto(filas, razonSocial),
     COL_SALDO,
     { ...COL_PAGO, label: 'Pago' },
-    COL_AJUSTE,
+    conAjustes(filas) && COL_AJUSTE,
   ].filter(Boolean);
 }
 
@@ -164,7 +167,7 @@ export default function ComprobanteDetalle({
 
   // Facturas y Pagos a terceros no se agregan desde aquí: vacías solo dirían (0).
   const tabs = [
-    { value: 'liquidaciones', label: 'Liquidaciones / Doc. por pagar', count: comprobante.liquidaciones.length + comprobante.docsPorPagar.length },
+    { value: 'liquidaciones', label: 'Liquidaciones y documentos por pagar', count: comprobante.liquidaciones.length + comprobante.docsPorPagar.length },
     comprobante.facturas.length > 0 && { value: 'facturas', label: 'Facturas', count: comprobante.facturas.length },
     comprobante.pagosTerceros.length > 0 && { value: 'pagosTerceros', label: 'Pagos a terceros', count: comprobante.pagosTerceros.length },
   ].filter(Boolean);
@@ -249,7 +252,15 @@ export default function ComprobanteDetalle({
             desplegar={desplegarItems}
             // En el modal (con alto de sobra); en la vista dividida arranca cerrada.
             abrirUnica={Boolean(onEditar)}
-            vacio="Este comprobante no tiene liquidaciones ni documentos por pagar."
+            vacioTitulo={agregar && 'Agrega los documentos a pagar'}
+            vacio={agregar ? (
+              <>
+                Elige una o varias facturas por pagar de <strong>{comprobante.razonSocial}</strong>
+                {/* Sin doble punto si la razón social ya termina en uno ("S.A.S."). */}
+                {comprobante.razonSocial.endsWith('.') ? '' : '.'} Cada una entra por
+                su saldo; si es un abono, después cambias el valor.
+              </>
+            ) : 'Este comprobante todavía no tiene liquidaciones ni documentos por pagar.'}
           />
         )}
         {tab === 'facturas' && (
@@ -260,7 +271,8 @@ export default function ComprobanteDetalle({
         )}
       </div>
 
-      <ComprobanteTotalesStrip totales={calcularTotales(comprobante)} />
+      {/* Sin nada cargado todo sería 0,00: la franja aparece con el primer ítem (como en una factura). */}
+      {cantidadDetalles(comprobante) > 0 && <ComprobanteTotalesStrip totales={calcularTotales(comprobante)} />}
     </>
   );
 }

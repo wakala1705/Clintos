@@ -66,3 +66,10 @@
   background:var(--primary-50);white-space:normal;box-shadow:inset 3px 0 0 var(--primary);padding:4px 16px 16px 48px;
 }
 @media (prefers-reduced-motion:reduce){.ce-grid-toggle .icon{transition:none;}}
+
+/* Estado vacío que dice qué hacer (mismo tratamiento que .dpp-items-vacio en una factura). */
+.ce-grid-vacio .icon{color:var(--primary);}
+.ce-grid-vacio .ce-grid-pie-vacio .icon{width:var(--btn-icon-size);height:var(--btn-icon-size);color:inherit;}
+.ce-grid-vacio p{max-width:440px;line-height:1.45;}
+.ce-grid-vacio .ce-grid-vacio-titulo{font-size:var(--fs-lg);font-weight:var(--fw-semibold);color:var(--ink-900);}
+.ce-grid-vacio strong{font-weight:var(--fw-semibold);color:var(--ink-700);}

@@ -9,20 +9,22 @@ import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 // `acciones` (opcional): { onEditar(fila), onEliminar(fila), disabled?, disabledTitle? } agrega
 // una última columna "Acciones" con los botones de editar y eliminar de cada fila.
 // `pie` (opcional): acciones de agregar, debajo de la última fila o en el estado vacío.
+// `vacioTitulo` (opcional): título del estado vacío cuando hay algo que hacer; `vacio` lo explica.
 // `tituloVisible={false}`: el título queda solo como nombre accesible (cuando repite el de la pestaña).
 // `desplegar(fila)` (opcional): contenido de la fila desplegada, o null si esa fila no se despliega.
 // Clic en la fila, en el chevron o Enter/Espacio la abre o la cierra; varias a la vez (como los
 // ítems de una factura). `abrirUnica`: si al mostrarse la tabla hay una sola fila, arranca abierta.
 export default function DetalleGrid({
-  titulo, tituloVisible = true, vacio, filas, pie, ...tabla
+  titulo, tituloVisible = true, vacio, vacioTitulo, filas, pie, ...tabla
 }) {
   return (
     <section className="ce-grid" aria-label={titulo}>
       {titulo && tituloVisible && <h4 className="ce-grid-title">{titulo}</h4>}
 
       {filas.length === 0 ? (
-        <div className="ce-empty" role="status">
+        <div className={`ce-empty${vacioTitulo ? ' ce-grid-vacio' : ''}`} role="status">
           <LuInbox className="icon" aria-hidden="true" />
+          {vacioTitulo && <p className="ce-grid-vacio-titulo">{vacioTitulo}</p>}
           <p>{vacio}</p>
           {pie && <div className="ce-grid-pie-vacio">{pie}</div>}
         </div>

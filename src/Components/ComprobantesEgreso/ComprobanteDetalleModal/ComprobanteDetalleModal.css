@@ -13,3 +13,7 @@
 }
 /* "Cambios sin guardar" junto a Guardar, el botón que lo resuelve (como en una factura). */
 .modal-footer .ce-footer-aviso{align-self:center;}
+/* Comprobante vacío: sin franja de totales, el panel cierra su propio borde. */
+.ce-detalle-modal-body .ce-detalle-panel:last-child{
+  border-bottom:1px solid var(--border);border-radius:var(--radius);margin-bottom:16px;
+}
