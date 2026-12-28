@@ -61,14 +61,15 @@ const normalizar = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u03
 
 const KEYS_POPOVER = /** @type {const} */ (['tipo', 'radicacion', 'conSaldo']);
 
-/** Los del popover "Filtros" (el resto está a la vista en la barra). @param {Filtros} f */
+/** Los del popover "Filtros"; el rango de fechas cuenta como uno solo. @param {Filtros} f */
 export function contarFiltrosPopover(f) {
-  return KEYS_POPOVER.filter((k) => f[k] !== FILTROS_INICIALES[k]).length;
+  const conFechas = f.desde || f.hasta ? 1 : 0;
+  return conFechas + KEYS_POPOVER.filter((k) => f[k] !== FILTROS_INICIALES[k]).length;
 }
 
 /** Los chips y el campo de búsqueda no cuentan: son controles de la barra. @param {Filtros} f */
 export function hayFiltrosActivos(f) {
-  return Boolean(f.query || f.desde || f.hasta) || contarFiltrosPopover(f) > 0;
+  return Boolean(f.query) || contarFiltrosPopover(f) > 0;
 }
 
 /**

@@ -4,15 +4,16 @@ import { useEffect, useRef, useState } from 'react';
 import { LuChevronDown, LuFilter } from 'react-icons/lu';
 import './VentaMasFiltros.css';
 import Button from '@/Components/Button/Button';
+import DatePicker from '@/Components/DatePicker/DatePicker';
 import FormSelect from '@/Components/FormSelect/FormSelect';
 import ToggleSwitch from '@/Components/ToggleSwitch/ToggleSwitch';
 import {
   FILTROS_INICIALES, RADICACION_OPTIONS, TIPO_OPTIONS, contarFiltrosPopover,
 } from '@/hooks/FacturasVenta/filtros';
 
-const delPopover = ({ tipo, radicacion, conSaldo }) => ({ tipo, radicacion, conSaldo });
+const delPopover = ({ desde, hasta, tipo, radicacion, conSaldo }) => ({ desde, hasta, tipo, radicacion, conSaldo });
 
-// Botón "Filtros" + popover (tipo de documento, radicación y saldo). Los cambios quedan en un
+// Botón "Filtros" + popover (rango de fechas, tipo de documento, radicación y saldo). Los cambios quedan en un
 // borrador hasta "Aplicar". Estilos .filter-popover / .fp-* en ../shared/shared.css.
 export default function VentaMasFiltros({ filtros, onChange }) {
   const [open, setOpen] = useState(false);
@@ -23,8 +24,8 @@ export default function VentaMasFiltros({ filtros, onChange }) {
   useEffect(() => {
     if (!open) return undefined;
     function handleClickOutside(e) {
-      // El listbox de FormSelect vive en document.body.
-      if (e.target.closest('.form-select-dropdown')) return;
+      // El listbox de FormSelect y el calendario de DatePicker viven en document.body.
+      if (e.target.closest('.form-select-dropdown, .dp-panel')) return;
       if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false);
     }
     function handleKeyDown(e) {
@@ -67,6 +68,31 @@ export default function VentaMasFiltros({ filtros, onChange }) {
       {open && (
         <div className="filter-popover filter-popover-right fve-more-popover" role="dialog" aria-label="Filtros de facturas y notas">
           <div className="fve-more-body">
+            <div className="fp-section" role="group" aria-labelledby="fve-mf-fechas">
+              <div id="fve-mf-fechas" className="fp-section-title">Rango de fechas</div>
+              <div className="fp-date-row">
+                <div className="fp-date-field">
+                  <DatePicker
+                    value={draft.desde}
+                    onChange={(v) => set({ desde: v })}
+                    max={draft.hasta || undefined}
+                    placeholder="Desde"
+                    ariaLabel="Desde"
+                    clearable
+                  />
+                </div>
+                <div className="fp-date-field">
+                  <DatePicker
+                    value={draft.hasta}
+                    onChange={(v) => set({ hasta: v })}
+                    min={draft.desde || undefined}
+                    placeholder="Hasta"
+                    ariaLabel="Hasta"
+                    clearable
+                  />
+                </div>
+              </div>
+            </div>
             <div className="fp-section">
               <label htmlFor="fve-mf-tipo" className="fp-section-title">Tipo de documento</label>
               <FormSelect id="fve-mf-tipo" value={draft.tipo} onChange={(v) => set({ tipo: v })} options={TIPO_OPTIONS} />

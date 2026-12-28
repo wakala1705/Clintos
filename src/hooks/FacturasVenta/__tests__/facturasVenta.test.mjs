@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calcularTotales, notasDe, saldoDe, valorTotal } from '../calculos.js';
-import { FILTROS_INICIALES, contarPorDian, filtrarDocumentos, hayFiltrosActivos } from '../filtros.js';
+import { FILTROS_INICIALES, contarFiltrosPopover, contarPorDian, filtrarDocumentos, hayFiltrosActivos } from '../filtros.js';
 import { COLUMNAS_DEFAULT, parseColumnas } from '../columnas.js';
 import { crearFacturasVenta } from '../mockFacturasVenta.js';
 
@@ -51,6 +51,13 @@ test('filtros: DIAN, fechas (inclusive), tipo, radicación y saldo', () => {
 test('conteos de los chips: ignoran el chip activo y respetan el resto', () => {
   assert.deepEqual(contarPorDian(DOCS, { ...FILTROS_INICIALES, dian: 'validados' }), { todos: 15, validados: 12, sinEnviar: 3 });
   assert.deepEqual(contarPorDian(DOCS, { ...FILTROS_INICIALES, tipo: 'notaCredito' }), { todos: 2, validados: 1, sinEnviar: 1 });
+});
+
+test('contarFiltrosPopover: el rango de fechas cuenta como uno', () => {
+  assert.equal(contarFiltrosPopover(FILTROS_INICIALES), 0);
+  assert.equal(contarFiltrosPopover({ ...FILTROS_INICIALES, desde: '2026-12-01', hasta: '2026-12-31' }), 1);
+  assert.equal(contarFiltrosPopover({ ...FILTROS_INICIALES, hasta: '2026-12-31', conSaldo: true }), 2);
+  assert.equal(hayFiltrosActivos({ ...FILTROS_INICIALES, desde: '2026-12-01' }), true);
 });
 
 test('hayFiltrosActivos: los chips no cuentan', () => {
