@@ -1381,6 +1381,14 @@ auditoría heurística (2026-12-21); no revertirlas:
   contabilizado, solo Imprimir. En el pie, **Contabilizar** es el principal (con cambios
   pendientes dice **"Guardar y contabilizar"**) y **Guardar** es `secondary-accent`, como en el modal
   de detalle de una factura (a pedido). Vale también para el modal de detalle de Anticipos.
+- **Modal de detalle** (`ComprobanteDetalle`; lógica en `detalleComprobante.js`, con tests): sirve para revisar el
+  pago antes de contabilizarlo. La banda muestra Tercero, Concepto, Fecha, **Cuenta de desembolso, Tipo de operación**
+  y, según el tipo, Cheque, **Cuenta destino** o Apertura de caja ("Sin registrar" en ámbar si falta). En la banda solo
+  va "Editar encabezado"; **"Agregar documentos" y "Agregar liquidación" van con la lista** (debajo de la última fila), y
+  "Agregar documentos" es primary solo con el comprobante vacío. "Cambios sin guardar" va en el pie, junto a Guardar.
+  Cada fila dice qué se paga: documento del proveedor, concepto y vencimiento de la factura, y **"Queda por pagar"** con
+  "Pago total"/"Abono", o "Supera el saldo" en rojo (el mismo caso que `problemasDePago` bloquea). El saldo de un
+  borrador es el vigente de la factura; el de uno contabilizado, el que tenía antes de ese pago. El ajuste no lo baja.
 - **Un solo modelo de guardado**: el detalle de abajo (modo Dividida) es solo lectura. El ojo
   "Ver detalle" y "Nuevo comprobante" abren el modal de detalle en los **dos** modos. Antes,
   en Dividida no se podía contabilizar y los ítems se guardaban al instante.

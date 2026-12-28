@@ -12,7 +12,7 @@ import { ESTADO_LABEL, ESTADO_TONE } from '@/hooks/ComprobantesEgreso/mockCompro
 
 // Modal de "Ver detalle" del modo Lista (en el modo Dividida el mismo contenido
 // ya está en pantalla, debajo de la lista). `comprobante` null = cerrado.
-export default function ComprobanteDetalleModal({ comprobante, onClose, onGuardar, sucio = false, onAccion }) {
+export default function ComprobanteDetalleModal({ comprobante, facturas, hoy, onClose, onGuardar, sucio = false, onAccion }) {
   useEffect(() => {
     if (!comprobante) return undefined;
     function handleKeyDown(e) {
@@ -24,7 +24,7 @@ export default function ComprobanteDetalleModal({ comprobante, onClose, onGuarda
 
   if (!comprobante) return null;
 
-  // Como en Documentos por pagar: Editar va en la banda, junto a "Agregar documentos"; un
+  // Como en Documentos por pagar: "Editar encabezado" va en la banda y agregar, con la lista; un
   // comprobante activo tiene Guardar (secundario) y Contabilizar (siempre el principal; con
   // cambios pendientes los incluye y dice "Guardar y contabilizar"), y solo uno contabilizado se imprime.
   const activo = admiteCambios(comprobante);
@@ -45,6 +45,8 @@ export default function ComprobanteDetalleModal({ comprobante, onClose, onGuarda
         <div className="ce-detalle-modal-body">
           <ComprobanteDetalle
             comprobante={comprobante}
+            facturas={facturas}
+            hoy={hoy}
             onEditar={(c) => onAccion?.('editar', c)}
             onNuevoDetalle={(c) => onAccion?.('nuevoDetalle', c)}
             onAgregarDocumentos={(c) => onAccion?.('agregarDocumentos', c)}
@@ -54,6 +56,7 @@ export default function ComprobanteDetalleModal({ comprobante, onClose, onGuarda
         </div>
         {activo ? (
           <div className="modal-footer">
+            {sucio && <Badge tone="warn" dot className="ce-footer-aviso">Cambios sin guardar</Badge>}
             <Button variant="secondary-accent" icon={LuSave} disabled={!sucio} title={sucio ? undefined : 'No hay cambios por guardar'} onClick={() => onGuardar?.(comprobante)}>Guardar</Button>
             <Button icon={LuBookCheck} disabled={!!motivoNoContabilizable(comprobante)} title={motivoNoContabilizable(comprobante)} onClick={() => onAccion?.('contabilizar', comprobante)}>{sucio ? 'Guardar y contabilizar' : 'Contabilizar'}</Button>
           </div>

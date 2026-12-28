@@ -10,3 +10,20 @@
 .ce-detalle-valor{font-size:var(--fs-base);font-weight:var(--fw-medium);color:var(--ink-900);}
 
 .ce-detalle-panel{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;}
+
+/* Detalle de un comprobante: los datos envuelven entre sí y la acción queda fija arriba a la
+   derecha (mismo criterio que .dpp-detalle-banda-fila). Una línea por dato; completo en el title. */
+.ce-detalle-banda-fija{flex-wrap:nowrap;gap:16px 24px;}
+.ce-detalle-banda-fija .ce-detalle-banda-accion{align-self:flex-start;flex-shrink:0;}
+.ce-detalle-datos{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:8px 32px;}
+.ce-detalle-datos .ce-detalle-dato{max-width:480px;}
+.ce-detalle-datos .ce-detalle-valor{display:flex;align-items:center;min-width:0;white-space:nowrap;}
+.ce-detalle-corte{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.ce-detalle-id{flex-shrink:0;font-weight:var(--fw-regular);color:var(--ink-500);}
+/* Dato del pago que falta (p. ej. la cuenta destino de una transferencia). */
+.ce-detalle-datos .ce-detalle-falta{gap:6px;color:var(--amber-fg);}
+.ce-detalle-falta .icon{width:16px;height:16px;flex-shrink:0;}
+
+/* Aviso en una celda: factura vencida o pago mayor que el saldo. */
+.ce-sub.ce-detalle-alerta{display:inline-flex;align-items:center;gap:4px;color:var(--red);font-weight:var(--fw-medium);}
+.ce-detalle-alerta .icon{width:14px;height:14px;flex-shrink:0;}

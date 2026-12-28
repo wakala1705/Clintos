@@ -25,6 +25,7 @@
 
 /* Celdas de dos líneas (ver .ce-cell-2 / .ce-sub en ../shared/shared.css). */
 .ce-cell-end{align-items:flex-end;}
+.ce-grid .ce-strong .ce-sub{font-weight:var(--fw-regular);}
 .ce-doc-line{display:inline-flex;align-items:center;gap:8px;}
 
 /* Acciones fijas a la derecha: no se tapan con el scroll horizontal. */
@@ -39,3 +40,7 @@
 /* Encabezados numéricos a la derecha (ganan a .ce-table thead th de shared.css) y columna Ítem angosta. */
 .ce-table thead th.ce-num{text-align:right;}
 .ce-table .ce-col-angosta{width:1%;white-space:nowrap;}
+
+/* Agregar: debajo de la última fila (como "Agregar ítem" en una factura) o en el estado vacío. */
+.ce-grid-pie{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--border);}
+.ce-grid-pie-vacio{display:flex;gap:8px;margin-top:8px;}

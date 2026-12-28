@@ -7,8 +7,9 @@ import { formatMoneda } from '@/hooks/DocumentosPorPagar/formato';
 // alinea a la derecha; 'num' solo alinea; `render(fila)` reemplaza el contenido de la celda. Base de tabla en ../shared/shared.css.
 // `acciones` (opcional): { onEditar(fila), onEliminar(fila), disabled?, disabledTitle? } agrega
 // una última columna "Acciones" con los botones de editar y eliminar de cada fila.
+// `pie` (opcional): acciones de agregar, debajo de la última fila o en el estado vacío.
 export default function DetalleGrid({
-  titulo, columnas, filas, vacio, rowKey = 'item', acciones,
+  titulo, columnas, filas, vacio, rowKey = 'item', acciones, pie,
 }) {
   return (
     <section className="ce-grid" aria-label={titulo}>
@@ -18,6 +19,7 @@ export default function DetalleGrid({
         <div className="ce-empty" role="status">
           <LuInbox className="icon" aria-hidden="true" />
           <p>{vacio}</p>
+          {pie && <div className="ce-grid-pie-vacio">{pie}</div>}
         </div>
       ) : (
         <div className="ce-table-wrap">
@@ -68,6 +70,7 @@ export default function DetalleGrid({
               ))}
             </tbody>
           </table>
+          {pie && <div className="ce-grid-pie">{pie}</div>}
         </div>
       )}
     </section>

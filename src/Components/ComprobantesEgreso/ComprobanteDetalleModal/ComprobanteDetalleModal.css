@@ -11,3 +11,5 @@
 .ce-detalle-modal-body .ce-totales{
   margin:0 16px 16px;border:1px solid var(--border);border-radius:0 0 var(--radius) var(--radius);overflow:hidden;
 }
+/* "Cambios sin guardar" junto a Guardar, el botón que lo resuelve (como en una factura). */
+.modal-footer .ce-footer-aviso{align-self:center;}

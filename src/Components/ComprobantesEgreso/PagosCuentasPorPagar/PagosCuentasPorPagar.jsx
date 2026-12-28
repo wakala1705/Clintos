@@ -371,13 +371,15 @@ export default function PagosCuentasPorPagar({ seccion }) {
             defaultRatio={SPLIT_RATIO_DEFAULT}
             label="Redimensionar lista de comprobantes y detalle"
             top={lista}
-            bottom={<ComprobanteDetalle key={seleccionado?.numero ?? 'vacio'} comprobante={seleccionado} />}
+            bottom={<ComprobanteDetalle key={seleccionado?.numero ?? 'vacio'} comprobante={seleccionado} facturas={facturas} hoy={hoy} />}
           />
         ) : lista}
       </div>
 
       <ComprobanteDetalleModal
         comprobante={detalleComprobante}
+        facturas={facturas}
+        hoy={hoy}
         onClose={cerrarDetalle}
         sucio={borradorSucio}
         onGuardar={guardarBorrador}
